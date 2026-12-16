@@ -1,0 +1,9 @@
+{
+  "name": "mistral-spotlight",
+  "version": "0.2.14",
+  "private": true,
+  "description": "Featured unwatched films and series for Jellyfin Web",
+  "scripts": {
+    "build": "node build.cjs"
+  }
+}

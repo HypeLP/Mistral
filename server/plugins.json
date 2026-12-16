@@ -1,0 +1,54 @@
+{
+  "targetAbi": "12.0.0.0",
+  "releaseTag": "plugins-v1",
+  "plugins": [
+    {
+      "module": "spotlight",
+      "name": "Mistral Spotlight",
+      "guid": "54d3d652-a8ee-4cd7-9570-136edbc81ab9",
+      "description": "A full-width home preview for unwatched films and series, with optional local trailers."
+    },
+    {
+      "module": "seasons",
+      "name": "Mistral Seasons",
+      "guid": "bbdfc8a9-7d01-4ae3-8e3f-ee123556b1b8",
+      "description": "Browse seasons and episodes on Jellyfin detail pages, with optional spoiler protection."
+    },
+    {
+      "module": "extras",
+      "name": "Mistral Extras",
+      "guid": "c1b34deb-cfff-435e-836f-9f86564b6fed",
+      "description": "Browse and play local trailers and bonus videos in Jellyfin Web."
+    },
+    {
+      "module": "search",
+      "name": "Mistral Search",
+      "guid": "64672c2e-6a5a-4294-9f67-a6746dc7054e",
+      "description": "Search your Jellyfin library live with separate results and filters for movies, series and episodes."
+    },
+    {
+      "module": "navigation",
+      "name": "Mistral Navigation",
+      "guid": "595ed00a-3ca7-484a-a7f5-b10707e75b96",
+      "description": "Center the Jellyfin logo and wordmark and open libraries from a left-hand drawer."
+    },
+    {
+      "module": "intermission",
+      "name": "Mistral Intermission",
+      "guid": "eba87c1d-a652-4b92-b35f-c21483075518",
+      "description": "A calm pause screen with remaining time and a resume action."
+    },
+    {
+      "module": "radar",
+      "name": "Mistral Release Radar",
+      "guid": "545ab4be-806c-44fc-a2ab-cd7755ca685a",
+      "description": "Discover major cinema, streaming and anime releases by country."
+    },
+    {
+      "module": "preview",
+      "name": "Mistral Preview",
+      "guid": "f8d412d3-c81b-4e45-981b-da57ee6498f5",
+      "description": "Open a compact preview with title details and a muted local trailer when hovering a media card."
+    }
+  ]
+}

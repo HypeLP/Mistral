@@ -1,0 +1,69 @@
+/* The low specificity lets user CSS and the client override module defaults. */
+:where(:root) {
+  --mistral-bg: #080809;
+  --mistral-surface: #121214;
+  --mistral-panel: #1a1a1d;
+  --mistral-glass: #171719eb;
+  --mistral-card-surface: #101013;
+  --mistral-card-active: #252428;
+  --mistral-text: #f5f3f2;
+  --mistral-muted: #bdb8bc;
+  --mistral-line: #f0e9ed26;
+  --mistral-hover: #f8eef217;
+  --mistral-focus: #f2e9eb;
+  --mistral-accent: #fff;
+  --mistral-accent-surface: #ffffff1a;
+
+  --mistral-font: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --mistral-body-font: 400 1rem/1.5 var(--mistral-font);
+  --mistral-meta-font: 450 .875rem/1.4 var(--mistral-font);
+  --mistral-control-font: 550 .9375rem/1.25 var(--mistral-font);
+  --mistral-section-font: 650 clamp(1.375rem, 2vw, 1.875rem)/1.15 var(--mistral-font);
+  --mistral-card-font: 600 clamp(1rem, 1.25vw, 1.1875rem)/1.25 var(--mistral-font);
+  --mistral-display-font: 650 clamp(2rem, 3.5vw, 3.75rem)/1.08 var(--mistral-font);
+  --mistral-title-tracking: -.025em;
+
+  --mistral-space-1: 4px;
+  --mistral-space-2: 8px;
+  --mistral-space-3: 12px;
+  --mistral-space-4: 16px;
+  --mistral-space-5: 20px;
+  --mistral-space-6: 24px;
+  --mistral-space-8: 32px;
+  --mistral-gutter: clamp(24px, 4.5vw, 88px);
+  --mistral-content-width: 1400px;
+  --mistral-nav-width: 1600px;
+  --mistral-poster-width: clamp(156px, 12.5vw, 224px);
+  --mistral-landscape-width: clamp(288px, 24vw, 420px);
+  --mistral-control-height: 44px;
+  --mistral-control-radius: 8px;
+  --mistral-card-radius: 12px;
+  --mistral-panel-radius: 16px;
+  --mistral-shadow: 0 16px 44px #0007;
+  --mistral-glass-blur: 14px;
+  --mistral-menu-shadow: 0 8px 20px #0006;
+  --mistral-menu-motion: 110ms;
+  --mistral-motion-fast: 140ms;
+  --mistral-motion-standard: 200ms;
+  --mistral-motion-feature: 280ms;
+  --mistral-motion-ease: cubic-bezier(.2, .75, .3, 1);
+}
+
+.layout-tv {
+  --mistral-gutter: 5vw;
+  --mistral-control-height: 52px;
+  --mistral-meta-font: 500 1rem/1.4 var(--mistral-font);
+  --mistral-control-font: 550 1.0625rem/1.25 var(--mistral-font);
+  --mistral-motion-standard: 160ms;
+  --mistral-motion-feature: 180ms;
+}
+
+@media (max-width: 700px) {
+  :where(:root) { --mistral-gutter: var(--mistral-space-5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(:root) {
+    --mistral-menu-motion: 1ms;
+  }
+}

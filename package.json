@@ -1,0 +1,24 @@
+{
+  "name": "jellyfin-mistral-theme",
+  "version": "1.4.0",
+  "private": true,
+  "description": "Independent Mistral modules for Jellyfin Web",
+  "scripts": {
+    "build": "npm run build:css && npm run build:spotlight && npm run build:seasons && npm run build:extras && npm run build:search && npm run build:navigation && npm run build:intermission && npm run build:radar && npm run build:preview",
+    "build:css": "node scripts/build.cjs",
+    "build:spotlight": "node modules/spotlight/build.cjs",
+    "build:seasons": "node modules/seasons/build.cjs",
+    "build:extras": "node modules/extras/build.cjs",
+    "build:search": "node modules/search/build.cjs",
+    "build:navigation": "node modules/navigation/build.cjs",
+    "build:catalog": "python scripts/build-catalog.py",
+    "test": "node --test tests/*.test.cjs",
+    "check": "npm test",
+    "build:intermission": "node modules/intermission/build.cjs",
+    "build:radar": "node modules/radar/build.cjs",
+    "build:preview": "node modules/preview/build.cjs"
+  },
+  "devDependencies": {
+    "postcss": "^8.5.6"
+  }
+}

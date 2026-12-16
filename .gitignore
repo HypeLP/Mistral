@@ -1,0 +1,11 @@
+node_modules/
+dist/
+__pycache__/
+work/
+test-results/
+.env
+.env.*
+server/artifacts/
+server/**/bin/
+server/**/obj/
+release/

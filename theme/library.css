@@ -1,0 +1,87 @@
+/* The movie and show library toolbar is rendered outside the page container. */
+body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) {
+  padding-inline: var(--mistral-gutter);
+  gap: var(--mistral-space-2);
+}
+
+body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) > .MuiButton-root {
+  min-width: 0;
+  text-align: start;
+  color: var(--mistral-text);
+  font: 650 clamp(1.05rem, 2vw, 1.65rem)/1.2 var(--mistral-font);
+  letter-spacing: var(--mistral-title-tracking);
+  padding-inline: .45rem;
+}
+
+body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-root {
+  align-items: center;
+  gap: 2px;
+  box-shadow: none;
+}
+
+body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-contained {
+  position: relative;
+  background: var(--mistral-surface);
+  border-radius: var(--mistral-control-radius);
+  padding-inline: var(--mistral-space-1);
+}
+
+body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped {
+  border: 0;
+  border-radius: var(--mistral-control-radius);
+  box-shadow: none;
+  color: var(--mistral-muted);
+  background: transparent;
+}
+
+body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped.MuiButton-containedPrimary {
+  color: var(--mistral-text);
+}
+
+body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped .MuiSvgIcon-root {
+  font-size: 1.15rem;
+}
+
+body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped .MuiTouchRipple-root {
+  display: none;
+}
+
+body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped:not(.Mui-disabled):is(:hover, .Mui-focusVisible, [aria-expanded="true"]) {
+  color: var(--mistral-text);
+  background: var(--mistral-hover);
+}
+
+body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped.Mui-disabled { color: var(--mistral-muted); opacity: .4; }
+
+body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) :is(button:focus-visible, .Mui-focusVisible) {
+  outline: 2px solid var(--mistral-focus);
+  outline-offset: -2px;
+}
+
+/* Native grid density and view options continue to control the card widths. */
+:is(#moviesPage, #tvshowsPage, #tvRecommendedPage) .itemsContainer.vertical-wrap:has(> .portraitCard) {
+  padding-inline-start: var(--mistral-gutter);
+  padding-inline-end: calc(var(--mistral-gutter) + 10px);
+  padding-block-start: 10px;
+}
+
+@media (max-width: 680px) {
+  body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+    header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) { padding-inline: .6rem; gap: .2rem; }
+
+  :is(#moviesPage, #tvshowsPage, #tvRecommendedPage) .itemsContainer.vertical-wrap:has(> .portraitCard) {
+    padding-inline-start: .75rem;
+    padding-inline-end: .75rem;
+  }
+}

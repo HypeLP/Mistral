@@ -1,0 +1,77 @@
+/* Keep entry effects local to visible content and leave native focus rings immediate. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(
+    .skinHeader .headerButton,
+    header.MuiAppBar-root .MuiButtonBase-root,
+    .mistral-navigation__trigger,
+    .mistral-navigation nav a,
+    .emby-tab-button,
+    .emby-scrollbuttons-button,
+    .homeLibraryButton,
+    .cardOverlayButton,
+    #itemDetailPage .mainDetailButtons .detailButton,
+    .videoOsdBottom-maincontrols .paper-icon-button-light,
+    .mistral-spotlight__link,
+    .mistral-intermission__resume,
+    .mistral-radar :is(button, select, .mistral-radar__detail),
+    .mistral-search__filter,
+    .mistral-extras__filter,
+    .mistral-extras__card,
+    .mistral-seasons__button,
+    .mistral-seasons__episode
+  ) {
+    transition: background-color var(--mistral-motion-fast) var(--mistral-motion-ease),
+      color var(--mistral-motion-fast) var(--mistral-motion-ease),
+      opacity var(--mistral-motion-fast) var(--mistral-motion-ease);
+  }
+
+  .mistral-search__art img {
+    transition: transform var(--mistral-motion-standard) var(--mistral-motion-ease);
+  }
+  .mistral-search__result:hover .mistral-search__art img {
+    filter: none;
+    transform: scale(1.035);
+  }
+
+  .mistral-spotlight__marker::before {
+    transition: opacity var(--mistral-motion-standard) var(--mistral-motion-ease),
+      transform var(--mistral-motion-standard) var(--mistral-motion-ease);
+  }
+  .mistral-spotlight .mistral-spotlight__marker[aria-current="true"]::before {
+    inline-size: 20px;
+    transform: scaleX(1.35);
+  }
+
+  #itemDetailPage:not(.hide) .detailPagePrimaryContainer > .detailPagePrimaryContent,
+  .mistral-radar[open] .mistral-radar__hero-content,
+  .mistral-intermission__content {
+    animation: mistral-content-in var(--mistral-motion-standard) var(--mistral-motion-ease);
+  }
+
+  .mistral-radar[open],
+  .mistral-radar__hero:not([hidden]) .mistral-radar__backdrop {
+    animation: mistral-surface-in var(--mistral-motion-standard) var(--mistral-motion-ease);
+  }
+
+  html:not(.layout-tv) .mistral-navigation[open] {
+    animation: mistral-drawer-in var(--mistral-motion-standard) var(--mistral-motion-ease) both !important;
+  }
+
+  .layout-tv :is(
+    #itemDetailPage:not(.hide) .detailPagePrimaryContainer > .detailPagePrimaryContent,
+    .mistral-radar[open] .mistral-radar__hero-content,
+    .mistral-intermission__content
+  ) {
+    animation-name: mistral-surface-in;
+  }
+}
+
+@keyframes mistral-content-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes mistral-surface-in {
+  from { opacity: 0; }
+}
+@keyframes mistral-drawer-in {
+  from { opacity: 0; transform: translateX(-8px); }
+}

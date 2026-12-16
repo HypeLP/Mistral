@@ -1,0 +1,9 @@
+{
+  "name": "mistral-navigation",
+  "version": "0.1.5",
+  "private": true,
+  "description": "Centered Jellyfin branding and a left-hand library drawer",
+  "scripts": {
+    "build": "node build.cjs"
+  }
+}

@@ -1,0 +1,118 @@
+.cardScalable { border-radius: var(--mistral-card-radius, 20px) !important; overflow: hidden !important; isolation: isolate; }
+.cardScalable > :is(.cardPadder, .cardImageContainer, .cardOverlayContainer, .blurhash-canvas) { border-radius: inherit !important; }
+.cardScalable > .blurhash-canvas { inset: 0; max-width: 100%; max-height: 100%; }
+.cardBox:not(.visualCardBox) { background: transparent !important; }
+/* Cards: pointer hover has no outline, pale border or inset highlight. */
+.card :is(.cardBox, .cardScalable, .cardImageContainer),
+.cardOverlayContainer, .cardOverlayContainer:hover {
+  border: 0 !important; outline: none !important; box-shadow: none !important;
+}
+.card:focus-within .cardScalable { border: 0 !important; outline: none !important; box-shadow: none !important; }
+.card.show-animation:focus > .cardBox { transform: none !important; transition: none !important; }
+.card-hoverable:hover .cardScalable,
+.card:focus:not(:focus-visible) .cardScalable {
+  border: 0 !important; outline: none !important; box-shadow: none !important;
+}
+.card:focus:not(:focus-visible) > .cardBox { box-shadow: none !important; border-color: transparent !important; }
+/* Keyboard/remote focus remains visible independently of pointer hover. */
+.card:focus-visible .cardScalable,
+.layout-tv .card:focus .cardScalable {
+  outline: 2px solid var(--mistral-focus) !important; outline-offset: -2px;
+}
+/* Library tile labels may be baked into Jellyfin's generated image. */
+.card:is([data-type="CollectionFolder"], [data-type="UserView"]) .cardOverlayContainer { background: transparent !important; }
+html .homeSectionsContainer .homeLibraryButton:is(:hover, :focus-visible) { background: var(--mistral-card-active) !important; color: var(--mistral-text) !important; }
+html .homeLibraryButton:is(:hover, :focus-visible) :is(span, .MuiTypography-root),
+html .homeSectionsContainer .card:hover :is(.cardText-first, .cardText-first a, .textActionButton) { color: var(--mistral-text) !important; }
+
+/* Keep the spacing consistent across native rows, including keyboard navigation. */
+.homeSectionsContainer .itemsContainer > .card > .cardBox {
+  margin-inline: var(--mistral-shelf-card-gap, clamp(6px, .7vw, 12px));
+}
+
+.homeSectionsContainer .verticalSection:has(.card[data-type="CollectionFolder"], .card[data-type="UserView"]) .card:is([data-type="CollectionFolder"], [data-type="UserView"]) .cardText {
+  display: none;
+}
+
+:where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+  .itemsContainer > .card > .cardBox > .cardText {
+  color: var(--mistral-muted);
+  text-align: start !important;
+  padding-inline: 1px;
+  margin: 0;
+  font: var(--mistral-meta-font);
+}
+
+:where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+  .itemsContainer > .card > .cardBox > .cardText-first {
+  color: var(--mistral-text);
+  font: var(--mistral-card-font);
+  padding-block-start: .55rem;
+  margin-block-end: .12em;
+}
+
+.card:has(:any-link:focus-visible) .cardScalable {
+  outline: 2px solid var(--mistral-focus) !important;
+  outline-offset: -2px;
+}
+
+/* Move the complete card so the artwork and its caption stay aligned. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .itemsContainer > .card > .cardBox { transition: transform var(--mistral-motion-standard) var(--mistral-motion-ease); }
+  .itemsContainer > .card-hoverable:hover > .cardBox { transform: translateY(-3px); }
+}
+
+/* Keep the action cluster local to the artwork. Touch and TV keep their native button layout. */
+@media (hover: hover) and (pointer: fine) {
+  :where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+    .cardOverlayContainer:has(> .cardOverlayFab-primary) {
+    background: transparent !important;
+  }
+
+  :where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+    .cardOverlayContainer > .cardOverlayFab-primary {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: var(--mistral-text);
+    background: var(--mistral-glass);
+    box-shadow: none;
+  }
+
+  :where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+    .cardOverlayButton-br:has(> .cardOverlayButton) {
+    inset-inline-end: 6px;
+    inset-block-end: 7px;
+    border-radius: 10px;
+    background: var(--mistral-glass);
+  }
+
+  :where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+    .cardOverlayButton-br > .cardOverlayButton {
+    width: 32px;
+    height: 34px;
+    padding: 0;
+    border-radius: 8px;
+    color: var(--mistral-text);
+    box-shadow: none;
+  }
+
+  :where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+    .cardOverlayButton:is(:hover, :focus-visible) {
+    background-color: var(--mistral-card-active);
+    color: var(--mistral-text);
+  }
+}
+
+:where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage) .card .itemLinearProgress {
+  background-color: var(--mistral-panel);
+}
+
+:where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage) .card .itemLinearProgress > .MuiLinearProgress-bar {
+  background-color: var(--mistral-accent);
+}
+
+:where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage) .card .unplayedItemCount {
+  background-color: var(--mistral-panel);
+  color: var(--mistral-text);
+}

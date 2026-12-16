@@ -1,0 +1,88 @@
+<div id="mistralRadarSettings" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2>Mistral Release Radar</h2>
+            <form>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="mistralRadarToken">TMDB API Read Access Token</label>
+                    <input id="mistralRadarToken" is="emby-input" type="password" maxlength="4096" autocomplete="new-password" spellcheck="false">
+                </div>
+                <p role="status" aria-live="polite"></p>
+                <button is="emby-button" class="raised button-submit" type="submit">Save token</button>
+                <button is="emby-button" class="raised hide" type="button" data-remove-token>Remove saved token</button>
+            </form>
+            <p><a href="https://developer.themoviedb.org/docs/authentication-application" target="_blank" rel="noopener noreferrer">TMDB API</a></p>
+        </div>
+    </div>
+    <script>
+        (() => {
+            const page = document.querySelector('#mistralRadarSettings');
+            if (!page || page.dataset.mistralReady) return;
+            page.dataset.mistralReady = 'true';
+            const form = page.querySelector('form');
+            const input = form.querySelector('input');
+            const status = form.querySelector('[role="status"]');
+            const save = form.querySelector('[type="submit"]');
+            const remove = form.querySelector('[data-remove-token]');
+            const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang || navigator.language);
+            const copy = german ? {
+                save: 'Token speichern', remove: 'Gespeicherten Token entfernen',
+                saved: 'Ein Token ist gespeichert. Du kannst ihn hier ersetzen.',
+                fallback: 'Der Token aus der Server-Umgebung ist aktiv.',
+                empty: 'Aktuell ist kein Token hinterlegt.',
+                failure: 'Die Einstellungen konnten nicht geladen oder gespeichert werden.',
+                required: 'Füge den API Read Access Token ein.'
+            } : {
+                save: 'Save token', remove: 'Remove saved token',
+                saved: 'A token is saved. You can replace it here.',
+                fallback: 'The token from the server environment is active.',
+                empty: 'No token is configured.',
+                failure: 'Settings could not be loaded or saved.',
+                required: 'Paste the API Read Access Token.'
+            };
+            save.textContent = copy.save;
+            remove.textContent = copy.remove;
+
+            async function settings(method, token) {
+                const api = window.ApiClient;
+                const headers = { Authorization: 'MediaBrowser Token="' + api.accessToken() + '"' };
+                const options = { method, headers, cache: 'no-store' };
+                if (method === 'PUT') {
+                    headers['Content-Type'] = 'application/json';
+                    options.body = JSON.stringify({ token });
+                }
+                const response = await fetch(api.getUrl('Mistral/Radar/Settings'), options);
+                if (!response.ok) throw new Error('Settings request failed');
+                return method === 'GET' ? response.json() : undefined;
+            }
+
+            async function update(token) {
+                if (save.disabled) return;
+                save.disabled = remove.disabled = true;
+                try {
+                    if (token !== undefined) {
+                        await settings('PUT', token);
+                        input.value = '';
+                    }
+                    const result = await settings('GET');
+                    remove.classList.toggle('hide', !result.saved);
+                    status.textContent = result.saved ? copy.saved : result.configured ? copy.fallback : copy.empty;
+                } catch {
+                    status.textContent = copy.failure;
+                } finally {
+                    save.disabled = remove.disabled = false;
+                }
+            }
+
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                const token = input.value.trim();
+                if (token) update(token);
+                else status.textContent = copy.required;
+            });
+            remove.addEventListener('click', () => update(''));
+            page.addEventListener('viewshow', () => update());
+            update();
+        })();
+    </script>
+</div>

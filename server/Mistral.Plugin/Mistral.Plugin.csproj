@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework Condition="'$(MistralTargetFramework)' == ''">net10.0</TargetFramework>
+    <TargetFramework Condition="'$(MistralTargetFramework)' != ''">$(MistralTargetFramework)</TargetFramework>
+    <AssemblyName>Mistral.Plugin.$(MistralModule)</AssemblyName>
+    <RootNamespace>Mistral.Plugin</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <DefineConstants Condition="'$(MistralModule)' == 'radar'">$(DefineConstants);MISTRAL_RADAR</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="RadarController.cs;RadarSchedules.cs" Condition="'$(MistralModule)' != 'radar'" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Jellyfin.Controller" Version="$(JellyfinVersion)" ExcludeAssets="runtime" />
+    <EmbeddedResource Include="../../modules/$(MistralModule)/dist/mistral-$(MistralModule).js" LogicalName="Mistral.Module.js" />
+    <EmbeddedResource Include="../plugins.json" LogicalName="Mistral.Catalog.json" />
+    <AssemblyMetadata Include="MistralModule" Value="$(MistralModule)" />
+    <EmbeddedResource Include="../../modules/radar/settings.html" LogicalName="Mistral.RadarSettings.html" Condition="'$(MistralModule)' == 'radar'" />
+  </ItemGroup>
+</Project>

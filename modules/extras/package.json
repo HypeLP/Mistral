@@ -1,0 +1,9 @@
+{
+  "name": "mistral-extras",
+  "version": "0.1.1",
+  "private": true,
+  "description": "A gallery for local bonus videos in Jellyfin Web",
+  "scripts": {
+    "build": "node build.cjs"
+  }
+}

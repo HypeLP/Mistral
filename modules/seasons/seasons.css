@@ -1,0 +1,167 @@
+#itemDetailPage[data-mistral-seasons] #listChildrenCollapsible,
+#itemDetailPage[data-mistral-seasons] .moreFromSeasonSection,
+#itemDetailPage[data-mistral-seasons="private"] .nextUpSection {
+  display: none !important;
+}
+
+:is(.mistral-seasons, .mistral-seasons__jump) {
+  --seasons-text: var(--mistral-text, #f4f3f1);
+  --seasons-muted: var(--mistral-muted, #bdbbc1);
+  --seasons-line: var(--mistral-line, #ded8e024);
+  --seasons-surface: var(--mistral-surface, #151518);
+  --seasons-glass: var(--mistral-glass, #1b1b20ed);
+  --seasons-hover: var(--mistral-hover, #e6e1ea14);
+  --seasons-focus: var(--mistral-focus, #ede3ed);
+  color: var(--seasons-text);
+}
+
+.mistral-seasons {
+  box-sizing: border-box;
+  padding: clamp(14px, 2.2vw, 28px);
+  margin-block-end: 2rem;
+  border: 1px solid var(--seasons-line);
+  border-radius: var(--mistral-panel-radius);
+  background-color: var(--seasons-glass);
+  background-image: linear-gradient(170deg, #f8eef20a, transparent 55%);
+  box-shadow: var(--mistral-shadow);
+  backdrop-filter: blur(var(--mistral-glass-blur));
+  font: var(--mistral-body-font);
+}
+
+.mistral-seasons__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.25rem;
+  margin-block-end: 1rem;
+}
+
+.mistral-seasons__heading {
+  margin: 0;
+  color: inherit;
+  font: var(--mistral-section-font);
+  letter-spacing: var(--mistral-title-tracking);
+}
+
+.mistral-seasons__tools { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.mistral-seasons__select-wrap { position: relative; display: inline-flex; min-inline-size: 0; }
+.mistral-seasons__select-wrap > svg { position: absolute; inset-inline-end: 12px; inset-block-start: 50%; transform: translateY(-50%); pointer-events: none; }
+
+.mistral-seasons__select,
+.mistral-seasons__button,
+.mistral-seasons__jump {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-block-size: var(--mistral-control-height);
+  max-inline-size: 100%;
+  margin: 0;
+  padding: .5rem .85rem;
+  border: 1px solid var(--seasons-line);
+  border-radius: var(--mistral-control-radius);
+  background: var(--seasons-glass);
+  color: var(--seasons-text);
+  font: var(--mistral-control-font);
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.mistral-seasons__jump {
+  padding-inline: .85rem;
+  color: var(--seasons-text);
+}
+
+.mistral-seasons__jump svg { inline-size: 19px; block-size: 19px; flex: 0 0 auto; }
+.mistral-seasons__jump:hover { background: var(--seasons-hover); color: var(--seasons-text); }
+.mistral-seasons__select { appearance: none; color-scheme: dark; padding-inline-end: 2.45rem; max-inline-size: min(230px, 55vw); text-overflow: ellipsis; }
+.mistral-seasons__select option { background: var(--seasons-surface); color: var(--seasons-text); }
+.mistral-seasons__button { background: transparent; color: var(--seasons-muted); }
+.mistral-seasons__button[aria-pressed="true"] { border-color: var(--mistral-accent); background: var(--mistral-accent-surface); color: var(--seasons-text); }
+.mistral-seasons__button:hover { background: var(--seasons-hover); color: var(--seasons-text); }
+
+.mistral-seasons__list { list-style: none; margin: 0; padding: 0; }
+.mistral-seasons__list > li { border-block-start: 1px solid var(--seasons-line); }
+.mistral-seasons__episode {
+  display: grid;
+  grid-template-columns: minmax(0, clamp(142px, 20vw, 215px)) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(12px, 2vw, 28px);
+  color: var(--seasons-text);
+  padding: .7rem;
+  border-radius: var(--mistral-card-radius);
+  text-decoration: none;
+}
+.mistral-seasons__episode:is(:hover, [aria-current="page"]) { background: var(--seasons-hover); color: var(--seasons-text); }
+.mistral-seasons__episode[aria-current="page"] > .mistral-seasons__forward { color: var(--mistral-accent); }
+
+.mistral-seasons__art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--seasons-surface);
+  color: var(--seasons-muted);
+}
+
+.mistral-seasons__art img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.mistral-seasons__art > svg { inline-size: 25px; block-size: 25px; }
+.mistral-seasons__progress {
+  position: absolute;
+  inset-inline: 8px;
+  inset-block-end: 7px;
+  block-size: 3px;
+  border-radius: 20px;
+  background: #0e0e11dd;
+  overflow: hidden;
+}
+.mistral-seasons__progress > span { display: block; block-size: 100%; background: var(--mistral-accent); }
+
+.mistral-seasons__text { display: flex; flex-direction: column; min-inline-size: 0; gap: .32rem; }
+.mistral-seasons__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font: var(--mistral-card-font);
+}
+.mistral-seasons__meta { display: flex; flex-wrap: wrap; gap: .25em .6em; color: var(--seasons-muted); font: var(--mistral-meta-font); }
+.mistral-seasons__overview {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--seasons-muted);
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+  max-inline-size: 64ch;
+}
+.mistral-seasons__forward { color: var(--seasons-muted); }
+.mistral-seasons__hint { margin: 0 0 1rem; color: var(--seasons-muted); font-size: .88rem; }
+.mistral-seasons__status { margin-block: .9rem; color: var(--seasons-muted); }
+.mistral-seasons [hidden] { display: none !important; }
+:where(.mistral-seasons) svg { flex: 0 0 auto; inline-size: 18px; block-size: 18px; }
+.mistral-seasons :is(a, button, select):focus-visible,
+.layout-tv .mistral-seasons :is(a, button, select):focus,
+.mistral-seasons__jump:focus-visible,
+.layout-tv .mistral-seasons__jump:focus {
+  outline: 2px solid var(--seasons-focus) !important;
+  outline-offset: -2px;
+}
+
+@media (max-width: 640px) {
+  .mistral-seasons__toolbar { align-items: flex-start; }
+  .mistral-seasons__episode { grid-template-columns: minmax(0, .85fr) minmax(0, 1fr) auto; gap: .55rem; padding: .55rem 0; }
+  .mistral-seasons__forward { inline-size: 14px; }
+  .mistral-seasons__overview { -webkit-line-clamp: 1; }
+}
+
+.layout-tv .mistral-seasons__select,
+.layout-tv .mistral-seasons__button,
+.layout-tv .mistral-seasons__jump { min-block-size: 52px; font-size: 1rem; }
+.layout-tv .mistral-seasons__episode { grid-template-columns: minmax(0, 250px) minmax(0, 1fr) auto; }
