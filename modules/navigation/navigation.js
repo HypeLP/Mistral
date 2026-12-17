@@ -59,6 +59,7 @@
     toolbar.append(brand, home, favorites);
     toolbar.setAttribute('data-mistral-navigation', '');
     toolbar.setAttribute('data-mistral-taskbar', '');
+    rail.setAttribute('data-mistral-topbar', '');
 
     let activeTab;
     let selectionFrame;
@@ -159,6 +160,7 @@
       else discover.setAttribute('aria-label', discoverLabel);
       rail.removeAttribute('data-mistral-slider-visible');
       rail.removeAttribute('data-mistral-slider-ready');
+      rail.removeAttribute('data-mistral-topbar');
       for (const property of ['x', 'y', 'width', 'height']) rail.style.removeProperty(`--mistral-slider-${property}`);
       brand.remove();
       home.remove();
