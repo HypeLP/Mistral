@@ -21,9 +21,9 @@
     eye: 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0Z',
     private: 'M3 3l18 18M9 6.4a11 11 0 0 1 3-.4c6.5 0 10 6 10 6a17 17 0 0 1-3.4 3.8M6.2 7.8A18 18 0 0 0 2 12s3.5 6 10 6c1 0 2-.1 2.8-.4',
     picture: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15.5 9h.01',
+    check: 'm5 12 4 4L19 6',
     list: 'M5 6h2m4 0h8M5 12h2m4 0h8M5 18h2m4 0h8',
-    down: 'm6 9 6 6 6-6',
-    forward: 'm9 6 6 6-6 6'
+    down: 'm6 9 6 6 6-6'
   };
   const style = document.createElement('style');
   style.id = 'mistral-seasons-styles';
@@ -90,6 +90,98 @@
     return `#/details?${params}`;
   }
 
+  function mountDetailHero(active, item) {
+    const page = active.page;
+    page.dataset.mistralDetailType = item.Type.toLowerCase();
+    let names;
+    let disposed = false;
+    let logoReady = false;
+    let logoHeading;
+    let logo;
+    let episodeContext;
+    let episodeTitle;
+
+    if (item.Type === 'Episode' && item.Name) {
+      episodeContext = document.createElement('div');
+      episodeContext.className = 'mistral-detail__episode-context';
+      const season = Number.isInteger(item.ParentIndexNumber)
+        ? (item.ParentIndexNumber === 0 ? labels.specials : `${labels.season} ${item.ParentIndexNumber}`)
+        : item.SeasonName;
+      if (season) {
+        const label = document.createElement(item.SeasonId ? 'a' : 'span');
+        label.textContent = season;
+        if (item.SeasonId) label.href = detailUrl(active, item.SeasonId);
+        episodeContext.append(label);
+      }
+      if (Number.isInteger(item.IndexNumber)) {
+        const label = document.createElement('span');
+        const range = item.IndexNumberEnd > item.IndexNumber ? `–${item.IndexNumberEnd}` : '';
+        label.textContent = `${labels.episode} ${item.IndexNumber}${range}`;
+        episodeContext.append(label);
+      }
+      episodeTitle = document.createElement('h2');
+      episodeTitle.className = 'mistral-detail__episode-title';
+      episodeTitle.textContent = item.Name;
+    } else if (['Movie', 'Series'].includes(item.Type) && item.ImageTags?.Logo && item.Name) {
+      logoHeading = document.createElement('h1');
+      logoHeading.className = 'mistral-detail__logo-heading';
+      logo = document.createElement('img');
+      logo.className = 'mistral-detail__logo';
+      logo.alt = item.Name;
+      logo.decoding = 'async';
+      logoHeading.append(logo);
+      logo.onload = () => {
+        if (!disposed && matches(active) && logo.naturalWidth) {
+          logoReady = true;
+          refresh();
+        }
+      };
+      try {
+        logo.src = active.api.getImageUrl(item.Id, { type: 'Logo', tag: item.ImageTags.Logo, maxWidth: 1280 });
+      } catch {
+        // The native title stays visible when artwork cannot be requested.
+      }
+    }
+
+    function refresh() {
+      if (disposed || !matches(active)) return;
+      const art = page.querySelector('.detailPagePrimaryContainer > .detailImageContainer:not(.hide) .card');
+      page.toggleAttribute('data-mistral-detail-art', Boolean(art));
+      const container = page.querySelector('.nameContainer');
+      const nativeTitle = container?.querySelector('.itemName:not(.originalTitle)');
+      if (!nativeTitle || !nativeTitle.textContent.includes(item.Name ?? '')) return;
+      if (names !== container) {
+        names?.removeAttribute('data-mistral-episode-title');
+        names?.removeAttribute('data-mistral-detail-logo');
+        names = container;
+      }
+      if (episodeTitle && !names.contains(episodeTitle)) {
+        names.append(episodeContext, episodeTitle);
+        names.setAttribute('data-mistral-episode-title', '');
+      }
+      if (logoReady && !names.contains(logoHeading)) {
+        names.prepend(logoHeading);
+        names.setAttribute('data-mistral-detail-logo', '');
+      }
+    }
+
+    refresh();
+    return {
+      refresh,
+      dispose() {
+        disposed = true;
+        if (logo) logo.onload = null;
+        logoHeading?.remove();
+        episodeContext?.remove();
+        episodeTitle?.remove();
+        names?.removeAttribute('data-mistral-episode-title');
+        names?.removeAttribute('data-mistral-detail-logo');
+        delete page.dataset.mistralDetailType;
+        page.removeAttribute('data-mistral-detail-art');
+      }
+    };
+  }
+
   function episodeRow(active, item, hideSpoilers) {
     const watched = item.UserData?.Played === true;
     const covered = hideSpoilers && !watched;
@@ -114,7 +206,7 @@
       image.loading = 'lazy';
       image.decoding = 'async';
       image.src = active.api.getImageUrl(item.Id, {
-        type: 'Primary', tag: item.ImageTags.Primary, maxWidth: 480, quality: 85
+        type: 'Primary', tag: item.ImageTags.Primary, maxWidth: 960, quality: 88
       });
       image.addEventListener('error', () => image.remove(), { once: true });
       art.append(image);
@@ -126,26 +218,41 @@
       track.append(fill);
       art.append(track);
     }
+    if (watched) {
+      const indicator = el('span', 'watched-indicator');
+      indicator.append(icon(paths.check));
+      art.append(indicator);
+    }
 
     const text = el('span', 'text');
     const title = el('strong', 'title', !covered && item.Name ? item.Name : ordinal);
     const secondary = el('span', 'meta');
-    const parts = [
+    const facts = [
       title.textContent !== ordinal && episodeNumber !== '' ? ordinal : '',
-      minutes > 0 ? `${minutes} ${labels.minutes}` : '',
-      watched ? labels.watched : (progress > 0 ? `${progress}%` : ''),
-      current ? labels.current : ''
+      minutes > 0 ? `${minutes} ${labels.minutes}` : ''
     ];
-    secondary.textContent = parts.filter(Boolean).join(' · ');
-    secondary.hidden = !secondary.textContent;
+    for (const fact of facts.filter(Boolean)) secondary.append(el('span', 'metric', fact));
+    if (watched) {
+      const badge = el('span', 'badge', labels.watched);
+      badge.dataset.state = 'watched';
+      secondary.append(badge);
+    } else if (progress > 0) {
+      const badge = el('span', 'badge', `${progress}%`);
+      badge.dataset.state = 'progress';
+      secondary.append(badge);
+    }
+    if (current) {
+      const badge = el('span', 'badge', labels.current);
+      badge.dataset.state = 'current';
+      secondary.append(badge);
+    }
+    secondary.hidden = !secondary.childElementCount;
     text.append(title, secondary);
     if (covered || item.Overview) {
       text.append(el('span', 'overview', covered ? labels.hidden : item.Overview));
     }
 
-    const forward = icon(paths.forward);
-    forward.classList.add('mistral-seasons__forward');
-    link.append(art, text, forward);
+    link.append(art, text);
     row.append(link);
     return row;
   }
@@ -156,6 +263,10 @@
     panel.setAttribute('aria-label', labels.heading);
     panel.tabIndex = -1;
     const toolbar = el('div', 'toolbar');
+    const heading = el('div', 'heading-group');
+    const count = el('p', 'count');
+    count.setAttribute('aria-live', 'polite');
+    heading.append(el('h2', 'heading', labels.heading), count);
     const tools = el('div', 'tools');
     tools.classList.add('focuscontainer-x');
     const selectWrap = el('div', 'select-wrap');
@@ -173,7 +284,7 @@
     const spoilerButton = el('button', 'button');
     spoilerButton.type = 'button';
     tools.append(selectWrap, spoilerButton);
-    toolbar.append(el('h2', 'heading', labels.heading), tools);
+    toolbar.append(heading, tools);
     const hint = el('p', 'hint', labels.spoilerHint);
     hint.id = 'mistral-seasons-spoiler-hint';
 
@@ -216,6 +327,7 @@
       else spoilerButton.removeAttribute('aria-describedby');
       active.page.dataset.mistralSeasons = hideSpoilers ? 'private' : 'visible';
       if (!episodes) return;
+      count.textContent = `${episodes.length} ${episodes.length === 1 ? labels.episode : labels.episodes}`;
       list.replaceChildren(...episodes.map(item => episodeRow(active, item, hideSpoilers)));
       list.hidden = episodes.length === 0;
       status.textContent = episodes.length ? '' : labels.empty;
@@ -234,6 +346,7 @@
       retry.hidden = true;
       list.hidden = true;
       list.replaceChildren();
+      count.textContent = '';
       status.textContent = labels.loading;
       status.hidden = false;
       try {
@@ -294,18 +407,24 @@
 
   function clear() {
     session?.dispose?.();
+    session?.hero?.dispose();
     session = undefined;
   }
 
   async function sync() {
     const context = getContext();
     if (!context) { clear(); return; }
-    if (session?.host === context.host && session.key === context.key) return;
+    if (session?.host === context.host && session.key === context.key) {
+      session.hero?.refresh();
+      return;
+    }
     clear();
     const active = session = context;
     try {
       const item = await active.api.getItem(active.user, active.id);
-      if (!['Series', 'Season', 'Episode'].includes(item.Type) || !matches(active)) return;
+      if (!matches(active)) return;
+      if (['Movie', 'Series', 'Season', 'Episode'].includes(item.Type)) active.hero = mountDetailHero(active, item);
+      if (!['Series', 'Season', 'Episode'].includes(item.Type)) return;
       active.itemType = item.Type;
       active.seriesId = item.Type === 'Series' ? item.Id : item.SeriesId;
       if (!active.seriesId) return;
@@ -342,10 +461,12 @@
     childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']
   });
   window.addEventListener('hashchange', onRouteChange);
+  window.addEventListener('popstate', onRouteChange);
   window.MistralSeasons = {
     destroy() {
       observer.disconnect();
       window.removeEventListener('hashchange', onRouteChange);
+      window.removeEventListener('popstate', onRouteChange);
       clearTimeout(queuedUpdate);
       clear();
       style.remove();

@@ -6,10 +6,10 @@ Mistral verbindet eigenständige Module für Jellyfin Web. Jedes Modul lässt si
 | --- | --- | --- |
 | **Mistral CSS** | Dunkles Graphit-Theme mit Glasnavigation, Medienkarten und kompakter Player-Leiste | [theme/mistral.css](theme/mistral.css) |
 | **Mistral Spotlight** | Grosse Startseitenvorschau fuer ungesehene Filme und Serien, mit Bildwechsel und optionalen lokalen Trailern | [Installation und Einstellungen](modules/spotlight/README.md) |
-| **Mistral Seasons** | Staffelwahl und Folgenliste mit Wiedergabestand und optionalem Spoilerschutz | [Installation und Bedienung](modules/seasons/README.md) |
+| **Mistral Seasons** | Cinematic detail pages and episode navigation with playback progress and optional spoiler protection | [Installation and usage](modules/seasons/README.md) |
 | **Mistral Extras** | Lokale Trailer und Bonusvideos mit Kategorien und Jellyfin-Wiedergabe | [Installation und Bedienung](modules/extras/README.md) |
 | **Mistral Search** | Live-Suche mit Gruppen und Filtern für Filme, Serien und Episoden | [Installation und Bedienung](modules/search/README.md) |
-| **Mistral Navigation** | Mittiger Jellyfin-Schriftzug und ausfahrbare Bibliotheksleiste links | [Installation und Bedienung](modules/navigation/README.md) |
+| **Mistral Navigation** | Segmented library navigation and a compact left sidebar | [Installation and usage](modules/navigation/README.md) |
 | **Mistral Intermission** | Kompakte Pausenansicht im Player | [Installation und Bedienung](modules/intermission/README.md) |
 | **Mistral Release Radar** | Regionale Kino-, Streaming- und Anime-Neustarts | [Einrichtung und Bedienung](modules/radar/README.md) |
 | **Mistral Preview** | Film- und Serienvorschau nach drei Sekunden Hover, mit stummem Trailer | [Installation und Bedienung](modules/preview/README.md) |
@@ -27,11 +27,11 @@ Mistral CSS braucht weder JavaScript im Client noch ein Server-Plugin. Die CSS-D
 ## Gestaltung und Bedienung
 
 - In der Desktopnavigation stehen die Bibliotheken mittig. Das Jellyfin-Logo fuehrt nach Hause und der Avatar oeffnet das Profilmenue. Bei schmaleren Fenstern wechselt die Bibliotheksnavigation in eine zweite Zeile.
-- Mit Mistral Navigation sitzt der Home-Link aus Logo und Jellyfin-Schriftzug mittig. Der Button ganz links öffnet die Bibliotheksleiste.
+- Mistral Navigation places the Jellyfin logo, Home, Search, Release Radar (if installed), Cast and Favorites in the left sidebar, with library tabs in the animated top navigation.
 - Bei Als Naechstes stehen die von Jellyfin bereitgestellten Aktionen unter den Folgeninfos. Tastatur- und Fernbedienungsfokus bleiben sichtbar.
 - Film- und Serienbibliotheken zeigen freistehende Poster mit Titel und Jahr darunter. Filter, Sortierung und Ansichtswechsel sind oberhalb der Karten gruppiert. Die Startseite unterscheidet Panoramakacheln, Weiterschauen mit Fortschritt im Bild und Poster fuer neu hinzugefuegte Medien.
 - Filme und Serien zeigen Poster neben Titel, Aktionen und Beschreibung. Folgen behalten ihr breites Standbild. Staffeln und weitere Folgen greifen die Karten der Startseite auf.
-- Detailseiten haben einen durchgehenden Hintergrundverlauf und vollflaechig bedienbare Felder fuer Audio und Untertitel. Die zusaetzliche Originaltitelzeile ist ausgeblendet. In Browsern mit gestaltbaren nativen Selects passt sich das Auswahlmenue dem Theme an.
+- Movie, series and episode detail pages combine a cinematic OLED backdrop, available title logos, playback controls and compact native media track selectors. Episodes use a separate series, season and episode hierarchy.
 - Die Player-Leiste zeigt kompakte Zeit- und Lautstaerkehinweise. Die Bild-in-Bild-Schaltflaeche von Firefox oder Zen wird im Browser gesteuert.
 
 Lokal geprueft mit Jellyfin Web 12.4.0, Chrome und Firefox im Desktop-, Mobil- und TV-Layout. Ein Test auf Samsung-Tizen-Hardware steht aus.

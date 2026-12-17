@@ -1,18 +1,25 @@
+/* Keep the negative hero margin inside the active tab so measuring the page
+   offset cannot move the page itself. */
+#homeTab.is-active.mistral-spotlight-host {
+  display: flow-root;
+}
+
 .mistral-spotlight {
   --spotlight-ink: #0e0e11;
   --spotlight-page: var(--mistral-bg, var(--spotlight-native-bg, #101010));
   --spotlight-gap: var(--mistral-gutter, clamp(18px, 4vw, 72px));
-  --spotlight-control-bg: var(--mistral-glass, #1b1b20ed);
+  --spotlight-control-bg: rgba(15, 16, 20, .64);
   --spotlight-bottom: clamp(16px, 2.5vh, 32px);
-  --spotlight-height: max(350px, 64vh);
-  --spotlight-height: max(350px, 64svh);
+  --spotlight-height: clamp(360px, 64vh, 880px);
+  --spotlight-height: clamp(360px, 64svh, 880px);
+  --spotlight-title-height: clamp(80px, 14vh, 152px);
   position: relative;
   isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content;
   align-items: end;
   box-sizing: border-box;
-  min-block-size: var(--spotlight-fit-height, var(--spotlight-height));
+  min-block-size: max(340px, min(var(--spotlight-fit-height, var(--spotlight-height)), var(--spotlight-height)));
   padding: var(--spotlight-top, 0px) var(--spotlight-gap) var(--spotlight-bottom);
   column-gap: var(--mistral-space-4);
   margin: calc(-1 * var(--spotlight-top, 0px)) 0 0;
@@ -57,8 +64,8 @@ body:has(#homeTab.is-active > .mistral-spotlight) .skinHeader.skinHeader-withBac
   content: '';
   z-index: 2;
   background:
-    linear-gradient(180deg, #0808095c, transparent 22%, transparent 42%, #080809b8 72%, var(--spotlight-page)),
-    linear-gradient(90deg, #080809e8, #08080999 34%, transparent 76%);
+    linear-gradient(180deg, #08080938, transparent 21%, #08080915 40%, #08080994 66%, var(--spotlight-page)),
+    linear-gradient(90deg, #080809c4, #08080979 31%, transparent 74%);
 }
 
 .mistral-spotlight__image--incoming {
@@ -72,42 +79,55 @@ body:has(#homeTab.is-active > .mistral-spotlight) .skinHeader.skinHeader-withBac
 }
 
 .mistral-spotlight__body {
-  max-inline-size: 38rem;
+  max-inline-size: 36rem;
   padding-block-start: clamp(16px, 3vh, 40px);
   min-inline-size: 0;
 }
 
 .mistral-spotlight__title {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--spotlight-title-height);
   margin: 0;
   color: inherit;
-  font: 650 clamp(2rem, 4vw, 4rem)/1.06 var(--mistral-font);
+  font: 650 clamp(2rem, 3.8vw, 3.75rem)/1.06 var(--mistral-font);
   letter-spacing: -.035em;
   text-wrap: balance;
   overflow-wrap: anywhere;
+  text-shadow: 0 2px 12px #0008;
+}
+
+.mistral-spotlight__logo {
+  display: block;
+  inline-size: min(100%, clamp(240px, 34vw, 520px));
+  block-size: var(--spotlight-title-height);
+  max-inline-size: 100%;
+  object-fit: contain;
+  object-position: left center;
+  filter: drop-shadow(0 3px 8px #0008);
 }
 
 .mistral-spotlight__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--mistral-space-1) var(--mistral-space-3);
-  margin-block-start: var(--mistral-space-3);
+  gap: 6px;
+  margin-block-start: var(--mistral-space-2);
   color: var(--mistral-muted);
   font: var(--mistral-meta-font);
 }
 
-.mistral-spotlight__fact { white-space: normal; }
-.mistral-spotlight__fact:first-child { color: var(--mistral-text); font-variant-numeric: tabular-nums; }
+.mistral-spotlight__fact,
 .mistral-spotlight__rating,
 .mistral-spotlight__imdb {
   display: inline-flex;
   align-items: center;
   gap: var(--mistral-space-1);
-  padding: 2px var(--mistral-space-2);
-  border: 1px solid var(--mistral-line);
-  border-radius: var(--mistral-control-radius);
+  padding: 4px var(--mistral-space-2);
+  border: 1px solid #ffffff15;
+  border-radius: 7px;
   background: var(--spotlight-control-bg);
-  color: var(--mistral-text);
+  color: #eeecec;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -122,9 +142,10 @@ body:has(#homeTab.is-active > .mistral-spotlight) .skinHeader.skinHeader-withBac
   overflow: hidden;
   max-inline-size: 52ch;
   margin: var(--mistral-space-3) 0 0;
-  color: var(--mistral-text);
+  color: #eeecec;
   font: var(--mistral-body-font);
   overflow-wrap: anywhere;
+  text-shadow: 0 2px 6px #0009;
 }
 
 .mistral-spotlight__link {
@@ -139,7 +160,7 @@ body:has(#homeTab.is-active > .mistral-spotlight) .skinHeader.skinHeader-withBac
   min-block-size: var(--mistral-control-height);
   border: 1px solid var(--mistral-line);
   border-radius: 999px;
-  background: var(--spotlight-control-bg);
+  background: var(--mistral-glass, #1b1b20ed);
   font: var(--mistral-control-font);
   color: var(--mistral-text);
   cursor: pointer;
@@ -219,10 +240,14 @@ body:has(#homeTab.is-active > .mistral-spotlight) .skinHeader.skinHeader-withBac
   .mistral-spotlight {
     --spotlight-art-height: clamp(150px, 56.25vw, 380px);
     --spotlight-art-height: clamp(150px, min(56.25vw, 48svh), 380px);
+    --spotlight-title-height: clamp(56px, 17vw, 104px);
     grid-template-columns: minmax(0, 1fr);
     min-block-size: 0;
     row-gap: var(--mistral-space-1);
     background: var(--spotlight-page);
+  }
+  .mistral-spotlight[data-mistral-spotlight-pending] {
+    min-block-size: calc(var(--spotlight-top, 0px) + var(--spotlight-art-height) + var(--spotlight-title-height) + 110px);
   }
   .mistral-spotlight__media {
     inset-block-start: var(--spotlight-top, 0px);
@@ -236,8 +261,9 @@ body:has(#homeTab.is-active > .mistral-spotlight) .skinHeader.skinHeader-withBac
     background: linear-gradient(180deg, transparent 48%, #0808097a 77%, var(--spotlight-page));
   }
   .mistral-spotlight__body {
-    padding-block-start: calc(var(--spotlight-art-height) - 30px);
+    padding-block-start: calc(var(--spotlight-art-height) - 42px);
   }
+  .mistral-spotlight__logo { inline-size: min(100%, 340px); }
 }
 
 @media (max-width: 540px) {

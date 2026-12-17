@@ -7,11 +7,13 @@ const sources = [
   'tokens.css',
   'base.css',
   'navigation.css',
+  'navigation-taskbar.css',
   'cards.css',
   'library.css',
   'menus.css',
   'player.css',
   'details.css',
+  'detail-cinema.css',
   'home.css',
   'motion.css',
 ];

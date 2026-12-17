@@ -25,6 +25,10 @@
 
   let session;
   let queuedUpdate;
+  let destroyed = false;
+  let recentItems;
+  let firstArtwork;
+  let firstLogo;
 
   function bounded(value, fallback, min, max) {
     return Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
@@ -43,14 +47,14 @@
     return [640, 960, 1280, 1920, 2560, 3840].find(size => size >= pixels) ?? 3840;
   }
 
-  function loadImage(url, signal) {
+  function loadImage(url, signal, name = 'image') {
     return new Promise(resolve => {
       if (signal.aborted) {
         resolve();
         return;
       }
 
-      const image = el('img', 'image');
+      const image = el('img', name);
       image.alt = '';
       image.decoding = 'async';
       function finish(result) {
@@ -96,10 +100,20 @@
     return best;
   }
 
+  async function loadTitleLogo(api, item, width, signal) {
+    const url = api.getImageUrl(item.Id, { type: 'Logo', tag: item.ImageTags.Logo, maxWidth: width });
+    const logo = await loadImage(url, signal, 'logo');
+    if (!logo?.naturalWidth || !logo.naturalHeight) return undefined;
+    logo.alt = item.Name;
+    if (logo.decode) await logo.decode().catch(() => {});
+    return logo;
+  }
+
   function renderMetadata(metadata, item) {
     const isMovie = item.Type === 'Movie';
     const minutes = isMovie && item.RunTimeTicks > 0 ? Math.round(item.RunTimeTicks / 600000000) : 0;
-    const facts = [item.ProductionYear, isMovie ? labels.movie : labels.series, minutes ? `${minutes} min` : '', item.Genres?.[0]]
+    const duration = minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : minutes ? `${minutes} min` : '';
+    const facts = [item.OfficialRating, duration, item.ProductionYear, isMovie ? labels.movie : labels.series, item.Genres?.[0]]
       .filter(Boolean);
     const nodes = facts.map(value => el('span', 'fact', String(value)));
     if (Number.isFinite(item.CommunityRating) && item.CommunityRating > 0 && item.CommunityRating <= 10) {
@@ -127,49 +141,18 @@
     metadata.replaceChildren(...nodes);
   }
 
-  function render(host, api, user, items) {
+  function createHero(host) {
     const tv = document.documentElement.classList.contains('layout-tv');
-    const previousFocus = document.activeElement;
-    const setInitialFocus = tv && window.scrollY < 2 &&
-      (previousFocus === document.body || host.contains(previousFocus));
     const hero = el('section');
     hero.classList.add('focuscontainer-x');
     hero.setAttribute('aria-label', labels.spotlight);
+    hero.setAttribute('aria-busy', 'true');
+    hero.setAttribute('data-mistral-spotlight-pending', '');
     if (tv) hero.setAttribute('data-scroll-mode-y', 'custom');
     const media = el('div', 'media');
     media.setAttribute('aria-hidden', 'true');
-
-    const body = el('div', 'body');
-    const title = el('h2', 'title');
-    const metadata = el('div', 'meta');
-    const overview = el('p', 'overview');
-    const details = el('a', 'link');
-    details.hidden = true;
-    const info = el('span', 'info', 'i');
-    info.setAttribute('aria-hidden', 'true');
-    details.append(info, labels.details);
-    body.append(title, metadata, overview, details);
-
-    const controls = el('div', 'controls');
-    const markers = el('div', 'markers');
-    markers.setAttribute('role', 'group');
-    markers.setAttribute('aria-label', labels.browse);
-    const picks = items.map((item, position) => {
-      const marker = el('button', 'marker');
-      marker.type = 'button';
-      marker.title = item.Name;
-      marker.setAttribute('aria-label', item.Name);
-      marker.addEventListener('click', () => {
-        if (index === position) return;
-        index = position;
-        show();
-      });
-      return marker;
-    });
-    controls.hidden = items.length < 2;
-    markers.append(...picks);
-    controls.append(markers);
-    hero.append(media, body, controls);
+    hero.append(media);
+    host.classList.add('mistral-spotlight-host');
     host.prepend(hero);
     const background = document.querySelector('.backgroundContainer');
     const nativeColor = background && getComputedStyle(background).backgroundColor;
@@ -207,6 +190,57 @@
     const header = document.querySelector('header.MuiAppBar-root, .skinHeader');
     if (header) layout.observe(header);
 
+    return {
+      hero, media, alignToViewport,
+      dispose() {
+        layout.disconnect();
+        hero.remove();
+        host.classList.remove('mistral-spotlight-host');
+      }
+    };
+  }
+
+  function render(host, api, user, items, spotlight) {
+    const tv = document.documentElement.classList.contains('layout-tv');
+    const previousFocus = document.activeElement;
+    const setInitialFocus = tv && window.scrollY < 2 &&
+      (previousFocus === document.body || host.contains(previousFocus));
+    const { hero, media, alignToViewport } = spotlight;
+
+    const body = el('div', 'body');
+    const title = el('h2', 'title');
+    const metadata = el('div', 'meta');
+    const overview = el('p', 'overview');
+    const details = el('a', 'link');
+    details.hidden = true;
+    const info = el('span', 'info', 'i');
+    info.setAttribute('aria-hidden', 'true');
+    details.append(info, labels.details);
+    body.append(title, metadata, overview, details);
+
+    const controls = el('div', 'controls');
+    const markers = el('div', 'markers');
+    markers.setAttribute('role', 'group');
+    markers.setAttribute('aria-label', labels.browse);
+    const picks = items.map((item, position) => {
+      const marker = el('button', 'marker');
+      marker.type = 'button';
+      marker.title = item.Name;
+      marker.setAttribute('aria-label', item.Name);
+      marker.addEventListener('click', () => {
+        if (index === position) return;
+        index = position;
+        show();
+      });
+      return marker;
+    });
+    controls.hidden = items.length < 2;
+    markers.append(...picks);
+    controls.append(markers);
+    hero.append(body, controls);
+    hero.removeAttribute('data-mistral-spotlight-pending');
+    alignToViewport();
+
     const localTrailers = new Map();
     let index = 0;
     let rotation;
@@ -219,6 +253,7 @@
     let image;
     let outgoingImage;
     let artworkTransition;
+    let artworkAnimationEnd;
     let artworkRequest;
     let requestedWidth = 0;
     let initialFocus = setInitialFocus;
@@ -309,6 +344,8 @@
 
     function settleArtwork() {
       clearTimeout(artworkTransition);
+      if (artworkAnimationEnd) image?.removeEventListener('animationend', artworkAnimationEnd);
+      artworkAnimationEnd = undefined;
       outgoingImage?.remove();
       outgoingImage = undefined;
       image?.classList.remove('mistral-spotlight__image--incoming');
@@ -320,9 +357,10 @@
         outgoingImage = image;
         image = nextImage;
         image.classList.add('mistral-spotlight__image--incoming');
-        image.addEventListener('animationend', () => {
+        artworkAnimationEnd = () => {
           if (image === nextImage) settleArtwork();
-        }, { once: true });
+        };
+        image.addEventListener('animationend', artworkAnimationEnd, { once: true });
         artworkTransition = setTimeout(settleArtwork, 850);
         media.append(image);
         return;
@@ -331,6 +369,29 @@
       image?.remove();
       if (nextImage) media.prepend(nextImage);
       image = nextImage;
+    }
+
+    function renderTitle(item, logo) {
+      if (logo) {
+        logo.alt = item.Name;
+        title.replaceChildren(logo);
+      } else {
+        title.textContent = item.Name;
+      }
+    }
+
+    function renderItem(item, logo) {
+      renderTitle(item, logo);
+      renderMetadata(metadata, item);
+      overview.textContent = item.Overview ?? '';
+      overview.hidden = !overview.textContent;
+      details.href = `#/details?id=${encodeURIComponent(item.Id)}&serverId=${encodeURIComponent(api.serverId())}`;
+      details.hidden = false;
+      picks.forEach((marker, position) => {
+        if (position === index) marker.setAttribute('aria-current', 'true');
+        else marker.removeAttribute('aria-current');
+      });
+      hero.removeAttribute('aria-busy');
     }
 
     async function show() {
@@ -343,33 +404,52 @@
       const item = items[index];
       const timeout = setTimeout(() => request.abort(), 6500);
       let nextImage;
+      requestedWidth = imageWidth(media);
+      const artworkKey = JSON.stringify([api.serverId(), user, item.Id, requestedWidth,
+        item.BackdropImageTags, item.ImageTags?.Primary]);
+      const logoTag = item.ImageTags?.Logo;
+      const logoWidth = Math.max(240, Math.min(1280, Math.ceil(Math.min(520, body.getBoundingClientRect().width) * (window.devicePixelRatio || 1))));
+      const logoKey = JSON.stringify([api.serverId(), user, item.Id, logoTag, logoWidth]);
+      const cachedLogo = logoTag && firstLogo?.key === logoKey &&
+        (!firstLogo.image.isConnected || title.contains(firstLogo.image)) ? firstLogo.image : undefined;
+      const logoPromise = logoTag && !cachedLogo
+        ? loadTitleLogo(api, item, logoWidth, request.signal).catch(() => undefined)
+        : undefined;
       try {
-        requestedWidth = imageWidth(media);
-        nextImage = await loadArtwork(api, item, requestedWidth, request.signal);
-      } catch {
-        // The slide can still show its title and detail link without artwork.
+        try {
+          if (firstArtwork?.key === artworkKey && !firstArtwork.image.isConnected) {
+            nextImage = firstArtwork.image;
+          } else {
+            nextImage = await loadArtwork(api, item, requestedWidth, request.signal);
+          }
+        } catch {
+          // A title remains usable when its backdrop cannot be loaded.
+        }
+        if (artworkRequest !== request) return;
+        if (index === 0 && nextImage) firstArtwork = { key: artworkKey, image: nextImage };
+        displayArtwork(nextImage);
+        renderItem(item, cachedLogo);
+
+        if (logoPromise) {
+          const logo = await logoPromise;
+          if (artworkRequest !== request) return;
+          if (logo) {
+            if (index === 0) firstLogo = { key: logoKey, image: logo };
+            renderTitle(item, logo);
+          }
+        }
+
+        if (initialFocus && (document.activeElement === previousFocus || document.activeElement === document.body)) {
+          details.focus({ preventScroll: true });
+        }
+        initialFocus = false;
       } finally {
         clearTimeout(timeout);
+        if (artworkRequest === request) {
+          artworkRequest = undefined;
+          refresh();
+        }
       }
-      if (artworkRequest !== request) return;
-      artworkRequest = undefined;
-
-      displayArtwork(nextImage);
-      title.textContent = item.Name;
-      renderMetadata(metadata, item);
-      overview.textContent = item.Overview ?? '';
-      overview.hidden = !overview.textContent;
-      details.href = `#/details?id=${encodeURIComponent(item.Id)}&serverId=${encodeURIComponent(api.serverId())}`;
-      details.hidden = false;
-      picks.forEach((marker, position) => {
-        if (position === index) marker.setAttribute('aria-current', 'true');
-        else marker.removeAttribute('aria-current');
-      });
-      if (initialFocus && (document.activeElement === previousFocus || document.activeElement === document.body)) {
-        details.focus({ preventScroll: true });
-      }
-      initialFocus = false;
-      refresh();
     }
 
     function change(offset) {
@@ -388,13 +468,15 @@
       if (!artworkRequest && !video && imageWidth(media) > requestedWidth) show();
     }
 
-    hero.addEventListener('focusin', event => {
+    function onFocusIn(event) {
       if (tv && !hero.contains(event.relatedTarget) && window.scrollY > 0) window.scrollTo(0, 0);
       if (!paused) setPaused(true);
-    });
-    hero.addEventListener('focusout', event => {
+    }
+    function onFocusOut(event) {
       if (!hero.contains(event.relatedTarget)) setPaused(!autoplay);
-    });
+    }
+    hero.addEventListener('focusin', onFocusIn);
+    hero.addEventListener('focusout', onFocusOut);
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('resize', resize);
     const visibility = new IntersectionObserver(([entry]) => {
@@ -403,11 +485,11 @@
     }, { threshold: 0.25 });
     visibility.observe(hero);
     updatePause();
+    renderItem(items[0]);
     show();
 
     return () => {
       inView = false;
-      layout.disconnect();
       window.removeEventListener('resize', resize);
       visibility.disconnect();
       clearTimeout(rotation);
@@ -416,7 +498,11 @@
       settleArtwork();
       stopVideo();
       document.removeEventListener('visibilitychange', refresh);
-      hero.remove();
+      hero.removeEventListener('focusin', onFocusIn);
+      hero.removeEventListener('focusout', onFocusOut);
+      body.remove();
+      controls.remove();
+      media.replaceChildren();
     };
   }
 
@@ -434,21 +520,44 @@
   function clear() {
     clearTimeout(session?.retry);
     session?.dispose?.();
+    session?.spotlight?.dispose();
     session = undefined;
+  }
+
+  function setItems(active, items) {
+    if (JSON.stringify(active.items) === JSON.stringify(items)) return;
+    active.dispose?.();
+    active.dispose = undefined;
+    active.items = items;
+    if (!items.length) {
+      active.spotlight?.dispose();
+      active.spotlight = undefined;
+      return;
+    }
+    active.spotlight ??= createHero(active.host);
+    active.dispose = render(active.host, active.api, active.user, items, active.spotlight);
   }
 
   async function sync() {
     const context = getContext();
     if (!context) { clear(); return; }
-    if (session?.host === context.host && session.key === context.key) return;
+    if (session?.host === context.host && session.key === context.key && session.api === context.api) return;
 
     clear();
     const active = session = context;
     try {
+      if (recentItems?.key === active.key && recentItems.api === active.api) {
+        setItems(active, recentItems.items);
+      } else {
+        recentItems = undefined;
+        firstArtwork = undefined;
+        firstLogo = undefined;
+        active.spotlight = createHero(active.host);
+      }
       const result = await active.api.getItems(active.user, {
         IncludeItemTypes: 'Movie,Series', Recursive: true, IsPlayed: false,
         SortBy: 'DateCreated', SortOrder: 'Descending', Limit: 60,
-        Fields: 'Overview,Genres,ProviderIds', EnableImageTypes: 'Backdrop,Primary', ImageTypeLimit: 3,
+        Fields: 'Overview,Genres,ProviderIds', EnableImageTypes: 'Backdrop,Primary,Logo', ImageTypeLimit: 3,
         EnableImages: true, EnableUserData: true, EnableTotalRecordCount: false
       });
       const now = getContext();
@@ -459,21 +568,30 @@
         !item.UserData?.Played && !(item.UserData?.PlayedPercentage > 0) &&
         !(item.UserData?.PlaybackPositionTicks > 0) &&
         (item.BackdropImageTags?.length || item.ImageTags?.Primary));
-      if (items.length) active.dispose = render(active.host, active.api, active.user, items.slice(0, limit));
+      const selectedItems = items.slice(0, limit);
+      recentItems = { key: active.key, api: active.api, items: selectedItems };
+      setItems(active, selectedItems);
     } catch {
       // An unavailable or restricted library should leave the normal page usable.
-      if (session === active) active.retry = setTimeout(() => {
-        if (session === active) { clear(); sync(); }
-      }, 12000);
+      if (session === active) {
+        if (!active.dispose) {
+          active.spotlight?.dispose();
+          active.spotlight = undefined;
+        }
+        active.retry = setTimeout(() => {
+          if (session === active) { clear(); sync(); }
+        }, 12000);
+      }
     }
   }
 
   function queue() {
     if (queuedUpdate) return;
-    queuedUpdate = setTimeout(() => {
-      queuedUpdate = undefined;
-      sync();
-    }, 80);
+    queuedUpdate = true;
+    Promise.resolve().then(() => {
+      queuedUpdate = false;
+      if (!destroyed) sync();
+    });
   }
 
   const observer = new MutationObserver(records => {
@@ -485,10 +603,13 @@
   window.addEventListener('hashchange', queue);
   window.MistralSpotlight = {
     destroy() {
+      destroyed = true;
       observer.disconnect();
       window.removeEventListener('hashchange', queue);
-      clearTimeout(queuedUpdate);
       clear();
+      recentItems = undefined;
+      firstArtwork = undefined;
+      firstLogo = undefined;
       styles.remove();
       delete window.MistralSpotlight;
     }

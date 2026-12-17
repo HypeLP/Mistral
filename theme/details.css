@@ -1,8 +1,9 @@
-/* Detail page: clean two-column hero, deep black left fade for text legibility, bright artwork right. */
+/* Detail page: a full-width cinematic backdrop and a responsive content grid. */
 #itemDetailPage {
-  --mistral-poster-width: clamp(172px, 15.5vw, 232px);
-  /* One continuous vertical fade ending before backdropContainer; no second fade on children. */
-  background: linear-gradient(transparent 90px, var(--mistral-bg) clamp(450px, 60vh, 660px)) !important;
+  --mistral-poster-width: clamp(190px, 18vw, 286px);
+  --mistral-detail-width: 1540px;
+  --mistral-detail-gutter: clamp(20px, 3vw, 64px);
+  background: transparent !important;
   min-height: 100vh;
   /* Jellyfin's size containment otherwise stops the background before long content. */
   contain: style !important;
@@ -10,30 +11,35 @@
   bottom: auto !important;
 }
 
+html:has(#itemDetailPage:not(.hide)) {
+  background-color: var(--mistral-bg) !important;
+}
+
+body:has(#itemDetailPage:not(.hide)) {
+  background-color: transparent !important;
+}
+
 body:has(#itemDetailPage:not(.hide)) .backdropContainer {
-  height: clamp(600px, 68vh, 840px) !important;
+  height: clamp(600px, 72vh, 940px) !important;
+  background-color: var(--mistral-bg);
   overflow: hidden !important;
 }
 
-/* Smooth black fade behind poster, title, buttons and overview; keep right-side artwork vibrant. */
+/* The fade belongs to the viewport backdrop, above both native image layers. */
 body:has(#itemDetailPage:not(.hide)) .backdropContainer::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 2;
   pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    #080809f5 0%,
-    #080809e0 26%,
-    #08080999 45%,
-    #0808092e 64%,
-    transparent 82%
-  );
+  background:
+    linear-gradient(180deg, #08080924 0%, transparent 22%, #08080944 42%, #080809bd 72%, var(--mistral-bg) 100%),
+    linear-gradient(90deg, #080809d9, #0808098c 36%, #08080930 67%, #08080950);
 }
 
 body:has(#itemDetailPage:not(.hide)) .backdropImage {
-  filter: brightness(.84) contrast(1.03) saturate(1.04) !important;
-  -webkit-filter: brightness(.84) contrast(1.03) saturate(1.04) !important;
+  filter: brightness(.78) contrast(1.04) saturate(1.03) !important;
+  -webkit-filter: brightness(.78) contrast(1.04) saturate(1.03) !important;
 }
 
 body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
@@ -42,7 +48,7 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
 
 #itemDetailPage .itemBackdrop {
   display: block;
-  height: clamp(220px, 28vh, 330px) !important;
+  height: clamp(170px, 20vh, 270px) !important;
   background: none !important;
 }
 
@@ -57,7 +63,8 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
 
 #itemDetailPage .detailPageWrapperContainer {
   position: relative;
-  margin-top: -140px !important;
+  width: 100%;
+  margin: -76px 0 0 !important;
   background: transparent !important;
   min-height: 55vh;
 }
@@ -65,11 +72,11 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
 #itemDetailPage .detailPagePrimaryContainer {
   display: grid;
   grid-template-columns: var(--mistral-poster-width) minmax(0, 1fr);
-  gap: var(--mistral-space-5) clamp(24px, 3.6vw, 52px);
+  gap: clamp(18px, 2vw, 28px) clamp(24px, 3vw, 46px);
   width: 100%;
-  max-width: var(--mistral-content-width);
-  margin-inline: auto;
-  padding: 0 var(--mistral-gutter) !important;
+  max-width: var(--mistral-detail-width);
+  margin-inline: auto !important;
+  padding: 0 var(--mistral-detail-gutter) !important;
   box-sizing: border-box;
   background: transparent !important;
 }
@@ -102,9 +109,9 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
 
 #itemDetailPage .detailImageContainer .cardScalable {
   background: var(--mistral-surface);
-  border: 1px solid var(--mistral-line) !important;
-  border-radius: var(--mistral-card-radius) !important;
-  box-shadow: var(--mistral-shadow) !important;
+  border: 1px solid #ffffff16 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 18px 48px #0007 !important;
 }
 
 #itemDetailPage .detailImageContainer .cardImageContainer.defaultCardBackground {
@@ -119,7 +126,7 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;
-  gap: var(--mistral-space-4);
+  gap: var(--mistral-space-5);
   height: auto !important;
   min-height: 0;
   padding: 0 !important;
@@ -146,8 +153,8 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
 }
 
 #itemDetailPage .nameContainer .parentName {
-  font: 600 .75rem/1.3 var(--mistral-font);
-  letter-spacing: .12em;
+  font: 600 .8rem/1.3 var(--mistral-font);
+  letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--mistral-muted);
   margin: 0 0 var(--mistral-space-2);
@@ -191,7 +198,7 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--mistral-space-2) var(--mistral-space-3);
+  gap: 6px;
   padding: 0;
   margin: var(--mistral-space-2) 0 0;
   color: #d6d1d5;
@@ -204,18 +211,23 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
   align-items: center;
   gap: var(--mistral-space-1);
   margin: 0;
+  padding: 4px 10px;
+  border: 1px solid #ffffff14;
+  border-radius: 999px;
+  background: #1011159e;
+  color: #e6e2e4;
 }
 
 #itemDetailPage .itemMiscInfo :is(.mediaInfoOfficialRating, .starRatingContainer, .mediaInfoCriticRating) {
   display: inline-flex;
   align-items: center;
   gap: var(--mistral-space-1);
-  padding: 1px 7px;
-  border: 1px solid #f0e9ed3d;
-  border-radius: 5px;
-  background: transparent;
+  padding: 4px 10px;
+  border: 1px solid #ffffff14;
+  border-radius: 999px;
+  background: #1011159e;
   color: var(--mistral-text);
-  font-size: .75rem;
+  font-size: .8125rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
 }
@@ -245,9 +257,9 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
   min-width: var(--mistral-control-height);
   padding: 0 !important;
   margin: 0 !important;
-  border: 1px solid var(--mistral-line) !important;
-  border-radius: var(--mistral-control-radius) !important;
-  background: var(--mistral-glass);
+  border: 1px solid #ffffff1f !important;
+  border-radius: 999px !important;
+  background: rgba(15, 16, 20, .74);
   color: var(--mistral-text);
   font: var(--mistral-control-font);
   backdrop-filter: blur(var(--mistral-glass-blur));
@@ -323,9 +335,9 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
 #itemDetailPage .trackSelections {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: var(--mistral-space-2);
+  gap: var(--mistral-space-3);
   width: 100%;
-  max-width: 58rem;
+  max-width: 100%;
   border: 0;
   margin: 0 0 var(--mistral-space-5);
   padding: 0;
@@ -341,11 +353,11 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
   min-width: 0;
   width: auto;
   max-width: 100%;
-  min-height: 76px;
+  min-height: 82px;
   box-sizing: border-box;
-  border: 1px solid var(--mistral-line);
-  border-radius: var(--mistral-card-radius);
-  background: var(--mistral-card-surface);
+  border: 1px solid #ffffff14;
+  border-radius: 16px;
+  background: linear-gradient(155deg, #1d1e23, #131417);
   margin: 0 !important;
   padding: var(--mistral-space-3) var(--mistral-space-4);
 }
@@ -507,7 +519,15 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
 }
 
 #itemDetailPage .detailSection { margin-bottom: 0; }
-#itemDetailPage .detailSectionContent { max-width: 68ch; }
+#itemDetailPage .detailSectionContent { max-width: 100%; }
+
+#itemDetailPage .detailSectionContent:has(.overview:not(:empty), .tagline:not(:empty)) {
+  box-sizing: border-box;
+  padding: clamp(16px, 2vw, 24px);
+  border: 1px solid #ffffff12;
+  border-radius: 18px;
+  background: rgba(15, 16, 20, .74);
+}
 
 #itemDetailPage .detailSectionContent .tagline {
   color: var(--mistral-text);
@@ -521,6 +541,7 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
   line-height: 1.6;
   color: #d6d1d5;
   margin-block: 0;
+  max-inline-size: 80ch;
 }
 
 #itemDetailPage .detailSectionContent .overview-controls .emby-button {
@@ -549,7 +570,7 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
   gap: var(--mistral-space-2);
   margin-top: var(--mistral-space-4);
   /* Hide literal ", " separator text nodes Jellyfin inserts between link buttons. */
-  font-size: 0;
+  font-size: 0 !important;
 }
 
 #itemDetailPage .detailSectionContent:not(:has(.tagline:not(:empty), .overview:not(:empty), .detailsGroupItem:not(:empty))) .itemExternalLinks {
@@ -563,9 +584,9 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
   min-height: 30px;
   margin: 0 !important;
   padding: 2px 10px;
-  border: 1px solid var(--mistral-line);
-  border-radius: var(--mistral-control-radius);
-  background: var(--mistral-glass);
+  border: 1px solid #ffffff17;
+  border-radius: 999px;
+  background: #ffffff0b;
   color: var(--mistral-muted);
   font: var(--mistral-meta-font);
   font-size: .75rem;
@@ -587,11 +608,10 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
 #itemDetailPage .itemDetailsGroup {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--mistral-space-4) var(--mistral-space-8);
+  gap: var(--mistral-space-3);
   margin-top: var(--mistral-space-5);
-  padding: var(--mistral-space-5) 0 0;
+  padding: 0;
   border: 0;
-  border-top: 1px solid var(--mistral-line);
 }
 
 #itemDetailPage .itemDetailsGroup:not(:has(> div:not(:empty))) { display: none; }
@@ -603,7 +623,11 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
   gap: var(--mistral-space-1);
   min-width: 140px;
   margin: 0 !important;
-  padding: 0;
+  flex: 1 1 150px;
+  padding: 12px 16px;
+  border: 1px solid #ffffff12;
+  border-radius: 14px;
+  background: rgba(17, 18, 21, .76);
   color: var(--mistral-text);
   font: var(--mistral-meta-font);
 }
@@ -631,16 +655,16 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
 
 #itemDetailPage .detailPageSecondaryContainer {
   width: 100%;
-  max-width: var(--mistral-content-width);
+  max-width: var(--mistral-detail-width);
   box-sizing: border-box;
-  margin-inline: auto;
+  margin-inline: auto !important;
   background: transparent;
-  padding: var(--mistral-space-6) var(--mistral-gutter) 3rem !important;
+  padding: var(--mistral-space-6) var(--mistral-detail-gutter) 3rem !important;
 }
 
 #itemDetailPage .detailPageSecondaryContainer .detailVerticalSection:not(.hide):has(.card, .listItem) {
-  border-block-start: 1px solid var(--mistral-line);
-  padding-block-start: var(--mistral-space-6);
+  border-block-start: 0;
+  padding-block-start: var(--mistral-space-4);
   margin-block-end: var(--mistral-space-6);
 }
 
@@ -702,6 +726,14 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
   color: var(--mistral-muted);
 }
 
+#itemDetailPage .detailPageSecondaryContainer .cardScalable {
+  border-radius: 16px !important;
+}
+
+#itemDetailPage .detailPageSecondaryContainer .cardText-first {
+  font-weight: 600;
+}
+
 /* Compact editorial tiles for Cast & Crew instead of oversized poster cards. */
 #itemDetailPage #castCollapsible .itemsContainer > .card {
   width: clamp(116px, 10.5vw, 152px) !important;
@@ -710,10 +742,11 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
 
 /* Native episode/chapter list fallback when Mistral Seasons is not active. */
 #itemDetailPage .listItem {
-  border-radius: var(--mistral-card-radius);
+  border-radius: 16px;
   padding: var(--mistral-space-2) var(--mistral-space-3);
   margin-block: var(--mistral-space-1);
-  border: 1px solid transparent;
+  border: 1px solid #ffffff12;
+  background: rgba(17, 18, 21, .72);
 }
 
 #itemDetailPage .listItem:hover {
@@ -779,7 +812,7 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
 
 @media (min-width: 800px) {
   #itemDetailPage:has(.detailPagePrimaryContainer > .detailImageContainer .backdropCard) .detailPagePrimaryContainer {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
     align-items: center;
   }
 
@@ -802,32 +835,22 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
 }
 
 @media (min-width: 800px) and (max-width: 1100px) {
-  #itemDetailPage .itemBackdrop { height: clamp(250px, 31vh, 360px) !important; }
-  #itemDetailPage .detailPageWrapperContainer { margin-top: -110px !important; }
+  #itemDetailPage .itemBackdrop { height: clamp(180px, 24vh, 260px) !important; }
+  #itemDetailPage .detailPageWrapperContainer { margin-top: -64px !important; }
 }
 
 @media (max-width: 799px) {
-  #itemDetailPage {
-    background: linear-gradient(
-      180deg,
-      transparent 0px,
-      transparent 110px,
-      #080809bf 210px,
-      var(--mistral-bg) 310px
-    ) !important;
-  }
-
   body:has(#itemDetailPage:not(.hide)) .backdropContainer {
     height: clamp(320px, 46vh, 460px) !important;
   }
 
   body:has(#itemDetailPage:not(.hide)) .backdropContainer::after {
-    background: linear-gradient(180deg, transparent 35%, #08080999 75%, var(--mistral-bg) 100%);
+    background: linear-gradient(180deg, #08080920 0%, transparent 28%, #080809b5 70%, var(--mistral-bg) 100%);
   }
 
   #itemDetailPage .itemBackdrop { height: 210px !important; }
   #itemDetailPage .detailPageWrapperContainer { margin-top: -48px !important; }
-  #itemDetailPage .detailPagePrimaryContainer { display: block; padding-inline: var(--mistral-gutter) !important; }
+  #itemDetailPage .detailPagePrimaryContainer { display: block; padding-inline: var(--mistral-detail-gutter) !important; }
   #itemDetailPage .detailImageContainer { display: none !important; }
   #itemDetailPage .detailRibbon { padding-bottom: 22px !important; gap: var(--mistral-space-4); }
   #itemDetailPage .itemName { font-size: 2rem !important; }

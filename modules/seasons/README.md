@@ -1,15 +1,17 @@
 # Mistral Seasons
 
-**Staffeln & Folgen** steht neben den Wiedergabeaktionen auf Serien-, Staffel- und Folgenseiten. Der Button springt zur Folgenliste. Auf einer Staffel- oder Folgenseite ist die passende Staffel bereits gewaehlt. Die Liste zeigt Standbilder, Kurzbeschreibungen, Laufzeit und Wiedergabestand, soweit diese Daten vorhanden sind. Jede Zeile oeffnet die native Detailseite der Folge.
+Mistral Seasons also provides the cinematic movie, series, season and episode detail presentation. It uses Jellyfin's existing artwork, title information, playback actions and media track selectors. On desktop and TV, episode artwork sits to the right of the information. Movie and series logos are displayed when available, with the original title as a fallback.
 
-Mit **Spoiler ausblenden** ersetzt das Modul in der Liste Titel, Standbild und Beschreibung ungesehener Folgen durch Folgennummer und Platzhalter. Auf derselben Seite blendet es auch Jellyfins Vorschau **Als Naechstes** aus. Gesehene Folgen behalten ihre Angaben. Der Schalter ist anfangs aus und wird fuer das Profil in diesem Browser gespeichert.
+The **Seasons & episodes** button sits beside the playback controls on series, season and episode pages and jumps to a responsive episode grid. The current season is selected automatically. Cards show wide thumbnails, runtime, descriptions, playback progress, watched status and the current episode. Each card opens the native episode detail page.
+
+**Hide spoilers** replaces unwatched episode titles, images and descriptions with the episode number and a placeholder. It also hides Jellyfin's Next Up section on the same page. Watched episodes retain their information. The setting is off by default and stored locally for the active profile.
 
 ## Installation
 
-Den Inhalt von [dist/mistral-seasons.js](dist/mistral-seasons.js) als eigenen Eintrag in einem Jellyfin-Web-Loader wie [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) installieren. Im Snippet-Modus die ganze Datei einfuegen. Alternativ die Datei auf dem eigenen Jellyfin-Web-Host bereitstellen und ueber einen vorhandenen Script-Loader laden.
+Install the bundled plugin from the Mistral catalog, or load [dist/mistral-seasons.js](dist/mistral-seasons.js) through an existing Jellyfin Web script loader.
 
-Seasons bringt seine Styles selbst mit. Mistral CSS und Spotlight sind optional. Die Samsung-Tizen-App muss das Skript in ihrem eigenen Web-Client laden koennen.
+The module includes its cinematic detail and episode styles. Mistral CSS and Spotlight are optional. A Samsung Tizen client must be able to load the script in its own web client.
 
-Das Modul liest Staffeln, Folgen und Wiedergabedaten fuer das aktive Profil ueber Jellyfin. Es speichert die Spoilereinstellung lokal im Browser. Beim Entfernen des Moduls erscheint die normale Serienseite wieder.
+The module retrieves the active profile's items, seasons, episodes and playback data through Jellyfin. Removing the module restores the native detail content.
 
-`npm run build` in diesem Verzeichnis erstellt die eigenstaendige Datei unter `dist/`.
+Run `npm run build` in this module directory to create the standalone file under `dist/`.

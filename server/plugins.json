@@ -12,7 +12,7 @@
       "module": "seasons",
       "name": "Mistral Seasons",
       "guid": "bbdfc8a9-7d01-4ae3-8e3f-ee123556b1b8",
-      "description": "Browse seasons and episodes on Jellyfin detail pages, with optional spoiler protection."
+      "description": "Cinematic movie and series detail pages, episode browsing and optional spoiler protection."
     },
     {
       "module": "extras",
@@ -30,7 +30,7 @@
       "module": "navigation",
       "name": "Mistral Navigation",
       "guid": "595ed00a-3ca7-484a-a7f5-b10707e75b96",
-      "description": "Center the Jellyfin logo and wordmark and open libraries from a left-hand drawer."
+      "description": "Navigate Jellyfin libraries from a segmented header and access actions from the left-hand taskbar."
     },
     {
       "module": "intermission",

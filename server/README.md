@@ -33,7 +33,9 @@ Das funktioniert fuer Jellyfin Web, wenn der Client die Web-Dateien des Servers 
 
 ## Installation von Windows auf Proxmox
 
-`scripts/Install-MistralProxmox.ps1` verwendet Windows OpenSSH, kopiert ein Mistral-Katalogpaket oder ein einzelnes Plugin-ZIP über den Proxmox-Host in den LXC und installiert es im Docker-`/config`-Mount. Der Standard ist CT `133` und der Docker-Container `jellyfin`. Das Skript benötigt SSH-Zugriff als `root` auf den Proxmox-Host und `unzip` im LXC. Der Katalog-Build erzeugt `Mistral-Katalog-v1.zip` in `release/catalog`. Lege das Paket für den Standardaufruf neben das Skript oder gib den ZIP-Pfad mit `-Package` an.
+`scripts/Install-MistralProxmox.ps1` uses Windows OpenSSH to transfer a Mistral package through the Proxmox host into the LXC and install it in Jellyfin's Docker `/config` mount. The defaults are CT `133` and the Docker container `jellyfin`. The script requires root SSH access to the Proxmox host and `unzip` in the LXC.
+
+Every `npm run build:catalog` creates the complete `release/catalog/Mistral-Katalog-v1.zip` archive. It contains one current ZIP for every catalog plugin, the manifest, checksums and the generated `mistral.css`. Running the installer from a repository checkout automatically builds that package before uploading it. Use `-SkipBuild` to reuse the existing archive or `-Package` to select an archive explicitly. When using the installer on its own, place the combined archive beside the script. To update the theme, copy the included CSS into Jellyfin's Branding settings separately.
 
 ```powershell
 & .\Install-MistralProxmox.ps1 -ProxmoxHost 192.168.1.10 -CtId 133

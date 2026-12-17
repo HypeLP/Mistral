@@ -79,7 +79,7 @@
     return [date.getFullYear(), part(date.getMonth() + 1), part(date.getDate())].join('-');
   }
 
-  function mount(host, api, user) {
+  function mount(api, user) {
     const locale = /^de(?:-|$)/i.test(document.documentElement.lang || navigator.language) ? 'de' : 'en';
     const t = locale === 'de' ? de : en;
     const store = 'mistral-radar:' + api.serverId() + ':' + user;
@@ -109,17 +109,24 @@
     const fullDate = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' });
     const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
     const launcher = element('div', 'launch');
-    const trigger = button('trigger', t.launch);
-    const glyph = element('span', null, 'calendar_today');
-    glyph.className = 'material-icons';
+    const trigger = button('trigger');
+    const glyph = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    glyph.setAttribute('viewBox', '0 0 24 24');
     glyph.setAttribute('aria-hidden', 'true');
-    trigger.prepend(glyph);
+    const path = document.createElementNS(glyph.namespaceURI, 'path');
+    path.setAttribute('d', 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM7 3v4M17 3v4M3 10h18m-9 3v5m-2.5-2.5h5');
+    glyph.append(path);
+    trigger.append(glyph, element('span', 'trigger-label', t.launch));
+    trigger.setAttribute('aria-label', t.title);
+    trigger.title = t.title;
     trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-controls', 'mistral-radar-dialog');
+    trigger.setAttribute('aria-expanded', 'false');
     launcher.append(trigger);
-    host.before(launcher);
 
     const dialog = element('dialog');
     dialog.className = 'mistral-radar';
+    dialog.id = 'mistral-radar-dialog';
     dialog.setAttribute('aria-labelledby', 'mistral-radar-title');
     const header = element('header', 'header');
     const heading = element('h2', 'title', t.title);
@@ -347,6 +354,7 @@
     function reset() {
       request?.abort();
       selected = undefined;
+      trigger.setAttribute('aria-expanded', 'false');
       if (trigger.isConnected) trigger.focus();
     }
 
@@ -375,16 +383,32 @@
       if (dialog.hasAttribute('open')) return;
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
+      trigger.setAttribute('aria-expanded', 'true');
       close.focus();
       dialog.scrollTop = 0;
       load();
     });
 
-    return () => {
-      window.removeEventListener('keydown', onBack, true);
-      request?.abort();
-      launcher.remove();
-      dialog.remove();
+    window.addEventListener('hashchange', dismiss);
+
+    return {
+      updateLauncher(host, taskbar) {
+        if (taskbar) {
+          if (trigger.parentElement !== taskbar) taskbar.append(trigger);
+          launcher.remove();
+        } else {
+          if (trigger.parentElement !== launcher) launcher.append(trigger);
+          if (launcher.nextElementSibling !== host) host.before(launcher);
+        }
+      },
+      destroy() {
+        window.removeEventListener('keydown', onBack, true);
+        window.removeEventListener('hashchange', dismiss);
+        request?.abort();
+        trigger.remove();
+        launcher.remove();
+        dialog.remove();
+      }
     };
   }
 
@@ -393,21 +417,23 @@
   function sync() {
     frame = undefined;
     const host = document.querySelector('#homeTab.is-active .homeSectionsContainer');
+    const taskbar = document.querySelector('header.MuiAppBar-root > [data-mistral-taskbar]');
     const api = window.ApiClient;
     const user = api?.getCurrentUserId?.();
-    if (mounted && (mounted.host !== host || mounted.user !== user || mounted.api !== api)) {
+    if (mounted && ((!host && !taskbar) || mounted.user !== user || mounted.api !== api)) {
       mounted.destroy();
       mounted = undefined;
     }
-    if (!mounted && host && user) mounted = { host, user, api, destroy: mount(host, api, user) };
+    if (!mounted && (host || taskbar) && user) mounted = { user, api, ...mount(api, user) };
+    mounted?.updateLauncher(host, taskbar);
   }
 
   function schedule() {
     if (frame === undefined) frame = requestAnimationFrame(sync);
   }
   new MutationObserver(records => {
-    if (!mounted || !mounted.host.isConnected || records.some(record => record.target.id === 'homeTab')) schedule();
-  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    if (records.some(record => record.type === 'childList' || record.attributeName === 'data-mistral-taskbar' || record.target.id === 'homeTab')) schedule();
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-mistral-taskbar'] });
   window.addEventListener('hashchange', schedule);
   schedule();
 })();

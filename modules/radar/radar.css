@@ -24,7 +24,16 @@
   background: var(--mistral-glass);
   border: 1px solid var(--mistral-line);
 }
-.mistral-radar__trigger .material-icons { font-size: 19px; }
+.mistral-radar__trigger svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 .mistral-radar {
   box-sizing: border-box;

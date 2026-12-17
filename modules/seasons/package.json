@@ -1,8 +1,8 @@
 {
   "name": "mistral-seasons",
-  "version": "0.2.2",
+  "version": "0.2.5",
   "private": true,
-  "description": "Season navigation and spoiler controls for Jellyfin Web",
+  "description": "Cinematic detail pages, season navigation and spoiler controls for Jellyfin Web",
   "scripts": {
     "build": "node build.cjs"
   }

@@ -69,6 +69,7 @@ def write_proxmox_bundle(output, release_files):
             for path in release_files:
                 archive.write(path, path.name)
             archive.write(ROOT / "server" / "README.md", "INSTALLATION.md")
+            archive.write(ROOT / "theme" / "mistral.css", "mistral.css")
         temporary.replace(bundle)
     finally:
         temporary.unlink(missing_ok=True)

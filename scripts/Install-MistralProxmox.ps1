@@ -7,13 +7,35 @@ param(
     [ValidateRange(100, 999999999)]
     [int] $CtId = 133,
 
-    [string] $Package = (Join-Path $PSScriptRoot 'Mistral-Katalog-v1.zip'),
+    [string] $Package,
+
+    [switch] $SkipBuild,
 
     [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_.-]*$')]
     [string] $JellyfinContainer = 'jellyfin'
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $PSBoundParameters.ContainsKey('Package')) {
+    $repo = Split-Path -Parent $PSScriptRoot
+    $builder = Join-Path $repo 'scripts/build-catalog.py'
+    if (Test-Path -LiteralPath $builder -PathType Leaf) {
+        $Package = Join-Path $repo 'release/catalog/Mistral-Katalog-v1.zip'
+        if (-not $SkipBuild) {
+            $npm = Get-Command npm.cmd -CommandType Application
+            Write-Host 'Baue das aktuelle Mistral-Katalogpaket ...'
+            Push-Location -LiteralPath $repo
+            try {
+                & $npm.Source run build:catalog
+                if ($LASTEXITCODE -ne 0) { throw 'Der Katalog-Build ist fehlgeschlagen.' }
+            } finally {
+                Pop-Location
+            }
+        }
+    } else {
+        $Package = Join-Path $PSScriptRoot 'Mistral-Katalog-v1.zip'
+    }
+}
 $packageFile = Get-Item -LiteralPath $Package
 if ($packageFile.PSIsContainer -or $packageFile.Extension -ine '.zip') {
     throw 'Bitte ein Mistral-Katalogpaket oder ein einzelnes Plugin-ZIP angeben.'
@@ -73,10 +95,10 @@ meta_value() {
 
 prepare_plugin() {
     local zip="$1" entries dll module expected_version destination guid
-    local folder installed_guid installed_version newest='' retained
+    local folder installed_guid installed_version newest='' retained existing
     local candidates=()
     entries=$(unzip -Z1 "$zip")
-    dll=$(printf '%s\n' "$entries" | grep -Ex 'Mistral\.Plugin\.(spotlight|seasons|extras|search|navigation|intermission|radar|preview)\.dll') ||
+    dll=$(printf '%s\n' "$entries" | grep -Ex 'Mistral\.Plugin\.[a-z][a-z0-9-]*\.dll') ||
         fail "Unbekannte Mistral-DLL im Archiv."
     [[ "$(printf '%s\n' "$entries" | wc -l)" -eq 2 && "$entries" == *meta.json* ]] ||
         fail "Das Plugin-ZIP muss genau die DLL und meta.json enthalten."
@@ -90,6 +112,10 @@ prepare_plugin() {
     module=${dll#Mistral.Plugin.}
     module=${module%.dll}
     destination="${dll%.dll}.$expected_version"
+
+    for existing in "${modules[@]}"; do
+        [[ "$existing" != "$module" ]] || fail "Mehrere Versionen im Paket: $module"
+    done
 
     for folder in "$plugins"/*; do
         [[ -d "$folder" && ! -L "$folder" && -f "$folder/meta.json" && -f "$folder/$dll" ]] || continue
@@ -125,19 +151,33 @@ prepare_plugin() {
 }
 
 entries=$(unzip -Z1 "$archive")
+catalog_manifest='manifest.json'
 if grep -qx 'meta.json' <<< "$entries"; then
     prepare_plugin "$archive"
 else
+    catalog_prefix=''
+    plugin_entries=()
     while IFS= read -r entry; do
-        [[ "$entry" =~ ^Mistral\.Plugin\.(spotlight|seasons|extras|search|navigation|intermission|radar|preview)\.[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+\.zip$ ]] || continue
-        unzip -p "$archive" "$entry" > "$stage/$entry"
-        prepare_plugin "$stage/$entry"
+        [[ "$entry" =~ ^([a-zA-Z0-9_-]+/)?(Mistral\.Plugin\.[a-z][a-z0-9-]*(\.[0-9]+){4}\.zip)$ ]] || continue
+        prefix="${BASH_REMATCH[1]}"
+        if (( ${#plugin_entries[@]} == 0 )); then
+            catalog_prefix="$prefix"
+        fi
+        [[ "$prefix" == "$catalog_prefix" ]] ||
+            fail "Plugin-ZIPs liegen in mehreren Verzeichnissen."
+        plugin_entries+=("$entry")
     done <<< "$entries"
+    catalog_manifest="$catalog_prefix$catalog_manifest"
+    for entry in "${plugin_entries[@]}"; do
+        plugin_zip="$stage/${entry##*/}"
+        unzip -p "$archive" "$entry" > "$plugin_zip"
+        prepare_plugin "$plugin_zip"
+    done
 fi
 (( ${#modules[@]} > 0 )) || fail "Keine Mistral-Plugins im Archiv gefunden."
 
 # Only the full catalog retires the former Mistral provider by its unique ID.
-if grep -qx 'manifest.json' <<< "$entries"; then
+if grep -Fxq -- "$catalog_manifest" <<< "$entries"; then
     for folder in "$plugins"/*; do
         [[ -d "$folder" && ! -L "$folder" && -f "$folder/meta.json" ]] || continue
         retired_guid=$(meta_value guid "$folder/meta.json")
@@ -187,7 +227,7 @@ GUEST_SCRIPT
 try {
     Copy-Item -LiteralPath $packageFile.FullName -Destination $zipPath
     [IO.File]::WriteAllText($scriptPath, ($remoteScript -replace "`r`n", "`n") + "`n", [Text.Encoding]::ASCII)
-    Write-Host "Lade $($packageFile.Name) auf $ProxmoxHost hoch ..."
+    Write-Host "Lade $($packageFile.FullName) auf $ProxmoxHost hoch ..."
     & $scp.Source $zipPath $scriptPath "${login}:/tmp/"
     if ($LASTEXITCODE -ne 0) { throw 'Der Upload auf den Proxmox-Host ist fehlgeschlagen.' }
 

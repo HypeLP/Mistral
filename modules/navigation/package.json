@@ -1,8 +1,8 @@
 {
   "name": "mistral-navigation",
-  "version": "0.1.5",
+  "version": "0.1.23",
   "private": true,
-  "description": "Centered Jellyfin branding and a left-hand library drawer",
+  "description": "Segmented library navigation and a left-hand taskbar",
   "scripts": {
     "build": "node build.cjs"
   }

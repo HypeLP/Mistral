@@ -24,21 +24,22 @@ header.MuiAppBar-root > .MuiToolbar-root:first-child:has(> .MuiStack-root > a[hr
   --mistral-nav-edge: 0px;
   --mistral-profile-size: 40px;
   --mistral-nav-side: 180px;
-  --mistral-nav-pill: #12121494;
+  --mistral-nav-pill: rgba(24, 24, 28, .54);
   display: grid;
   grid-template-columns: minmax(var(--mistral-nav-side), 1fr) minmax(0, max-content) minmax(var(--mistral-nav-side), 1fr);
   align-items: center;
   position: relative;
   width: min(var(--mistral-nav-width), calc(100% - 36px));
-  min-height: 52px;
+  min-height: 46px;
   box-sizing: border-box;
-  margin: 10px auto;
-  padding: 4px var(--mistral-nav-edge) !important;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
+  margin: 6px auto;
+  padding: 2px var(--mistral-nav-edge) !important;
+  border: 1px solid #ffffff24;
+  border-radius: 22px;
+  background: rgba(25, 25, 29, .78);
+  box-shadow: 0 6px 24px #0005, inset 0 1px #ffffff12;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 }
 
 header.MuiAppBar-root > .MuiToolbar-root:first-child > .MuiStack-root:has(> a[href="#/"]) {
@@ -49,12 +50,11 @@ header.MuiAppBar-root > .MuiToolbar-root:first-child > .MuiStack-root:has(> a[hr
   min-width: 0;
   max-width: 100%;
   margin: 0;
-  padding: 3px 5px;
+  padding: 2px 5px;
   gap: var(--mistral-space-1);
-  border: 1px solid var(--mistral-line);
+  border: 0;
   border-radius: 999px;
-  background: var(--mistral-nav-pill);
-  backdrop-filter: blur(var(--mistral-glass-blur));
+  background: transparent;
   overflow: auto hidden;
   scrollbar-width: none;
 }
@@ -90,11 +90,10 @@ header.MuiAppBar-root > .MuiToolbar-root:first-child > .MuiStack-root:has(> a[hr
   min-width: 40px;
   min-height: 40px;
   padding: 0;
-  border: 1px solid var(--mistral-line);
+  border: 0;
   border-radius: 50%;
   font-size: 0;
-  background: var(--mistral-nav-pill);
-  backdrop-filter: blur(var(--mistral-glass-blur));
+  background: transparent;
 }
 
 header.MuiAppBar-root > .MuiToolbar-root:first-child > .MuiStack-root > a[href="#/"] .MuiButton-startIcon {
@@ -125,11 +124,10 @@ header.MuiAppBar-root > .MuiToolbar-root:first-child:has(> .MuiStack-root > a[hr
   width: 40px;
   height: 40px;
   padding: 8px;
-  border: 1px solid var(--mistral-line);
+  border: 0;
   border-radius: 50%;
-  background: var(--mistral-nav-pill);
+  background: transparent;
   color: var(--mistral-text);
-  backdrop-filter: blur(var(--mistral-glass-blur));
 }
 
 header.MuiAppBar-root > .MuiToolbar-root:first-child:has(> .MuiStack-root > a[href="#/"]) .MuiIconButton-root:not([aria-controls="app-user-menu"]):hover {
@@ -142,7 +140,7 @@ header.MuiAppBar-root > .MuiToolbar-root:first-child .MuiIconButton-root[aria-co
   height: var(--mistral-profile-size, 40px);
   flex: 0 0 auto;
   padding: 0;
-  border: 1px solid var(--mistral-line);
+  border: 0;
   border-radius: 50%;
 }
 
@@ -186,15 +184,15 @@ body:has(#indexPage:not(.hide) #favoritesTab.is-active) header.MuiAppBar-root .M
 
 /* Minimal override when Mistral Navigation plugin is active, even if its style injects later. */
 html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation]:first-child:has(> .MuiStack-root > a[href="#/"]) {
-  min-height: 52px !important;
-  margin: 10px auto !important;
-  padding: 4px 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  min-height: 46px !important;
+  margin: 6px auto !important;
+  padding: 2px 0 !important;
+  border: 1px solid #ffffff24 !important;
+  border-radius: 22px !important;
+  background: rgba(25, 25, 29, .78) !important;
+  box-shadow: 0 6px 24px #0005, inset 0 1px #ffffff12 !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  backdrop-filter: blur(18px) !important;
 }
 
 html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation]:first-child > .MuiStack-root:has(> a[href="#/"]) {
@@ -207,20 +205,22 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation]:firs
 html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation]:first-child > .MuiStack-root:has(> a[href="#/"]) > a[href="#/"] {
   min-height: 40px !important;
   padding-inline: 14px !important;
-  border: 1px solid var(--mistral-line) !important;
+  border: 0 !important;
   border-radius: 999px !important;
-  background: var(--mistral-nav-pill) !important;
-  backdrop-filter: blur(var(--mistral-glass-blur)) !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation]:first-child > .mistral-navigation__trigger {
   width: 40px !important;
   height: 40px !important;
-  border: 1px solid var(--mistral-line) !important;
+  border: 0 !important;
   border-radius: 50% !important;
-  background: var(--mistral-nav-pill) !important;
+  background: transparent !important;
   color: var(--mistral-text) !important;
-  backdrop-filter: blur(var(--mistral-glass-blur)) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation]:first-child > .mistral-navigation__trigger:hover {
