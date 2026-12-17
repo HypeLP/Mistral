@@ -10,6 +10,12 @@
     .homeLibraryButton,
     .cardOverlayButton,
     #itemDetailPage .mainDetailButtons .detailButton,
+    #itemDetailPage .trackSelections .selectContainer,
+    #itemDetailPage .detailSectionContent .overview-controls .emby-button,
+    #itemDetailPage .itemExternalLinks .button-link,
+    #itemDetailPage .detailPageSecondaryContainer .emby-scrollbuttons-button,
+    #itemDetailPage .listItem,
+    #itemDetailPage :is(.nameContainer .parentName, .detailsGroupItem) a,
     .videoOsdBottom-maincontrols .paper-icon-button-light,
     .mistral-spotlight__link,
     .mistral-intermission__resume,
@@ -21,6 +27,7 @@
     .mistral-seasons__episode
   ) {
     transition: background-color var(--mistral-motion-fast) var(--mistral-motion-ease),
+      border-color var(--mistral-motion-fast) var(--mistral-motion-ease),
       color var(--mistral-motion-fast) var(--mistral-motion-ease),
       opacity var(--mistral-motion-fast) var(--mistral-motion-ease);
   }

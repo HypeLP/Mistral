@@ -4,18 +4,19 @@ html body header.MuiAppBar-root:has(> [data-mistral-navigation]) {
 }
 
 html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation]:first-child:has(> .MuiStack-root > a[href="#/"]) {
+  --mistral-profile-size: 40px;
   display: grid;
   grid-template: auto / minmax(0, 1fr) max-content minmax(0, 1fr);
   align-items: center;
-  width: min(var(--mistral-nav-width), calc(100% - 48px));
+  width: min(var(--mistral-nav-width), calc(100% - 36px));
   box-sizing: border-box;
-  min-height: 72px;
-  margin: 18px auto;
-  padding: 9px 14px !important;
-  border: 1px solid var(--mistral-line);
-  border-radius: 36px;
-  background: var(--mistral-glass);
-  backdrop-filter: blur(var(--mistral-glass-blur));
+  min-height: 52px;
+  margin: 10px auto;
+  padding: 4px 0 !important;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
 }
 
 html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation]:first-child > .MuiStack-root:has(> a[href="#/"]) {
@@ -35,12 +36,13 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation]:firs
   gap: 0;
   width: auto;
   min-width: 0;
-  min-height: var(--mistral-control-height);
+  min-height: 40px;
   padding-inline: var(--mistral-space-4);
   transform: none;
-  border: 0;
-  border-radius: var(--mistral-control-radius);
-  background: transparent;
+  border: 1px solid var(--mistral-line);
+  border-radius: 999px;
+  background: #12121494;
+  backdrop-filter: blur(var(--mistral-glass-blur));
   color: var(--mistral-text);
   font-size: 0;
   text-transform: none;
@@ -90,9 +92,11 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation]:firs
   justify-self: start;
   width: 40px;
   height: 40px;
-  border: 0;
+  border: 1px solid var(--mistral-line);
   border-radius: 50%;
-  color: var(--mistral-muted);
+  background: #12121494;
+  backdrop-filter: blur(var(--mistral-glass-blur));
+  color: var(--mistral-text);
 }
 
 .mistral-navigation__trigger:is(:hover, :focus-visible, [aria-expanded="true"]) { color: var(--mistral-text); }
