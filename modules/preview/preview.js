@@ -155,6 +155,7 @@
       if (current !== state || state.frame) return;
       const frame = element('iframe', 'embed');
       frame.title = 'YouTube · ' + item.Name;
+      frame.sandbox = 'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox';
       frame.allow = 'autoplay; encrypted-media; fullscreen';
       frame.referrerPolicy = 'strict-origin-when-cross-origin';
       frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&playsinline=1';

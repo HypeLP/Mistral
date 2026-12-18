@@ -57,13 +57,26 @@
     return { label, input };
   }
 
+  function safeHttps(value, allowedHosts) {
+    if (!value) return '';
+    try {
+      const parsed = new URL(value);
+      if (parsed.protocol !== 'https:') return '';
+      if (allowedHosts && !allowedHosts.includes(parsed.hostname.toLowerCase())) return '';
+      return parsed.href;
+    } catch {
+      return '';
+    }
+  }
+
   function image(url, className) {
-    if (!url) return null;
+    const safeUrl = safeHttps(url);
+    if (!safeUrl) return null;
     const art = element('img', className);
     art.alt = '';
     art.decoding = 'async';
     art.referrerPolicy = 'no-referrer';
-    art.src = url;
+    art.src = safeUrl;
     art.addEventListener('error', () => art.remove(), { once: true });
     return art;
   }
@@ -282,8 +295,10 @@
       const content = element('div', 'hero-content');
       const sourceName = { tmdb: 'TMDB', tvmaze: 'TVmaze', anilist: 'AniList' }[entry.source] || 'TMDB';
       const detail = element('a', 'detail', t.details + ' ' + sourceName);
-      detail.href = entry.link || (entry.source === 'tvmaze' ? 'https://www.tvmaze.com/shows/' + entry.id
-        : 'https://www.themoviedb.org/' + entry.type + '/' + entry.id);
+      const fallbackUrl = entry.source === 'tvmaze'
+        ? 'https://www.tvmaze.com/shows/' + encodeURIComponent(entry.id)
+        : 'https://www.themoviedb.org/' + encodeURIComponent(entry.type) + '/' + encodeURIComponent(entry.id);
+      detail.href = safeHttps(entry.link, ['www.tvmaze.com', 'tvmaze.com', 'anilist.co', 'www.themoviedb.org']) || fallbackUrl;
       detail.target = '_blank';
       detail.rel = 'noopener noreferrer';
       content.append(element('p', 'meta', meta(entry)), element('h3', 'hero-title', entry.name));

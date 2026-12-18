@@ -85,3 +85,30 @@ body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
     padding-inline-end: .75rem;
   }
 }
+
+/* Subtle shimmering skeleton placeholder while library grids populate. */
+@keyframes mistral-skeleton-fade {
+  0%, 72% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes mistral-skeleton-pulse {
+  0%, 100% { opacity: .45; }
+  50% { opacity: .85; }
+}
+:is(#moviesPage, #tvshowsPage, #tvRecommendedPage, #musicPage, #listPage):not(.hide) .itemsContainer.vertical-wrap:empty {
+  position: relative;
+  min-height: 52vh;
+  margin-inline: var(--mistral-gutter);
+  margin-top: 12px;
+  border-radius: var(--mistral-card-radius);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, .045) 0 180px,
+      transparent 180px 198px
+    );
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+  animation: mistral-skeleton-pulse 1.5s ease-in-out infinite, mistral-skeleton-fade 3s ease forwards;
+  pointer-events: none;
+}

@@ -7,14 +7,22 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <DefineConstants Condition="'$(MistralModule)' == 'radar'">$(DefineConstants);MISTRAL_RADAR</DefineConstants>
+    <DefineConstants Condition="'$(MistralModule)' == 'specs'">$(DefineConstants);MISTRAL_SPECS</DefineConstants>
+    <DefineConstants Condition="'$(MistralModule)' == 'seasons'">$(DefineConstants);MISTRAL_SEASONS</DefineConstants>
+    <DefineConstants Condition="'$(MistralModule)' == 'requests'">$(DefineConstants);MISTRAL_REQUESTS</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="RadarController.cs;RadarSchedules.cs" Condition="'$(MistralModule)' != 'radar'" />
+    <Compile Remove="SpecsController.cs" Condition="'$(MistralModule)' != 'specs'" />
+    <Compile Remove="FillerController.cs" Condition="'$(MistralModule)' != 'seasons'" />
+    <Compile Remove="SeerrController.cs" Condition="'$(MistralModule)' != 'requests'" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Jellyfin.Controller" Version="$(JellyfinVersion)" ExcludeAssets="runtime" />
     <EmbeddedResource Include="../../modules/$(MistralModule)/dist/mistral-$(MistralModule).js" LogicalName="Mistral.Module.js" />
     <EmbeddedResource Include="../plugins.json" LogicalName="Mistral.Catalog.json" />
     <AssemblyMetadata Include="MistralModule" Value="$(MistralModule)" />
     <EmbeddedResource Include="../../modules/radar/settings.html" LogicalName="Mistral.RadarSettings.html" Condition="'$(MistralModule)' == 'radar'" />
+    <EmbeddedResource Include="../../modules/specs/settings.html" LogicalName="Mistral.SpecsSettings.html" Condition="'$(MistralModule)' == 'specs'" />
+    <EmbeddedResource Include="../../modules/requests/settings.html" LogicalName="Mistral.RequestsSettings.html" Condition="'$(MistralModule)' == 'requests'" />
   </ItemGroup>
 </Project>

@@ -1,11 +1,12 @@
 {
   "name": "jellyfin-mistral-theme",
-  "version": "1.4.24",
+  "version": "1.4.36",
   "private": true,
   "description": "Independent Mistral modules for Jellyfin Web",
   "scripts": {
-    "build": "npm run build:css && npm run build:spotlight && npm run build:seasons && npm run build:extras && npm run build:search && npm run build:navigation && npm run build:intermission && npm run build:radar && npm run build:preview",
+    "build": "npm run build:css && npm run build:theme && npm run build:spotlight && npm run build:seasons && npm run build:extras && npm run build:search && npm run build:navigation && npm run build:intermission && npm run build:radar && npm run build:preview && npm run build:specs && npm run build:collections && npm run build:upnext && npm run build:requests",
     "build:css": "node scripts/build.cjs",
+    "build:theme": "node modules/theme/build.cjs",
     "build:spotlight": "node modules/spotlight/build.cjs",
     "build:seasons": "node modules/seasons/build.cjs",
     "build:extras": "node modules/extras/build.cjs",
@@ -16,7 +17,11 @@
     "check": "npm test",
     "build:intermission": "node modules/intermission/build.cjs",
     "build:radar": "node modules/radar/build.cjs",
-    "build:preview": "node modules/preview/build.cjs"
+    "build:preview": "node modules/preview/build.cjs",
+    "build:specs": "node modules/specs/build.cjs",
+    "build:collections": "node modules/collections/build.cjs",
+    "build:upnext": "node modules/upnext/build.cjs",
+    "build:requests": "node modules/requests/build.cjs"
   },
   "devDependencies": {
     "postcss": "^8.5.6"

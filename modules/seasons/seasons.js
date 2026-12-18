@@ -9,13 +9,15 @@
     spoilers: 'Spoiler ausblenden', hidden: 'Vorschau ausgeblendet',
     spoilerHint: 'Titel, Bild und Beschreibung ungesehener Folgen sind ausgeblendet.',
     watched: 'Gesehen', current: 'Aktuelle Folge', loading: 'Folgen werden geladen …', empty: 'Keine Folgen in dieser Staffel.',
-    error: 'Die Folgen konnten nicht geladen werden.', retry: 'Erneut versuchen', minutes: 'Min.'
+    error: 'Die Folgen konnten nicht geladen werden.', retry: 'Erneut versuchen', minutes: 'Min.',
+    filler: 'Filler', recap: 'Recap', hideFiller: 'Filler ausblenden', allFiller: 'Alle Folgen in dieser Staffel sind als Filler markiert.'
   } : {
     heading: 'Seasons & episodes', episodes: 'Episodes', season: 'Season', episode: 'Episode', specials: 'Specials',
     spoilers: 'Hide spoilers', hidden: 'Preview hidden',
     spoilerHint: 'Titles, images, and descriptions of unwatched episodes are hidden.',
     watched: 'Watched', current: 'Current episode', loading: 'Loading episodes …', empty: 'No episodes in this season.',
-    error: 'Episodes could not be loaded.', retry: 'Try again', minutes: 'min'
+    error: 'Episodes could not be loaded.', retry: 'Try again', minutes: 'min',
+    filler: 'Filler', recap: 'Recap', hideFiller: 'Hide filler', allFiller: 'All episodes in this season are marked as filler.'
   };
   const paths = {
     eye: 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0Z',
@@ -32,6 +34,37 @@
 
   let session;
   let queuedUpdate;
+  let fastBackdrop;
+  let fastBackdropId = '';
+
+  function removeFastBackdrop() {
+    fastBackdrop?.remove();
+    fastBackdrop = undefined;
+    fastBackdropId = '';
+  }
+
+  function showFastBackdrop(api, itemId) {
+    if (!api || !itemId || !/^[A-Za-z0-9-]{1,64}$/.test(itemId) || itemId === fastBackdropId) return;
+    const container = document.querySelector('.backdropContainer');
+    if (!container) return;
+    removeFastBackdrop();
+    fastBackdropId = itemId;
+    const img = document.createElement('img');
+    img.className = 'backdropImage mistral-detail__fast-backdrop';
+    img.alt = '';
+    img.decoding = 'async';
+    try { img.fetchPriority = 'high'; } catch {}
+    img.src = api.getImageUrl(itemId, { type: 'Backdrop', index: 0, maxWidth: 1920, quality: 80 });
+    img.addEventListener('load', () => {
+      if (fastBackdrop === img) img.classList.add('mistral-detail__fast-backdrop--ready');
+    }, { once: true });
+    img.addEventListener('error', () => {
+      if (fastBackdrop === img) removeFastBackdrop();
+    }, { once: true });
+    container.prepend(img);
+    fastBackdrop = img;
+    if (img.complete && img.naturalWidth > 0) img.classList.add('mistral-detail__fast-backdrop--ready');
+  }
 
   function el(tag, name, text = '') {
     const node = document.createElement(tag);
@@ -165,11 +198,189 @@
       }
     }
 
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let parallaxFrame;
+    function parallaxEnabled() {
+      if (reduceMotion.matches || document.documentElement.classList.contains('layout-tv')) return false;
+      try {
+        const key = `mistral:settings:${active.api.serverId()}:${active.user}`;
+        const saved = JSON.parse(localStorage.getItem(key) || 'null');
+        if (saved && typeof saved.detailParallax === 'boolean') return saved.detailParallax;
+      } catch {}
+      return true;
+    }
+    function updateParallax() {
+      parallaxFrame = undefined;
+      if (disposed || !parallaxEnabled()) {
+        document.body.style.setProperty('--mistral-backdrop-shift', '0px');
+        document.body.style.setProperty('--mistral-backdrop-scale', '1');
+        return;
+      }
+      const scrollY = Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0, page.scrollTop || 0);
+      const maxShift = Math.round(Math.max(160, Math.min(280, window.innerHeight * 0.24)));
+      const shift = -Math.min(maxShift, Math.round(scrollY * 0.38 * 10) / 10);
+      const progress = Math.min(1, scrollY / Math.max(500, window.innerHeight * 0.85));
+      const scale = (1.16 + progress * 0.08).toFixed(4);
+      document.body.style.setProperty('--mistral-backdrop-shift', `${shift}px`);
+      document.body.style.setProperty('--mistral-backdrop-scale', scale);
+    }
+    function scheduleParallax() {
+      if (parallaxFrame === undefined) parallaxFrame = requestAnimationFrame(updateParallax);
+    }
+    window.addEventListener('scroll', scheduleParallax, { passive: true, capture: true });
+    window.addEventListener('resize', scheduleParallax, { passive: true });
+    window.addEventListener('mistral:settings-changed', scheduleParallax);
+    updateParallax();
+
+    function enhanceTrackSelects() {
+      if (document.documentElement.classList.contains('layout-tv')) return () => {};
+      const enhanced = [];
+      let openMenu = null;
+
+      function closeAll() {
+        if (!openMenu) return;
+        openMenu.menu.hidden = true;
+        openMenu.trigger.setAttribute('aria-expanded', 'false');
+        openMenu = null;
+      }
+
+      function onDocClick(event) {
+        if (openMenu && !openMenu.wrap.contains(event.target)) closeAll();
+      }
+      function onDocKey(event) {
+        if (event.key === 'Escape' && openMenu) {
+          const trigger = openMenu.trigger;
+          closeAll();
+          trigger.focus();
+        }
+      }
+
+      function mountSelect(select) {
+        if (!(select instanceof HTMLSelectElement) || select.dataset.mistralEnhanced) return;
+        if (select.disabled || select.options.length <= 1) return;
+        select.dataset.mistralEnhanced = '1';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'mistral-select';
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'mistral-select__trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'mistral-select__label';
+        const chevron = icon(paths.down);
+        chevron.classList.add('mistral-select__chevron');
+        trigger.append(labelSpan, chevron);
+
+        const menu = document.createElement('div');
+        menu.className = 'mistral-select__menu';
+        menu.setAttribute('role', 'listbox');
+        menu.hidden = true;
+        wrap.append(trigger, menu);
+        select.after(wrap);
+
+        const entry = { select, wrap, trigger, menu };
+
+        function syncOptions() {
+          if (select.disabled || select.options.length <= 1) {
+            wrap.hidden = true;
+            delete select.dataset.mistralEnhanced;
+            if (openMenu === entry) closeAll();
+            return;
+          }
+          select.dataset.mistralEnhanced = '1';
+          wrap.hidden = false;
+          const selected = select.options[select.selectedIndex] || select.options[0];
+          labelSpan.textContent = selected ? selected.textContent.trim() : '';
+          trigger.title = labelSpan.textContent;
+          menu.replaceChildren();
+          for (const opt of select.options) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'mistral-select__option';
+            btn.setAttribute('role', 'option');
+            const isSelected = opt.value === select.value;
+            btn.setAttribute('aria-selected', String(isSelected));
+            const text = document.createElement('span');
+            text.textContent = opt.textContent.trim();
+            const check = icon(paths.check);
+            check.classList.add('mistral-select__check');
+            btn.append(text, check);
+            btn.addEventListener('click', () => {
+              if (select.value !== opt.value) {
+                select.value = opt.value;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+              }
+              syncOptions();
+              closeAll();
+              trigger.focus();
+            });
+            menu.append(btn);
+          }
+        }
+
+        trigger.addEventListener('click', event => {
+          event.stopPropagation();
+          const wasOpen = openMenu === entry;
+          closeAll();
+          if (!wasOpen) {
+            syncOptions();
+            menu.hidden = false;
+            trigger.setAttribute('aria-expanded', 'true');
+            openMenu = entry;
+            menu.querySelector('[aria-selected="true"]')?.focus();
+          }
+        });
+
+        select.addEventListener('change', syncOptions);
+        const optObserver = new MutationObserver(syncOptions);
+        optObserver.observe(select, { childList: true, attributes: true, attributeFilter: ['disabled'] });
+        syncOptions();
+        enhanced.push({ ...entry, syncOptions, optObserver });
+      }
+
+      function scan() {
+        for (const select of page.querySelectorAll('.trackSelections .selectContainer select.detailTrackSelect')) {
+          mountSelect(select);
+        }
+      }
+
+      document.addEventListener('click', onDocClick);
+      document.addEventListener('keydown', onDocKey);
+      const trackHost = page.querySelector('.trackSelections');
+      const trackObserver = trackHost ? new MutationObserver(scan) : null;
+      trackObserver?.observe(trackHost, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'class'] });
+      scan();
+
+      return () => {
+        closeAll();
+        document.removeEventListener('click', onDocClick);
+        document.removeEventListener('keydown', onDocKey);
+        trackObserver?.disconnect();
+        for (const item of enhanced) {
+          item.select.removeEventListener('change', item.syncOptions);
+          item.optObserver.disconnect();
+          delete item.select.dataset.mistralEnhanced;
+          item.wrap.remove();
+        }
+      };
+    }
+
+    const disposeTracks = enhanceTrackSelects();
+
     refresh();
     return {
       refresh,
       dispose() {
         disposed = true;
+        disposeTracks();
+        window.removeEventListener('scroll', scheduleParallax, true);
+        window.removeEventListener('resize', scheduleParallax);
+        window.removeEventListener('mistral:settings-changed', scheduleParallax);
+        if (parallaxFrame !== undefined) cancelAnimationFrame(parallaxFrame);
+        document.body.style.removeProperty('--mistral-backdrop-shift');
+        document.body.style.removeProperty('--mistral-backdrop-scale');
         if (logo) logo.onload = null;
         logoHeading?.remove();
         episodeContext?.remove();
@@ -182,7 +393,41 @@
     };
   }
 
-  function episodeRow(active, item, hideSpoilers) {
+  function looksLikeAnime(item) {
+    if (!item) return false;
+    const ids = item.ProviderIds || {};
+    if (ids.MyAnimeList || ids.Mal || ids.mal || ids.AniList || ids.Anilist || ids.anilist) return true;
+    const genres = (item.Genres || []).map(g => String(g).toLowerCase());
+    if (genres.includes('anime')) return true;
+    if (genres.includes('animation') && /[\u3040-\u30ff\u4e00-\u9faf]/.test(String(item.OriginalTitle || ''))) return true;
+    return false;
+  }
+
+  async function fetchFiller(active, seriesItem) {
+    if (!looksLikeAnime(seriesItem)) return null;
+    const ids = seriesItem.ProviderIds || {};
+    const mal = String(ids.MyAnimeList ?? ids.Mal ?? ids.mal ?? '').trim();
+    const anilist = String(ids.AniList ?? ids.Anilist ?? ids.anilist ?? '').trim();
+    const params = {};
+    if (/^\d{1,12}$/.test(mal)) params.mal = mal;
+    else if (/^\d{1,12}$/.test(anilist)) params.anilist = anilist;
+    else if (seriesItem.OriginalTitle || seriesItem.Name) params.title = seriesItem.OriginalTitle || seriesItem.Name;
+    else return null;
+    try {
+      const res = await fetch(active.api.getUrl('Mistral/Filler', params), {
+        headers: { Authorization: `MediaBrowser Token="${active.api.accessToken()}"` }
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const filler = new Set(Array.isArray(data.filler) ? data.filler : []);
+      const recap = new Set(Array.isArray(data.recap) ? data.recap : []);
+      return filler.size || recap.size ? { filler, recap } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function episodeRow(active, item, hideSpoilers, fillerInfo) {
     const watched = item.UserData?.Played === true;
     const covered = hideSpoilers && !watched;
     const episodeNumber = item.IndexNumber ?? '';
@@ -246,6 +491,19 @@
       badge.dataset.state = 'current';
       secondary.append(badge);
     }
+    if (fillerInfo) {
+      const nums = [item.IndexNumber, item.AbsoluteEpisodeNumber].filter(n => Number.isInteger(n) && n > 0);
+      if (nums.some(n => fillerInfo.filler.has(n))) {
+        row.dataset.filler = 'true';
+        const badge = el('span', 'badge', labels.filler);
+        badge.dataset.state = 'filler';
+        secondary.append(badge);
+      } else if (nums.some(n => fillerInfo.recap.has(n))) {
+        const badge = el('span', 'badge', labels.recap);
+        badge.dataset.state = 'recap';
+        secondary.append(badge);
+      }
+    }
     secondary.hidden = !secondary.childElementCount;
     text.append(title, secondary);
     if (covered || item.Overview) {
@@ -283,7 +541,10 @@
 
     const spoilerButton = el('button', 'button');
     spoilerButton.type = 'button';
-    tools.append(selectWrap, spoilerButton);
+    const fillerButton = el('button', 'button', labels.hideFiller);
+    fillerButton.type = 'button';
+    fillerButton.hidden = true;
+    tools.append(selectWrap, fillerButton, spoilerButton);
     toolbar.append(heading, tools);
     const hint = el('p', 'hint', labels.spoilerHint);
     hint.id = 'mistral-seasons-spoiler-hint';
@@ -311,8 +572,14 @@
     jump.addEventListener('click', openPanel);
 
     const storageKey = `mistral-seasons:spoilers:${active.api.serverId()}:${active.user}`;
+    const fillerKey = `mistral-seasons:hide-filler:${active.api.serverId()}:${active.user}`;
     let hideSpoilers = false;
-    try { hideSpoilers = localStorage.getItem(storageKey) === '1'; } catch { /* Storage is optional. */ }
+    let hideFiller = false;
+    let fillerInfo = null;
+    try {
+      hideSpoilers = localStorage.getItem(storageKey) === '1';
+      hideFiller = localStorage.getItem(fillerKey) === '1';
+    } catch { /* Storage is optional. */ }
 
     const cache = new Map([[initialSeason.Id, initialEpisodes]]);
     let episodes = initialEpisodes;
@@ -322,16 +589,25 @@
     function showEpisodes() {
       spoilerButton.setAttribute('aria-pressed', String(hideSpoilers));
       spoilerButton.replaceChildren(icon(hideSpoilers ? paths.private : paths.eye), labels.spoilers);
+      fillerButton.setAttribute('aria-pressed', String(hideFiller));
+      fillerButton.hidden = !(fillerInfo && fillerInfo.filler.size > 0);
       hint.hidden = !hideSpoilers;
       if (hideSpoilers) spoilerButton.setAttribute('aria-describedby', hint.id);
       else spoilerButton.removeAttribute('aria-describedby');
       active.page.dataset.mistralSeasons = hideSpoilers ? 'private' : 'visible';
       if (!episodes) return;
-      count.textContent = `${episodes.length} ${episodes.length === 1 ? labels.episode : labels.episodes}`;
-      list.replaceChildren(...episodes.map(item => episodeRow(active, item, hideSpoilers)));
-      list.hidden = episodes.length === 0;
-      status.textContent = episodes.length ? '' : labels.empty;
-      status.hidden = episodes.length > 0;
+      const rows = episodes.map(item => episodeRow(active, item, hideSpoilers, fillerInfo));
+      let visibleCount = 0;
+      for (const row of rows) {
+        const hiddenByFiller = hideFiller && row.dataset.filler === 'true';
+        row.hidden = hiddenByFiller;
+        if (!hiddenByFiller) visibleCount++;
+      }
+      count.textContent = `${visibleCount} ${visibleCount === 1 ? labels.episode : labels.episodes}`;
+      list.replaceChildren(...rows);
+      list.hidden = visibleCount === 0;
+      status.textContent = episodes.length === 0 ? labels.empty : (visibleCount === 0 ? labels.allFiller : '');
+      status.hidden = visibleCount > 0;
     }
 
     async function selectSeason() {
@@ -370,10 +646,24 @@
       try { localStorage.setItem(storageKey, hideSpoilers ? '1' : '0'); } catch { /* Storage is optional. */ }
       showEpisodes();
     });
+    fillerButton.addEventListener('click', () => {
+      hideFiller = !hideFiller;
+      try { localStorage.setItem(fillerKey, hideFiller ? '1' : '0'); } catch { /* Storage is optional. */ }
+      showEpisodes();
+    });
 
     active.host.prepend(panel);
     active.page.querySelector('.mainDetailButtons')?.append(jump);
     showEpisodes();
+
+    if (active.seriesItem) {
+      fetchFiller(active, active.seriesItem).then(info => {
+        if (!disposed && info && matches(active)) {
+          fillerInfo = info;
+          showEpisodes();
+        }
+      });
+    }
     const jumpFrame = active.openPanel ? requestAnimationFrame(openPanel) : 0;
     return () => {
       disposed = true;
@@ -406,6 +696,7 @@
   }
 
   function clear() {
+    session?.page?.removeAttribute('data-mistral-detail-pending');
     session?.dispose?.();
     session?.hero?.dispose();
     session = undefined;
@@ -413,21 +704,36 @@
 
   async function sync() {
     const context = getContext();
-    if (!context) { clear(); return; }
+    if (!context) { clear(); removeFastBackdrop(); return; }
     if (session?.host === context.host && session.key === context.key) {
       session.hero?.refresh();
       return;
     }
     clear();
     const active = session = context;
+    active.page.setAttribute('data-mistral-detail-pending', '');
+    showFastBackdrop(active.api, active.id);
     try {
       const item = await active.api.getItem(active.user, active.id);
       if (!matches(active)) return;
-      if (['Movie', 'Series', 'Season', 'Episode'].includes(item.Type)) active.hero = mountDetailHero(active, item);
+      const backdropTarget = item.Type === 'Person'
+        ? ''
+        : (item.BackdropImageTags?.length ? item.Id : (item.ParentBackdropItemId || item.SeriesId || ''));
+      if (backdropTarget && backdropTarget !== fastBackdropId) {
+        showFastBackdrop(active.api, backdropTarget);
+      } else if (!backdropTarget) {
+        removeFastBackdrop();
+      }
+      if (['Movie', 'Series', 'Season', 'Episode', 'Person'].includes(item.Type)) active.hero = mountDetailHero(active, item);
+      active.page.removeAttribute('data-mistral-detail-pending');
       if (!['Series', 'Season', 'Episode'].includes(item.Type)) return;
       active.itemType = item.Type;
       active.seriesId = item.Type === 'Series' ? item.Id : item.SeriesId;
       if (!active.seriesId) return;
+      active.seriesItem = item.Type === 'Series'
+        ? item
+        : await active.api.getItem(active.user, active.seriesId).catch(() => null);
+      if (!matches(active)) return;
       const result = await active.api.getSeasons(active.seriesId, { userId: active.user, EnableUserData: true });
       const seasons = available(result.Items, 'Season');
       const currentSeason = item.Type === 'Season' ? item.Id : item.SeasonId;
@@ -437,6 +743,7 @@
       const episodes = await readEpisodes(active, first);
       if (matches(active)) active.dispose = render(active, seasons, first, episodes);
     } catch {
+      active.page.removeAttribute('data-mistral-detail-pending');
       // The native series page stays available when the API or module cannot load.
     }
   }
@@ -450,12 +757,29 @@
   }
 
   function onRouteChange() {
-    if (getContext()?.key !== session?.key) clear();
+    if (getContext()?.key !== session?.key) {
+      clear();
+      removeFastBackdrop();
+    }
+    const [route, query] = location.hash.replace(/^#!?/, '').split('?');
+    if (route === '/details') {
+      const detailPage = document.querySelector('#itemDetailPage');
+      if (detailPage && getContext()?.key !== session?.key) {
+        detailPage.setAttribute('data-mistral-detail-pending', '');
+      }
+      const id = new URLSearchParams(query).get('id');
+      if (id && window.ApiClient) showFastBackdrop(window.ApiClient, id);
+      clearTimeout(queuedUpdate);
+      queuedUpdate = undefined;
+      requestAnimationFrame(sync);
+      return;
+    }
+    document.querySelector('#itemDetailPage[data-mistral-detail-pending]')?.removeAttribute('data-mistral-detail-pending');
     queue();
   }
 
   const observer = new MutationObserver(records => {
-    if (records.some(record => !record.target.closest?.('.mistral-seasons, .mistral-seasons__jump'))) queue();
+    if (records.some(record => !record.target.closest?.('.mistral-seasons, .mistral-seasons__jump, .mistral-select'))) queue();
   });
   observer.observe(document.documentElement, {
     childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']
@@ -469,9 +793,10 @@
       window.removeEventListener('popstate', onRouteChange);
       clearTimeout(queuedUpdate);
       clear();
+      removeFastBackdrop();
       style.remove();
       delete window.MistralSeasons;
     }
   };
-  queue();
+  onRouteChange();
 })();

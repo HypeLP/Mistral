@@ -1,0 +1,129 @@
+<div id="mistralRequestsSettings" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2>Mistral Requests (Jellyseerr / Seerr)</h2>
+            <p data-intro></p>
+            <form>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="mistralSeerrUrl">Jellyseerr / Seerr URL</label>
+                    <input id="mistralSeerrUrl" is="emby-input" type="url" maxlength="256" placeholder="http://192.168.178.10:5055" spellcheck="false">
+                    <div class="fieldDescription" data-url-status></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="mistralSeerrKey">API Key</label>
+                    <input id="mistralSeerrKey" is="emby-input" type="password" maxlength="512" autocomplete="new-password" spellcheck="false">
+                    <div class="fieldDescription" data-key-status></div>
+                </div>
+                <p role="status" aria-live="polite"></p>
+                <button is="emby-button" class="raised button-submit" type="submit" data-save></button>
+                <button is="emby-button" class="raised hide" type="button" data-test></button>
+                <button is="emby-button" class="raised hide" type="button" data-remove></button>
+            </form>
+        </div>
+    </div>
+    <script>
+        (() => {
+            const page = document.querySelector('#mistralRequestsSettings');
+            if (!page || page.dataset.mistralReady) return;
+            page.dataset.mistralReady = 'true';
+            const form = page.querySelector('form');
+            const urlInput = page.querySelector('#mistralSeerrUrl');
+            const keyInput = page.querySelector('#mistralSeerrKey');
+            const urlStatus = page.querySelector('[data-url-status]');
+            const keyStatus = page.querySelector('[data-key-status]');
+            const status = form.querySelector('[role="status"]');
+            const saveBtn = form.querySelector('[data-save]');
+            const testBtn = form.querySelector('[data-test]');
+            const removeBtn = form.querySelector('[data-remove]');
+            const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang || navigator.language);
+            const copy = german ? {
+                intro: 'Verbinde deine Jellyseerr- oder Seerr-Instanz, um fehlende Filme und Serien direkt in der Mistral-Suche anzufragen. URL und API-Key bleiben ausschließlich auf dem Jellyfin-Server (alternativ via MISTRAL_SEERR_URL und MISTRAL_SEERR_KEY).',
+                save: 'Speichern',
+                test: 'Verbindung testen',
+                remove: 'Gespeicherte Daten entfernen',
+                saved: 'Gespeichert.',
+                env: 'Aktiv über Server-Umgebungsvariable.',
+                empty: 'Nicht konfiguriert.',
+                keySaved: 'API-Key ist gespeichert. Leer lassen zum Behalten oder neu eingeben.',
+                testing: 'Teste Verbindung …',
+                testOk: v => v ? `Verbindung erfolgreich (Version ${v}).` : 'Verbindung erfolgreich.',
+                testFail: 'Verbindung fehlgeschlagen. URL, API-Key und Erreichbarkeit aus dem Jellyfin-Container prüfen.',
+                failure: 'Die Einstellungen konnten nicht geladen oder gespeichert werden.'
+            } : {
+                intro: 'Connect your Jellyseerr or Seerr instance to request missing movies and series directly inside Mistral Search. URL and API key stay strictly on the Jellyfin server (or set MISTRAL_SEERR_URL and MISTRAL_SEERR_KEY).',
+                save: 'Save',
+                test: 'Test connection',
+                remove: 'Remove saved settings',
+                saved: 'Saved.',
+                env: 'Active via server environment variable.',
+                empty: 'Not configured.',
+                keySaved: 'API key is saved. Leave empty to keep or paste a new key.',
+                testing: 'Testing connection …',
+                testOk: v => v ? `Connection successful (version ${v}).` : 'Connection successful.',
+                testFail: 'Connection failed. Check the URL, API key and network access from the Jellyfin container.',
+                failure: 'Settings could not be loaded or saved.'
+            };
+
+            page.querySelector('[data-intro]').textContent = copy.intro;
+            saveBtn.textContent = copy.save;
+            testBtn.textContent = copy.test;
+            removeBtn.textContent = copy.remove;
+
+            async function call(path, method, body) {
+                const api = window.ApiClient;
+                const headers = { Authorization: 'MediaBrowser Token="' + api.accessToken() + '"' };
+                const options = { method, headers, cache: 'no-store' };
+                if (body !== undefined) {
+                    headers['Content-Type'] = 'application/json';
+                    options.body = JSON.stringify(body);
+                }
+                const response = await fetch(api.getUrl(path), options);
+                if (!response.ok) throw new Error('Request failed');
+                return response.status === 204 ? undefined : response.json();
+            }
+
+            async function refresh(payload) {
+                saveBtn.disabled = testBtn.disabled = removeBtn.disabled = true;
+                try {
+                    if (payload !== undefined) {
+                        await call('Mistral/Seerr/Settings', 'PUT', payload);
+                        keyInput.value = '';
+                        status.textContent = copy.saved;
+                    }
+                    const res = await call('Mistral/Seerr/Settings', 'GET');
+                    urlInput.value = res.url || '';
+                    urlStatus.textContent = res.urlSaved ? copy.saved : res.url ? copy.env : copy.empty;
+                    keyStatus.textContent = res.keySaved ? copy.keySaved : res.configured ? copy.env : copy.empty;
+                    testBtn.classList.toggle('hide', !res.configured);
+                    removeBtn.classList.toggle('hide', !res.urlSaved && !res.keySaved);
+                } catch {
+                    status.textContent = copy.failure;
+                } finally {
+                    saveBtn.disabled = testBtn.disabled = removeBtn.disabled = false;
+                }
+            }
+
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                const payload = { url: urlInput.value.trim() };
+                if (keyInput.value.trim()) payload.apiKey = keyInput.value.trim();
+                refresh(payload);
+            });
+            testBtn.addEventListener('click', async () => {
+                testBtn.disabled = true;
+                status.textContent = copy.testing;
+                try {
+                    const res = await call('Mistral/Seerr/Test', 'POST');
+                    status.textContent = copy.testOk(res?.version);
+                } catch {
+                    status.textContent = copy.testFail;
+                } finally {
+                    testBtn.disabled = false;
+                }
+            });
+            removeBtn.addEventListener('click', () => refresh({ url: '', apiKey: '' }));
+            page.addEventListener('viewshow', () => { status.textContent = ''; refresh(); });
+            refresh();
+        })();
+    </script>
+</div>

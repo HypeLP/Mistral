@@ -100,7 +100,7 @@ prepare_plugin() {
     entries=$(unzip -Z1 "$zip")
     dll=$(printf '%s\n' "$entries" | grep -Ex 'Mistral\.Plugin\.[a-z][a-z0-9-]*\.dll') ||
         fail "Unbekannte Mistral-DLL im Archiv."
-    [[ "$(printf '%s\n' "$entries" | wc -l)" -eq 2 && "$entries" == *meta.json* ]] ||
+    [[ "$(printf '%s\n' "$entries" | wc -l)" -eq 2 ]] && grep -qx 'meta.json' <<< "$entries" ||
         fail "Das Plugin-ZIP muss genau die DLL und meta.json enthalten."
     unzip -p "$zip" meta.json > "$stage/meta.json"
     grep -Eq '"targetAbi"[[:space:]]*:[[:space:]]*"12\.0\.0\.0"' "$stage/meta.json" ||

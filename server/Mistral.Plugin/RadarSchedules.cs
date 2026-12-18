@@ -20,7 +20,11 @@ public sealed class RadarSchedules : IDisposable
 
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 96 });
     private readonly ConcurrentDictionary<object, Lazy<Task<Entry[]>>> _pending = new();
-    private readonly HttpClient _client = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private readonly HttpClient _client = new(new HttpClientHandler { AllowAutoRedirect = false })
+    {
+        Timeout = TimeSpan.FromSeconds(10),
+        MaxResponseContentBufferSize = 4_194_304
+    };
 
     public Task<IReadOnlyList<Entry>> AnimeAsync(DateOnly week, CancellationToken cancellation) =>
         CachedAsync(("anilist", week), () => ReadAnimeAsync(week), cancellation);
@@ -140,7 +144,7 @@ public sealed class RadarSchedules : IDisposable
             entries.Add(new Entry(id.Value, "tv", name, PlainText(Text(episode, "summary") ?? Text(show, "summary")),
                 Https(Text(Child(show, "image"), "medium")), Https(Text(Child(episode, "image"), "original")),
                 date, score, Number(episode, "season"), [provider], "tvmaze", Number(episode, "number"),
-                Https(Text(episode, "url")), region is null, region));
+                HttpsHost(Text(episode, "url"), "www.tvmaze.com", "tvmaze.com"), region is null, region));
         }
         return entries.ToArray();
     }
@@ -162,6 +166,13 @@ public sealed class RadarSchedules : IDisposable
 
     private static string? Https(string? value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == "https" ? uri.AbsoluteUri : null;
+
+    private static string? HttpsHost(string? value, params string[] allowedHosts) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri)
+        && uri.Scheme == "https"
+        && allowedHosts.Any(host => string.Equals(uri.Host, host, StringComparison.OrdinalIgnoreCase))
+            ? uri.AbsoluteUri
+            : null;
 
     private static string PlainText(string? value) =>
         WebUtility.HtmlDecode(Regex.Replace(value ?? "", "<[^>]*>", " ")).Trim();

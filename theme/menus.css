@@ -1,5 +1,16 @@
-/* Header menus and legacy action sheets use the same usable row spacing. */
-:is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiMenu-paper { min-width: 248px; max-width: calc(100vw - 24px); padding: 6px !important; border-radius: 18px !important; }
+/* Header menus and legacy action sheets use the same frosted-glass styling. */
+:is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiMenu-paper,
+.MuiPopover-paper {
+  min-width: 248px;
+  max-width: calc(100vw - 24px);
+  padding: 6px !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--mistral-line) !important;
+  background: var(--mistral-glass) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(125%) !important;
+  backdrop-filter: blur(22px) saturate(125%) !important;
+  box-shadow: 0 20px 52px #000b, inset 0 1px #ffffff12 !important;
+}
 :is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiMenu-list { padding: 0; }
 :is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiMenuItem-root {
   display: flex; align-items: center; gap: var(--mistral-space-3); min-height: var(--mistral-control-height);
@@ -15,13 +26,16 @@
 :is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiListItemText-root { margin: 0; min-width: 0; }
 :is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiTypography-root { font-size: 14px; line-height: 1.4; }
 :is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiDivider-root { margin: 6px 10px; border-color: #e8e1e914; }
-:is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiMenuItem-root:is(:hover, .Mui-focusVisible, .Mui-selected) { background: #e8e1e914 !important; color: #fff !important; }
+:is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiMenuItem-root:is(:hover, .Mui-focusVisible) { background: var(--mistral-hover) !important; color: var(--mistral-text) !important; }
+:is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiMenuItem-root.Mui-selected { background: var(--mistral-accent-surface) !important; color: var(--mistral-text) !important; }
 :is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiMenuItem-root:focus-visible { outline: 2px solid var(--mistral-focus); outline-offset: -2px; }
 /* Legacy action sheets (details, player settings, context menus). */
 .dialog.actionSheet {
   border-radius: 16px !important; border: 1px solid var(--mistral-line) !important;
-  background: var(--mistral-panel) !important; color: var(--mistral-text);
-  box-shadow: var(--mistral-menu-shadow) !important;
+  background: var(--mistral-glass) !important; color: var(--mistral-text);
+  -webkit-backdrop-filter: blur(22px) saturate(125%) !important;
+  backdrop-filter: blur(22px) saturate(125%) !important;
+  box-shadow: 0 20px 52px #000b, inset 0 1px #ffffff12 !important;
   max-width: min(380px, calc(100vw - 24px));
 }
 .dialog.actionSheet:not(.actionsheet-fullscreen) { width: 320px; }
@@ -79,7 +93,7 @@ html[data-theme="dark"] .MuiListItemButton-root:is(:hover, .Mui-selected, .Mui-f
 html[data-theme="dark"] .MuiMenu-paper .MuiButtonBase-root:is(:hover, .Mui-selected, .Mui-focusVisible) :is(.MuiSvgIcon-root, .MuiListItemIcon-root, .MuiTypography-root),
 html[data-theme="dark"] .MuiListItemButton-root:is(:hover, .Mui-selected, .Mui-focusVisible) :is(.MuiSvgIcon-root, .MuiListItemIcon-root, .MuiTypography-root) { color: #f5f5f7 !important; }
 html :is(.actionSheetMenuItem, .navMenuOption, .listItem, .listItem-content):is(:hover, :focus-visible),
-html .navMenuOption-selected { background: #27262c !important; color: #f5f5f7 !important; }
+html .navMenuOption-selected { background: var(--mistral-hover) !important; color: var(--mistral-text) !important; }
 html :is(.actionSheetMenuItem, .navMenuOption, .listItem, .listItem-content):is(:hover, :focus-visible) :is(span, div, p, bdi, .secondary, .runtime, .material-icons),
 html .listItem:hover .starIcon::before { color: #f5f5f7 !important; }
 html :is(.emby-tab-button, .emby-tab-button-active):hover { color: #f5f5f7 !important; background: #27262c !important; }
@@ -109,6 +123,16 @@ html .navMenuOption.show-focus:focus {
 }
 
 .MuiMenu-root .MuiBackdrop-invisible { transition: none !important; }
+
+@media (prefers-reduced-transparency: reduce) {
+  :is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiMenu-paper,
+  .MuiPopover-paper,
+  .dialog.actionSheet {
+    background: var(--mistral-panel) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
 
 .mistral-navigation[open] {
   animation: mistral-menu-in var(--mistral-menu-motion) var(--mistral-motion-ease) both !important;

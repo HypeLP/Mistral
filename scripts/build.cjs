@@ -15,6 +15,7 @@ const sources = [
   'details.css',
   'detail-cinema.css',
   'home.css',
+  'login.css',
   'motion.css',
 ];
 

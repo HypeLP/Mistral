@@ -173,6 +173,22 @@
 .mistral-seasons__badge[data-state="watched"] { color: #a9a9ab; }
 .mistral-seasons__badge[data-state="progress"] { color: #c9c9cb; }
 .mistral-seasons__badge[data-state="current"] { color: #fff; font-weight: 600; }
+.mistral-seasons__badge[data-state="filler"] {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(240, 185, 74, .18);
+  border: 1px solid rgba(240, 185, 74, .4);
+  color: #f5ca70;
+  font-weight: 600;
+}
+.mistral-seasons__badge[data-state="recap"] {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(160, 174, 198, .14);
+  border: 1px solid rgba(160, 174, 198, .3);
+  color: #c7d1e2;
+  font-weight: 550;
+}
 .mistral-seasons__overview {
   display: -webkit-box;
   -webkit-line-clamp: 2;

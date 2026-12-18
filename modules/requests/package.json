@@ -1,0 +1,9 @@
+{
+  "name": "mistral-requests",
+  "version": "0.2.1",
+  "private": true,
+  "description": "Jellyseerr / Seerr integration for requesting missing movies and series directly inside Jellyfin",
+  "scripts": {
+    "build": "node build.cjs"
+  }
+}

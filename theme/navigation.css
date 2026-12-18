@@ -161,7 +161,7 @@ body:has(#indexPage:not(.hide) #favoritesTab.is-active) header.MuiAppBar-root .M
 }
 
 header.MuiAppBar-root .MuiToolbar-root:first-child > .MuiStack-root:has(> a[href="#/"]) > a:not([href="#/"]):is(.MuiButton-colorPrimary, [aria-current="page"])::after,
-body:has(#indexPage:not(.hide) #favoritesTab.is-active) header.MuiAppBar-root .MuiToolbar-root:first-child a[href="#/home?tab=1"]::after {
+body:has(#indexPage:not(.hide) #favoritesTab.is-active) header.MuiAppBar-root .MuiToolbar-root:first-child a[href="#/home?tab=1"]:not(.mistral-navigation__shortcut)::after {
   content: "";
   position: absolute;
   inset-inline: 0;

@@ -1,0 +1,9 @@
+{
+  "name": "mistral-upnext",
+  "version": "0.1.1",
+  "private": true,
+  "description": "Cinematic Up Next and credits overlay for episodes and movie franchises in Jellyfin Web",
+  "scripts": {
+    "build": "node build.cjs"
+  }
+}

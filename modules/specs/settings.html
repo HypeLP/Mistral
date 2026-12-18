@@ -1,0 +1,118 @@
+<div id="mistralSpecsSettings" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2>Mistral Specs &amp; Ratings</h2>
+            <p data-intro></p>
+            <form>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="mistralMdblistKey">MDBList API Key</label>
+                    <input id="mistralMdblistKey" is="emby-input" type="password" maxlength="512" autocomplete="new-password" spellcheck="false">
+                    <div class="fieldDescription" data-mdblist-status></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="mistralOmdbKey">OMDb API Key</label>
+                    <input id="mistralOmdbKey" is="emby-input" type="password" maxlength="512" autocomplete="new-password" spellcheck="false">
+                    <div class="fieldDescription" data-omdb-status></div>
+                </div>
+                <p role="status" aria-live="polite"></p>
+                <button is="emby-button" class="raised button-submit" type="submit" data-save></button>
+                <button is="emby-button" class="raised hide" type="button" data-remove-mdblist></button>
+                <button is="emby-button" class="raised hide" type="button" data-remove-omdb></button>
+            </form>
+            <p>
+                <a href="https://mdblist.com/preferences/" target="_blank" rel="noopener noreferrer">MDBList API</a>
+                &nbsp;&middot;&nbsp;
+                <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener noreferrer">OMDb API</a>
+            </p>
+        </div>
+    </div>
+    <script>
+        (() => {
+            const page = document.querySelector('#mistralSpecsSettings');
+            if (!page || page.dataset.mistralReady) return;
+            page.dataset.mistralReady = 'true';
+            const form = page.querySelector('form');
+            const mdbInput = page.querySelector('#mistralMdblistKey');
+            const omdbInput = page.querySelector('#mistralOmdbKey');
+            const mdbStatus = page.querySelector('[data-mdblist-status]');
+            const omdbStatus = page.querySelector('[data-omdb-status]');
+            const status = form.querySelector('[role="status"]');
+            const saveBtn = form.querySelector('[data-save]');
+            const removeMdb = form.querySelector('[data-remove-mdblist]');
+            const removeOmdb = form.querySelector('[data-remove-omdb]');
+            const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang || navigator.language);
+            const copy = german ? {
+                intro: 'Ohne API-Key zeigt das Plugin Jellyfins eigene Bewertungen (inkl. Rotten Tomatoes aus CriticRating), Plattform-Icons und AniList-Scores. Mit einem kostenlosen MDBList-Key (empfohlen: IMDb, Rotten Tomatoes, Popcornmeter, Metacritic, TMDB, Letterboxd) oder OMDb-Key (IMDb, Rotten Tomatoes, Metacritic) werden alle Werte separat abgerufen und 24 Stunden auf dem Server zwischengespeichert.',
+                save: 'Speichern',
+                removeMdb: 'MDBList-Key entfernen',
+                removeOmdb: 'OMDb-Key entfernen',
+                saved: 'Gespeichert. Du kannst den Key hier ersetzen.',
+                env: 'Aktiv über Server-Umgebungsvariable.',
+                empty: 'Nicht konfiguriert.',
+                savedOk: 'Einstellungen gespeichert.',
+                failure: 'Die Einstellungen konnten nicht geladen oder gespeichert werden.'
+            } : {
+                intro: 'Without an API key, the plugin displays Jellyfin ratings (including Rotten Tomatoes from CriticRating), platform icons and AniList scores. Add an optional free MDBList key (recommended: IMDb, Rotten Tomatoes, Popcornmeter, Metacritic, TMDB, Letterboxd) or OMDb key (IMDb, Rotten Tomatoes, Metacritic) to fetch separate scores per platform, cached for 24 hours on the server.',
+                save: 'Save',
+                removeMdb: 'Remove MDBList key',
+                removeOmdb: 'Remove OMDb key',
+                saved: 'Saved. You can replace the key here.',
+                env: 'Active via server environment variable.',
+                empty: 'Not configured.',
+                savedOk: 'Settings saved.',
+                failure: 'Settings could not be loaded or saved.'
+            };
+
+            page.querySelector('[data-intro]').textContent = copy.intro;
+            saveBtn.textContent = copy.save;
+            removeMdb.textContent = copy.removeMdb;
+            removeOmdb.textContent = copy.removeOmdb;
+
+            async function call(method, body) {
+                const api = window.ApiClient;
+                const headers = { Authorization: 'MediaBrowser Token="' + api.accessToken() + '"' };
+                const options = { method, headers, cache: 'no-store' };
+                if (body !== undefined) {
+                    headers['Content-Type'] = 'application/json';
+                    options.body = JSON.stringify(body);
+                }
+                const response = await fetch(api.getUrl('Mistral/Specs/Settings'), options);
+                if (!response.ok) throw new Error('Request failed');
+                return method === 'GET' ? response.json() : undefined;
+            }
+
+            async function refresh(payload) {
+                saveBtn.disabled = removeMdb.disabled = removeOmdb.disabled = true;
+                try {
+                    if (payload !== undefined) {
+                        await call('PUT', payload);
+                        mdbInput.value = '';
+                        omdbInput.value = '';
+                        status.textContent = copy.savedOk;
+                    }
+                    const res = await call('GET');
+                    mdbStatus.textContent = res.mdblistSaved ? copy.saved : res.mdblistConfigured ? copy.env : copy.empty;
+                    omdbStatus.textContent = res.omdbSaved ? copy.saved : res.omdbConfigured ? copy.env : copy.empty;
+                    removeMdb.classList.toggle('hide', !res.mdblistSaved);
+                    removeOmdb.classList.toggle('hide', !res.omdbSaved);
+                } catch {
+                    status.textContent = copy.failure;
+                } finally {
+                    saveBtn.disabled = removeMdb.disabled = removeOmdb.disabled = false;
+                }
+            }
+
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                const payload = {};
+                if (mdbInput.value.trim()) payload.mdblistKey = mdbInput.value.trim();
+                if (omdbInput.value.trim()) payload.omdbKey = omdbInput.value.trim();
+                if (Object.keys(payload).length) refresh(payload);
+            });
+            removeMdb.addEventListener('click', () => refresh({ mdblistKey: '' }));
+            removeOmdb.addEventListener('click', () => refresh({ omdbKey: '' }));
+            page.addEventListener('viewshow', () => { status.textContent = ''; refresh(); });
+            refresh();
+        })();
+    </script>
+</div>

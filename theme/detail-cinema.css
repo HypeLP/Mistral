@@ -1,3 +1,18 @@
+/* Prevent a brief flash of Jellyfin's legacy detail layout while item metadata loads. */
+html:has(#itemDetailPage[data-mistral-detail-pending]:not(.hide)),
+body:has(#itemDetailPage[data-mistral-detail-pending]:not(.hide)) {
+  background-color: var(--mistral-bg) !important;
+}
+#itemDetailPage[data-mistral-detail-pending]:not(.hide) {
+  background: transparent !important;
+}
+#itemDetailPage[data-mistral-detail-pending]:not(.hide) > .detailPageWrapperContainer {
+  opacity: 0 !important;
+}
+#itemDetailPage[data-mistral-detail-type]:not(.hide) > .detailPageWrapperContainer {
+  transition: opacity 160ms ease;
+}
+
 /* Cinematic presentation for the movie, series, season and episode views. */
 #itemDetailPage[data-mistral-detail-type] {
   --mistral-cinema-black: #000;
@@ -16,13 +31,13 @@
 }
 
 html:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) {
-  background-color: #000 !important;
+  background-color: var(--mistral-bg) !important;
 }
 body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) {
   background-color: transparent !important;
 }
 body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backgroundContainer {
-  background: #000 !important;
+  background: var(--mistral-bg) !important;
 }
 body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backgroundContainer.withBackdrop {
   background: transparent !important;
@@ -46,6 +61,32 @@ body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContaine
 body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
   filter: brightness(.9) saturate(.96) !important;
   -webkit-filter: brightness(.9) saturate(.96) !important;
+}
+.backdropContainer > .mistral-detail__fast-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+.backdropContainer > .mistral-detail__fast-backdrop--ready {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.layout-tv) body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) {
+    --mistral-backdrop-shift: 0px;
+    --mistral-backdrop-scale: 1.16;
+  }
+  html:not(.layout-tv) body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
+    transform: translate3d(0, var(--mistral-backdrop-shift, 0px), 0) scale(var(--mistral-backdrop-scale, 1.16)) !important;
+    transform-origin: center top;
+    will-change: transform;
+  }
 }
 
 #itemDetailPage[data-mistral-detail-type] .itemBackdrop {
@@ -358,13 +399,14 @@ body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
   padding-inline: 22px !important;
   gap: 10px;
   flex-direction: row;
-  background: #f5f5f5 !important;
-  color: #000 !important;
+  background: var(--mistral-accent) !important;
+  color: var(--mistral-bg) !important;
   font: 650 1rem/1.2 var(--mistral-font);
 }
 #itemDetailPage[data-mistral-detail-type] .mainDetailButtons :is(.btnPlay, .btnResume):not(.hide):hover {
-  background: #dcdcdc !important;
-  color: #000 !important;
+  opacity: .88;
+  background: var(--mistral-accent) !important;
+  color: var(--mistral-bg) !important;
 }
 #itemDetailPage[data-mistral-detail-type] :is(.btnPlay, .btnResume):not(:has(.detailButton-text:not(.hide)))::after {
   content: attr(title);
@@ -453,6 +495,189 @@ body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
 @supports (appearance: base-select) {
   #itemDetailPage[data-mistral-detail-type] .trackSelections .detailTrackSelect::picker(select) {
     appearance: auto !important;
+  }
+}
+
+/* Custom frosted-glass track selector menu (replaces ugly native OS popup on desktop). */
+#itemDetailPage[data-mistral-detail-type] .trackSelections .detailTrackSelect[data-mistral-enhanced] {
+  position: absolute !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+.mistral-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: min(100%, 320px);
+}
+.mistral-select__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  max-width: 100%;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #ffffff1a;
+  background: rgba(255, 255, 255, .06);
+  color: #f0eff1;
+  font: 500 .88rem/1.25 var(--mistral-font);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.mistral-select__trigger:hover,
+.mistral-select__trigger[aria-expanded="true"] {
+  background: rgba(255, 255, 255, .13);
+  border-color: #ffffff38;
+  color: #fff;
+}
+.mistral-select__trigger:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.mistral-select__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mistral-select__chevron {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 160ms ease;
+}
+.mistral-select__trigger[aria-expanded="true"] .mistral-select__chevron {
+  transform: rotate(180deg);
+}
+.mistral-select__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 420;
+  min-width: max(230px, 100%);
+  max-width: min(380px, 86vw);
+  max-height: 280px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  padding: 6px;
+  margin: 0;
+  list-style: none;
+  border-radius: 12px;
+  border: 1px solid var(--mistral-line);
+  background: var(--mistral-glass);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  box-shadow: 0 20px 52px #000c, inset 0 1px #ffffff12;
+}
+.mistral-select__menu[hidden] {
+  display: none !important;
+}
+.mistral-select__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #d6d4d8;
+  font: 500 .88rem/1.3 var(--mistral-font);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 110ms ease, color 110ms ease;
+}
+.mistral-select__option:hover,
+.mistral-select__option:focus-visible {
+  background: rgba(255, 255, 255, .1);
+  color: #fff;
+  outline: none;
+}
+.mistral-select__option[aria-selected="true"] {
+  background: var(--mistral-accent-surface);
+  color: var(--mistral-text);
+  font-weight: 600;
+}
+.mistral-select__check {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+.mistral-select__option[aria-selected="true"] .mistral-select__check {
+  opacity: 1;
+  color: var(--mistral-accent);
+}
+
+/* Refined Person / Cast / Director pages. */
+#itemDetailPage[data-mistral-detail-type="person"] .itemBackdrop {
+  height: clamp(64px, 7vh, 110px) !important;
+}
+body:has(#itemDetailPage[data-mistral-detail-type="person"]:not(.hide)) .backgroundContainer {
+  background:
+    radial-gradient(ellipse 65% 45% at 22% 14%, rgba(132, 152, 188, .18), transparent 68%),
+    #080809 !important;
+}
+@supports (display: contents) and (display: grid) {
+  #itemDetailPage[data-mistral-detail-type="person"][data-mistral-detail-art] .detailPagePrimaryContainer {
+    grid-template-columns: clamp(160px, 16vw, 240px) minmax(0, 1fr) !important;
+    grid-template-areas: "art heading" "art description" "art actions" ". tracks" !important;
+    column-gap: clamp(24px, 3.5vw, 56px);
+    align-items: start !important;
+  }
+  #itemDetailPage[data-mistral-detail-type="person"][data-mistral-detail-art] .detailPagePrimaryContainer > .detailImageContainer:not(.hide) {
+    justify-self: start;
+    align-self: start;
+    max-width: clamp(160px, 16vw, 240px);
+  }
+}
+#itemDetailPage[data-mistral-detail-type="person"] .detailImageContainer,
+#itemDetailPage[data-mistral-detail-type="person"] .detailImageContainer .card,
+#itemDetailPage[data-mistral-detail-type="person"] .detailImageContainer .cardBox {
+  overflow: visible !important;
+  contain: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#itemDetailPage[data-mistral-detail-type="person"] .detailImageContainer .cardScalable {
+  border-radius: 50% !important;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border: 1.5px solid #ffffff24 !important;
+  background: var(--mistral-panel) !important;
+  box-shadow: none !important;
+}
+#itemDetailPage[data-mistral-detail-type="person"] .detailImageContainer .cardImageContainer {
+  border-radius: 50% !important;
+  background-color: var(--mistral-panel) !important;
+  background-position: center 20% !important;
+}
+#itemDetailPage[data-mistral-detail-type="person"] .nameContainer .itemName:not(.originalTitle) {
+  font-size: clamp(2rem, 3.2vw, 3.6rem) !important;
+}
+@media (max-width: 720px) {
+  #itemDetailPage[data-mistral-detail-type="person"][data-mistral-detail-art] .detailPagePrimaryContainer {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: "art" "heading" "description" "actions" "tracks" !important;
   }
 }
 

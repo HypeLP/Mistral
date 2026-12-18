@@ -3,6 +3,12 @@
   "releaseTag": "plugins-v1",
   "plugins": [
     {
+      "module": "theme",
+      "name": "Mistral Theme",
+      "guid": "d9b771cf-5c78-41f0-94e3-8cb83b48305a",
+      "description": "Base Mistral dark theme and shared design tokens for Jellyfin Web (replaces manual Branding Custom CSS)."
+    },
+    {
       "module": "spotlight",
       "name": "Mistral Spotlight",
       "guid": "54d3d652-a8ee-4cd7-9570-136edbc81ab9",
@@ -49,6 +55,30 @@
       "name": "Mistral Preview",
       "guid": "f8d412d3-c81b-4e45-981b-da57ee6498f5",
       "description": "Open a compact preview with title details and a muted local trailer when hovering a media card."
+    },
+    {
+      "module": "specs",
+      "name": "Mistral Specs & Ratings",
+      "guid": "54411650-2296-44af-b2bc-4e2760e797ff",
+      "description": "Display media info badges, ratings links and a quick version switcher on detail pages."
+    },
+    {
+      "module": "collections",
+      "name": "Mistral Collections",
+      "guid": "cc6abe9f-b21b-4300-b922-0f8242941b0a",
+      "description": "Browse Jellyfin collections and franchises with chronological order and watch progress."
+    },
+    {
+      "module": "upnext",
+      "name": "Mistral Up Next",
+      "guid": "1f30b9ca-9b0b-4f61-bbfe-7324a49e4184",
+      "description": "Show a compact Up Next card during credits for the next episode or next movie in a collection."
+    },
+    {
+      "module": "requests",
+      "name": "Mistral Requests",
+      "guid": "b8ac8981-cfc8-4fea-a96f-f060a49b2237",
+      "description": "Connect Jellyseerr or Seerr to search and request missing titles directly inside Mistral Search."
     }
   ]
 }

@@ -4,6 +4,7 @@
   --mistral-surface: #121214;
   --mistral-panel: #1a1a1d;
   --mistral-glass: #171719eb;
+  --mistral-glass-soft: rgba(15, 16, 20, .72);
   --mistral-card-surface: #101013;
   --mistral-card-active: #252428;
   --mistral-text: #f5f3f2;
@@ -66,4 +67,38 @@
   :where(:root) {
     --mistral-menu-motion: 1ms;
   }
+}
+
+/* Optional surface presets controlled from Mistral Settings. */
+:root[data-mistral-surface="graphite"] {
+  --mistral-bg: #161414;
+  --mistral-surface: #211e1e;
+  --mistral-panel: #2b2727;
+  --mistral-glass: rgba(32, 28, 28, .92);
+  --mistral-glass-soft: rgba(32, 28, 28, .76);
+  --mistral-card-surface: #1d1a1a;
+  --mistral-card-active: #383333;
+}
+
+:root[data-mistral-surface="midnight"] {
+  --mistral-bg: #081020;
+  --mistral-surface: #0f1b33;
+  --mistral-panel: #172747;
+  --mistral-glass: rgba(13, 24, 46, .92);
+  --mistral-glass-soft: rgba(13, 24, 46, .76);
+  --mistral-card-surface: #0c172c;
+  --mistral-card-active: #20345c;
+}
+
+/* Optional accent presets controlled from Mistral Settings. */
+:root[data-mistral-accent="gold"] {
+  --mistral-accent: #f0b94a;
+  --mistral-accent-surface: rgba(240, 185, 74, .2);
+  --mistral-focus: #f5ca70;
+}
+
+:root[data-mistral-accent="ice"] {
+  --mistral-accent: #6ec1ff;
+  --mistral-accent-surface: rgba(110, 193, 255, .2);
+  --mistral-focus: #9ad4ff;
 }

@@ -190,9 +190,51 @@
     const header = document.querySelector('header.MuiAppBar-root, .skinHeader');
     if (header) layout.observe(header);
 
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let parallaxFrame;
+    function parallaxEnabled() {
+      if (tv || reduceMotion.matches) return false;
+      try {
+        const api = window.ApiClient;
+        const key = `mistral:settings:${api?.serverId?.() || 'default'}:${api?.getCurrentUserId?.() || 'anon'}`;
+        const saved = JSON.parse(localStorage.getItem(key) || 'null');
+        if (saved && typeof saved.detailParallax === 'boolean') return saved.detailParallax;
+      } catch {}
+      return true;
+    }
+    function updateParallax() {
+      parallaxFrame = undefined;
+      if (!parallaxEnabled()) {
+        hero.style.setProperty('--spotlight-parallax', '0px');
+        hero.style.setProperty('--spotlight-scale', '1');
+        return;
+      }
+      const scrollY = Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0);
+      const maxShift = Math.round(Math.max(110, Math.min(220, window.innerHeight * 0.16)));
+      const shift = Math.min(maxShift, Math.round(scrollY * 0.34 * 10) / 10);
+      const progress = Math.min(1, scrollY / Math.max(480, window.innerHeight * 0.8));
+      hero.style.setProperty('--spotlight-parallax', `${shift}px`);
+      hero.style.setProperty('--spotlight-scale', (1.14 + progress * 0.06).toFixed(4));
+    }
+    function scheduleParallax() {
+      if (parallaxFrame === undefined) parallaxFrame = requestAnimationFrame(updateParallax);
+    }
+    function onSettingsChanged() {
+      alignToViewport();
+      scheduleParallax();
+    }
+    window.addEventListener('scroll', scheduleParallax, { passive: true });
+    window.addEventListener('resize', scheduleParallax, { passive: true });
+    window.addEventListener('mistral:settings-changed', onSettingsChanged);
+    updateParallax();
+
     return {
       hero, media, alignToViewport,
       dispose() {
+        window.removeEventListener('scroll', scheduleParallax);
+        window.removeEventListener('resize', scheduleParallax);
+        window.removeEventListener('mistral:settings-changed', onSettingsChanged);
+        if (parallaxFrame !== undefined) cancelAnimationFrame(parallaxFrame);
         layout.disconnect();
         hero.remove();
         host.classList.remove('mistral-spotlight-host');
@@ -211,12 +253,55 @@
     const title = el('h2', 'title');
     const metadata = el('div', 'meta');
     const overview = el('p', 'overview');
+    const actions = el('div', 'actions');
+    actions.hidden = true;
+    const play = el('button', 'play');
+    play.type = 'button';
+    const playIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    playIcon.setAttribute('viewBox', '0 0 24 24');
+    playIcon.setAttribute('aria-hidden', 'true');
+    const playPath = document.createElementNS(playIcon.namespaceURI, 'path');
+    playPath.setAttribute('d', 'm8 5 12 7-12 7z');
+    playIcon.append(playPath);
+    const playText = document.createElement('span');
+    playText.textContent = german ? 'Abspielen' : 'Play';
+    play.append(playIcon, playText);
+
     const details = el('a', 'link');
-    details.hidden = true;
     const info = el('span', 'info', 'i');
     info.setAttribute('aria-hidden', 'true');
     details.append(info, labels.details);
-    body.append(title, metadata, overview, details);
+    actions.append(play, details);
+    body.append(title, metadata, overview, actions);
+
+    let currentSpotlightItem = null;
+    play.addEventListener('click', () => {
+      const item = currentSpotlightItem;
+      if (!item?.Id) return;
+      const resume = (item.UserData?.PlaybackPositionTicks || 0) > 0;
+      const bridge = document.querySelector('[is="emby-itemscontainer"]');
+      if (bridge) {
+        const trigger = document.createElement('button');
+        trigger.hidden = true;
+        trigger.type = 'button';
+        trigger.className = 'itemAction';
+        Object.assign(trigger.dataset, {
+          action: resume ? 'resume' : 'play',
+          id: item.Id,
+          type: item.Type,
+          mediatype: item.MediaType || 'Video',
+          serverid: api.serverId()
+        });
+        bridge.append(trigger);
+        try {
+          const handled = !trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+          if (handled) return;
+        } finally {
+          trigger.remove();
+        }
+      }
+      location.hash = details.href;
+    });
 
     const controls = el('div', 'controls');
     const markers = el('div', 'markers');
@@ -381,12 +466,15 @@
     }
 
     function renderItem(item, logo) {
+      currentSpotlightItem = item;
       renderTitle(item, logo);
       renderMetadata(metadata, item);
       overview.textContent = item.Overview ?? '';
       overview.hidden = !overview.textContent;
+      const resume = (item.UserData?.PlaybackPositionTicks || 0) > 0;
+      playText.textContent = resume ? (german ? 'Fortsetzen' : 'Resume') : (german ? 'Abspielen' : 'Play');
       details.href = `#/details?id=${encodeURIComponent(item.Id)}&serverId=${encodeURIComponent(api.serverId())}`;
-      details.hidden = false;
+      actions.hidden = false;
       picks.forEach((marker, position) => {
         if (position === index) marker.setAttribute('aria-current', 'true');
         else marker.removeAttribute('aria-current');

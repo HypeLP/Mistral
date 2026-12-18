@@ -1,0 +1,288 @@
+.mistral-specs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 10px 0 4px;
+  font-family: var(--mistral-font);
+  color: var(--mistral-text);
+}
+
+.mistral-specs__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mistral-specs__ratings {
+  gap: 8px;
+}
+
+.mistral-specs__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--mistral-accent-surface);
+  border: 1px solid var(--mistral-line);
+  color: var(--mistral-text);
+  font: 600 .85rem/1 var(--mistral-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease;
+}
+
+a.mistral-specs__chip:hover {
+  background: var(--mistral-hover);
+  border-color: var(--mistral-focus);
+  color: var(--mistral-text);
+}
+
+.mistral-specs__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.mistral-specs__icon--wide {
+  width: auto;
+}
+
+.mistral-specs__icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.mistral-specs__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font: 800 .625rem/1 var(--mistral-font);
+  letter-spacing: -.02em;
+  text-transform: none;
+}
+
+.mistral-specs__mark--imdb {
+  background: #f5c518;
+  color: #111;
+}
+
+.mistral-specs__mark--tmdb {
+  background: #01b4e4;
+  color: #081c22;
+}
+
+.mistral-specs__mark--mc-high {
+  background: #66cc33;
+  color: #0d1a07;
+  width: 16px;
+  padding: 0;
+  border-radius: 4px;
+}
+
+.mistral-specs__mark--mc-mid {
+  background: #ffcc33;
+  color: #1a1400;
+  width: 16px;
+  padding: 0;
+  border-radius: 4px;
+}
+
+.mistral-specs__mark--mc-low {
+  background: #ff3b30;
+  color: #fff;
+  width: 16px;
+  padding: 0;
+  border-radius: 4px;
+}
+
+.mistral-specs__mark--anilist {
+  background: #02a9ff;
+  color: #06141f;
+}
+
+.mistral-specs__mark--mal {
+  background: #2e51a2;
+  color: #fff;
+}
+
+.mistral-specs__score-max {
+  color: var(--mistral-muted);
+  font-weight: 450;
+  font-size: .78rem;
+}
+
+.mistral-specs__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--mistral-line);
+  background: var(--mistral-glass);
+  color: var(--mistral-text);
+  font: 600 .75rem/1 var(--mistral-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.mistral-specs__badge--accent {
+  background: var(--mistral-accent);
+  border-color: var(--mistral-accent);
+  color: var(--mistral-bg);
+}
+
+.mistral-specs__badge--muted {
+  background: transparent;
+  color: var(--mistral-muted);
+  font-weight: 500;
+}
+
+.mistral-specs__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--mistral-line);
+  background: transparent;
+  color: var(--mistral-muted);
+  font: 550 .75rem/1 var(--mistral-font);
+  letter-spacing: .02em;
+  cursor: pointer;
+  transition: background-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease;
+}
+
+.mistral-specs__toggle:hover,
+.mistral-specs__toggle[aria-expanded="true"] {
+  background: var(--mistral-hover);
+  border-color: var(--mistral-focus);
+  color: var(--mistral-text);
+}
+
+.mistral-specs__details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 62ch;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border-radius: var(--mistral-control-radius);
+  border: 1px solid var(--mistral-line);
+  background: var(--mistral-glass);
+  color: var(--mistral-muted);
+  font: var(--mistral-meta-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.mistral-specs__details[hidden] {
+  display: none !important;
+}
+
+.mistral-specs__detail-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.mistral-specs__detail-label {
+  color: var(--mistral-text);
+  font-weight: 600;
+}
+
+.mistral-specs__versions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.mistral-specs__version-label {
+  color: var(--mistral-muted);
+  font: 500 .8125rem/1.2 var(--mistral-font);
+  margin-inline-end: 2px;
+}
+
+.mistral-specs__version {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  max-width: min(320px, 78vw);
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--mistral-line);
+  background: var(--mistral-card-surface);
+  color: var(--mistral-muted);
+  font: 550 .8125rem/1.2 var(--mistral-font);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease;
+}
+
+.mistral-specs__version:hover {
+  background: var(--mistral-hover);
+  color: var(--mistral-text);
+}
+
+.mistral-specs__version[aria-pressed="true"] {
+  background: var(--mistral-accent);
+  border-color: var(--mistral-accent);
+  color: var(--mistral-bg);
+}
+
+.mistral-specs :is(a, button):focus-visible,
+.layout-tv .mistral-specs :is(a, button):focus {
+  outline: 2px solid var(--mistral-focus);
+  outline-offset: 2px;
+}
+
+/* Avoid duplicate rating scores when Specs & Ratings displays them cleanly. */
+#itemDetailPage[data-mistral-specs-ratings] .itemMiscInfo :is(.starRatingContainer, .mediaInfoCriticRating) {
+  display: none !important;
+}
+
+.layout-tv .mistral-specs__chip {
+  min-height: 36px;
+  font-size: .95rem;
+}
+
+.layout-tv .mistral-specs__badge,
+.layout-tv .mistral-specs__toggle {
+  min-height: 30px;
+  font-size: .85rem;
+}
+
+.layout-tv .mistral-specs__version {
+  min-height: 38px;
+  font-size: .92rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mistral-specs :is(a, button) {
+    transition: none;
+  }
+}

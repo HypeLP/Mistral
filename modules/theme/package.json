@@ -1,0 +1,9 @@
+{
+  "name": "mistral-theme",
+  "version": "1.4.36",
+  "private": true,
+  "description": "Base Mistral dark theme and shared design tokens for Jellyfin Web (replaces manual Branding Custom CSS)",
+  "scripts": {
+    "build": "node build.cjs"
+  }
+}

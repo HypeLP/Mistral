@@ -5,7 +5,7 @@ using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
-#if MISTRAL_RADAR
+#if MISTRAL_RADAR || MISTRAL_SPECS || MISTRAL_REQUESTS
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Model.Plugins;
 using MediaBrowser.Model.Serialization;
@@ -40,6 +40,64 @@ public sealed class Plugin : BasePlugin<RadarConfiguration>, IHasWebPages
         new() { Name = "Mistral Release Radar", EmbeddedResourcePath = "Mistral.RadarSettings.html" }
     ];
 }
+#elif MISTRAL_SPECS
+public sealed class SpecsConfiguration : BasePluginConfiguration
+{
+    public string OmdbKey { get; set; } = "";
+
+    public string MdblistKey { get; set; } = "";
+}
+
+public sealed class Plugin : BasePlugin<SpecsConfiguration>, IHasWebPages
+{
+    public Plugin(IApplicationPaths applicationPaths, IXmlSerializer serializer)
+        : base(applicationPaths, serializer)
+    {
+        Instance = this;
+    }
+
+    internal static Plugin? Instance { get; private set; }
+
+    public override string Name => Module.Name;
+
+    public override string Description => Module.Description;
+
+    public override Guid Id => Module.Id;
+
+    public IEnumerable<PluginPageInfo> GetPages() =>
+    [
+        new() { Name = "Mistral Specs & Ratings", EmbeddedResourcePath = "Mistral.SpecsSettings.html" }
+    ];
+}
+#elif MISTRAL_REQUESTS
+public sealed class RequestsConfiguration : BasePluginConfiguration
+{
+    public string SeerrUrl { get; set; } = "";
+
+    public string SeerrKey { get; set; } = "";
+}
+
+public sealed class Plugin : BasePlugin<RequestsConfiguration>, IHasWebPages
+{
+    public Plugin(IApplicationPaths applicationPaths, IXmlSerializer serializer)
+        : base(applicationPaths, serializer)
+    {
+        Instance = this;
+    }
+
+    internal static Plugin? Instance { get; private set; }
+
+    public override string Name => Module.Name;
+
+    public override string Description => Module.Description;
+
+    public override Guid Id => Module.Id;
+
+    public IEnumerable<PluginPageInfo> GetPages() =>
+    [
+        new() { Name = "Mistral Requests", EmbeddedResourcePath = "Mistral.RequestsSettings.html" }
+    ];
+}
 #else
 public sealed class Plugin : BasePlugin
 {
@@ -66,6 +124,12 @@ public sealed class ServiceRegistrator : IPluginServiceRegistrator
 #if MISTRAL_RADAR
         serviceCollection.AddSingleton<RadarFeed>();
         serviceCollection.AddSingleton<RadarSchedules>();
+#elif MISTRAL_SPECS
+        serviceCollection.AddSingleton<SpecsRatingsFeed>();
+#elif MISTRAL_SEASONS
+        serviceCollection.AddSingleton<FillerFeed>();
+#elif MISTRAL_REQUESTS
+        serviceCollection.AddSingleton<SeerrClient>();
 #endif
     }
 }

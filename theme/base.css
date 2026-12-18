@@ -1,16 +1,25 @@
 :root {
   /* Match the primary accents on native Jellyfin controls. */
-  --jf-palette-primary-main: var(--mistral-focus) !important;
+  --jf-palette-primary-main: var(--mistral-accent) !important;
   --jf-palette-primary-mainChannel: 242 233 235 !important;
-  --jf-palette-primary-light: #fcf6f7 !important;
-  --jf-palette-primary-dark: #c9bec1 !important;
+  --jf-palette-primary-light: var(--mistral-focus) !important;
+  --jf-palette-primary-dark: var(--mistral-accent) !important;
   --jf-palette-primary-contrastText: var(--mistral-bg) !important;
+  --jf-palette-background-default: var(--mistral-bg) !important;
+  --jf-palette-background-paper: var(--mistral-panel) !important;
 }
 
 html { color-scheme: dark; }
 
 body, .backgroundContainer {
   background-color: var(--mistral-bg);
+}
+html[data-mistral-surface] body,
+html[data-mistral-surface] .backgroundContainer:not(.withBackdrop) {
+  background-color: var(--mistral-bg) !important;
+}
+html[data-mistral-accent] :is(.itemProgressBarForeground, .mdl-slider-background-lower:not(.mdl-slider-background-lower-clear)) {
+  background-color: var(--mistral-accent) !important;
 }
 
 .backgroundContainer:not(.withBackdrop) {

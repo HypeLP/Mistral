@@ -136,10 +136,11 @@ public sealed class RadarFeed : IDisposable
     internal static readonly int[] Providers = [8, 9, 337, 1899, 118, 350, 531, 283, 15, 386];
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 128 });
     private readonly SemaphoreSlim _refresh = new(1);
-    private readonly HttpClient _client = new()
+    private readonly HttpClient _client = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
         BaseAddress = new Uri("https://api.themoviedb.org/3/"),
-        Timeout = TimeSpan.FromSeconds(10)
+        Timeout = TimeSpan.FromSeconds(10),
+        MaxResponseContentBufferSize = 4_194_304
     };
 
     internal static string? Token => Plugin.Instance?.Configuration.TmdbToken is { Length: > 0 } saved
