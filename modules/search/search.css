@@ -45,12 +45,10 @@
   padding-inline: 22px;
   border: 1px solid #ffffff22;
   border-radius: 999px;
-  background: var(--mistral-glass-soft);
-  -webkit-backdrop-filter: blur(22px);
-  backdrop-filter: blur(22px);
-  box-shadow: 0 14px 38px #0007, inset 0 1px #ffffff12;
+  background: rgba(20, 21, 26, .92);
+  box-shadow: 0 12px 32px #0007, inset 0 1px #ffffff12;
   cursor: text;
-  transition: border-color var(--mistral-motion-fast) ease, background-color var(--mistral-motion-fast) ease, box-shadow var(--mistral-motion-fast) ease;
+  transition: border-color var(--mistral-motion-fast) ease, background-color var(--mistral-motion-fast) ease;
 }
 
 .mistral-search__field:focus-within {
@@ -103,9 +101,7 @@
   padding-inline: 15px;
   border: 1px solid var(--mistral-line);
   border-radius: 999px;
-  background: var(--mistral-glass-soft);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: rgba(20, 21, 26, .9);
   color: var(--mistral-muted);
   font: 550 .88rem/1.2 var(--mistral-font);
   cursor: pointer;
@@ -128,9 +124,7 @@
   margin: 14px auto 4px;
   position: relative;
   z-index: 10;
-  background: var(--mistral-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(20, 20, 24, .94);
   box-shadow: var(--mistral-menu-shadow);
 }
 
@@ -201,6 +195,7 @@
   place-items: center;
   aspect-ratio: var(--mistral-search-ratio);
   overflow: hidden;
+  contain: layout paint style;
   border-radius: var(--mistral-card-radius);
   background: var(--mistral-panel);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
@@ -212,7 +207,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform var(--mistral-motion-standard) var(--mistral-motion-ease), filter var(--mistral-motion-fast) var(--mistral-motion-ease);
+  transition: transform var(--mistral-motion-standard) var(--mistral-motion-ease);
 }
 
 .mistral-search__label {
@@ -279,19 +274,15 @@
   padding: 20px;
   border: 1px solid var(--mistral-line);
   border-radius: var(--mistral-panel-radius);
-  background: var(--mistral-glass);
+  background: rgba(20, 20, 24, .96);
   color: var(--mistral-text);
   box-shadow: var(--mistral-shadow);
-  backdrop-filter: blur(var(--mistral-glass-blur)) saturate(1.15);
-  -webkit-backdrop-filter: blur(var(--mistral-glass-blur)) saturate(1.15);
   font-family: var(--mistral-font);
   overflow: auto;
 }
 
 .mistral-search__req-dialog::backdrop {
-  background: rgba(0, 0, 0, .64);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, .72);
 }
 
 .mistral-search__req-dialog-head {
@@ -773,7 +764,6 @@
   }
   .mistral-search__result:hover img {
     transform: scale(1.04);
-    filter: brightness(1.08);
   }
 }
 

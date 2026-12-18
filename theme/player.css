@@ -13,9 +13,9 @@
 }
 .videoOsdBottom-maincontrols .osdControls {
   min-width: 0; padding: 6px 12px 8px !important; border-radius: var(--mistral-panel-radius) !important;
-  border: 1px solid var(--mistral-line); background: var(--mistral-glass) !important;
-  box-shadow: 0 8px 35px #0003 !important;
-  backdrop-filter: blur(var(--mistral-glass-blur)) !important; -webkit-backdrop-filter: blur(var(--mistral-glass-blur)) !important;
+  border: 1px solid var(--mistral-line); background: rgba(18, 18, 22, .92) !important;
+  box-shadow: 0 8px 32px #0006 !important;
+
 }
 .videoOsdBottom-maincontrols .osdMainTextContainer:has(.osdTitle:empty) { display: none; }
 .videoOsdBottom-maincontrols .osdTextContainer { margin-bottom: 0; font-size: 11px; padding-inline: 5px; }
@@ -145,10 +145,10 @@
   gap: var(--mistral-space-2);
   border: 1px solid var(--mistral-line);
   border-radius: var(--mistral-control-radius);
-  background: var(--mistral-glass);
+  background: rgba(18, 18, 22, .92);
   color: var(--mistral-text);
   font: var(--mistral-control-font);
-  backdrop-filter: blur(var(--mistral-glass-blur));
+
 }
 
 .skip-button-container .skip-button .skip_next { font-size: 20px; color: var(--mistral-muted); }
@@ -171,7 +171,7 @@
   padding: clamp(12px, 2.5vw, 18px);
   border: 1px solid var(--mistral-line);
   border-radius: var(--mistral-panel-radius);
-  background: var(--mistral-glass);
+  background: rgba(18, 18, 22, .92);
   color: var(--mistral-text);
   box-shadow: var(--mistral-menu-shadow);
   transition: opacity 0ms ease-out;

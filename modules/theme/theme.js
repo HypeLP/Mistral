@@ -101,13 +101,40 @@
     }
   }
 
-  let frame;
-  function schedule() {
-    if (frame === undefined) frame = requestAnimationFrame(() => { frame = undefined; syncDashboardBypass(); syncAuthBrand(); });
+  let timer;
+  const AUTH_IDS = new Set(['loginPage', 'selectServerPage', 'forgotPasswordPage', 'forgotPasswordPinPage']);
+  function run() {
+    timer = undefined;
+    syncDashboardBypass();
+    syncAuthBrand();
   }
-  const observer = new MutationObserver(schedule);
-  observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-  window.addEventListener('hashchange', schedule);
+  function schedule(immediate = false) {
+    if (immediate) {
+      clearTimeout(timer);
+      timer = undefined;
+      requestAnimationFrame(run);
+      return;
+    }
+    if (timer === undefined) timer = setTimeout(run, 120);
+  }
+  const bodyObserver = new MutationObserver(() => schedule(true));
+  if (document.body) bodyObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  const pageObserver = new MutationObserver(records => {
+    for (const record of records) {
+      if (record.type === 'attributes') {
+        if (AUTH_IDS.has(record.target.id)) { schedule(false); return; }
+      } else if (record.addedNodes.length) {
+        for (const node of record.addedNodes) {
+          if (node instanceof Element && (AUTH_IDS.has(node.id) || node.querySelector?.('#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage'))) {
+            schedule(false);
+            return;
+          }
+        }
+      }
+    }
+  });
+  pageObserver.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('hashchange', () => schedule(true));
   syncDashboardBypass();
-  schedule();
+  schedule(true);
 })();

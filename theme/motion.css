@@ -46,7 +46,7 @@
   }
   .mistral-spotlight .mistral-spotlight__marker[aria-current="true"]::before {
     inline-size: 20px;
-    transform: scaleX(1.35);
+    transform: scaleX(1.15);
   }
 
   #itemDetailPage:not(.hide) .detailPagePrimaryContainer > .detailPagePrimaryContent,

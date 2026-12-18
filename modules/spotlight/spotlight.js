@@ -183,16 +183,27 @@
         hero.style.setProperty('--spotlight-fit-height', fit);
       }
     }
+    let alignFrame;
+    function scheduleAlign() {
+      if (alignFrame === undefined) {
+        alignFrame = requestAnimationFrame(() => {
+          alignFrame = undefined;
+          alignToViewport();
+        });
+      }
+    }
     alignToViewport();
-    const layout = new ResizeObserver(alignToViewport);
+    const layout = new ResizeObserver(scheduleAlign);
     layout.observe(page);
-    layout.observe(host);
     const header = document.querySelector('header.MuiAppBar-root, .skinHeader');
     if (header) layout.observe(header);
 
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let parallaxFrame;
-    function parallaxEnabled() {
+    let parallaxOn = true;
+    let lastShift = '';
+    let lastScale = '';
+    function readParallaxSetting() {
       if (tv || reduceMotion.matches) return false;
       try {
         const api = window.ApiClient;
@@ -202,39 +213,49 @@
       } catch {}
       return true;
     }
+    function applyMediaParallax(shift, scale) {
+      if (shift === lastShift && scale === lastScale) return;
+      lastShift = shift;
+      lastScale = scale;
+      media.style.setProperty('--spotlight-parallax', shift);
+      media.style.setProperty('--spotlight-scale', scale);
+    }
     function updateParallax() {
       parallaxFrame = undefined;
-      if (!parallaxEnabled()) {
-        hero.style.setProperty('--spotlight-parallax', '0px');
-        hero.style.setProperty('--spotlight-scale', '1');
+      if (!parallaxOn) {
+        applyMediaParallax('0px', '1');
         return;
       }
       const scrollY = Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0);
       const maxShift = Math.round(Math.max(110, Math.min(220, window.innerHeight * 0.16)));
       const shift = Math.min(maxShift, Math.round(scrollY * 0.34 * 10) / 10);
       const progress = Math.min(1, scrollY / Math.max(480, window.innerHeight * 0.8));
-      hero.style.setProperty('--spotlight-parallax', `${shift}px`);
-      hero.style.setProperty('--spotlight-scale', (1.14 + progress * 0.06).toFixed(4));
+      applyMediaParallax(`${shift}px`, (1.14 + progress * 0.06).toFixed(4));
     }
     function scheduleParallax() {
       if (parallaxFrame === undefined) parallaxFrame = requestAnimationFrame(updateParallax);
     }
     function onSettingsChanged() {
-      alignToViewport();
+      parallaxOn = readParallaxSetting();
+      scheduleAlign();
       scheduleParallax();
     }
+    parallaxOn = readParallaxSetting();
     window.addEventListener('scroll', scheduleParallax, { passive: true });
     window.addEventListener('resize', scheduleParallax, { passive: true });
     window.addEventListener('mistral:settings-changed', onSettingsChanged);
+    if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', onSettingsChanged);
     updateParallax();
 
     return {
-      hero, media, alignToViewport,
+      hero, media, alignToViewport: scheduleAlign,
       dispose() {
         window.removeEventListener('scroll', scheduleParallax);
         window.removeEventListener('resize', scheduleParallax);
         window.removeEventListener('mistral:settings-changed', onSettingsChanged);
+        if (reduceMotion.removeEventListener) reduceMotion.removeEventListener('change', onSettingsChanged);
         if (parallaxFrame !== undefined) cancelAnimationFrame(parallaxFrame);
+        if (alignFrame !== undefined) cancelAnimationFrame(alignFrame);
         layout.disconnect();
         hero.remove();
         host.classList.remove('mistral-spotlight-host');
@@ -673,27 +694,56 @@
     }
   }
 
-  function queue() {
-    if (queuedUpdate) return;
-    queuedUpdate = true;
-    Promise.resolve().then(() => {
-      queuedUpdate = false;
+  let queueTimer;
+  function queue(immediate = false) {
+    if (immediate) {
+      clearTimeout(queueTimer);
+      queueTimer = undefined;
+      if (queuedUpdate) return;
+      queuedUpdate = true;
+      requestAnimationFrame(() => {
+        queuedUpdate = false;
+        if (!destroyed) sync();
+      });
+      return;
+    }
+    if (queueTimer !== undefined || queuedUpdate) return;
+    queueTimer = setTimeout(() => {
+      queueTimer = undefined;
       if (!destroyed) sync();
-    });
+    }, 100);
+  }
+
+  function isHomeHash() {
+    const [route, query] = location.hash.replace(/^#!?/, '').split('?');
+    const tab = new URLSearchParams(query).get('tab');
+    return /^\/?(?:home)?$/.test(route) && (!tab || tab === '0');
   }
 
   const observer = new MutationObserver(records => {
-    if (records.some(record => !record.target.closest?.('.mistral-spotlight'))) queue();
+    if (!session && !isHomeHash()) return;
+    if (session?.host?.isConnected && isHomeHash() && session.host.classList.contains('is-active')) {
+      const relevant = records.some(record => {
+        const t = record.target;
+        return t && (t.id === 'indexPage' || t.id === 'homeTab' || !t.closest?.('.mistral-spotlight, .itemsContainer, .card'));
+      });
+      if (!relevant) return;
+    } else if (!records.some(record => !record.target.closest?.('.mistral-spotlight'))) {
+      return;
+    }
+    queue(false);
   });
   observer.observe(document.documentElement, {
     childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']
   });
-  window.addEventListener('hashchange', queue);
+  const onHash = () => queue(true);
+  window.addEventListener('hashchange', onHash);
   window.MistralSpotlight = {
     destroy() {
       destroyed = true;
+      clearTimeout(queueTimer);
       observer.disconnect();
-      window.removeEventListener('hashchange', queue);
+      window.removeEventListener('hashchange', onHash);
       clear();
       recentItems = undefined;
       firstArtwork = undefined;
@@ -702,5 +752,5 @@
       delete window.MistralSpotlight;
     }
   };
-  queue();
+  queue(true);
 })();

@@ -1131,16 +1131,36 @@
       attached = { page, userId, destroy: mount(page, api, userId) };
     }
   }
-  function schedule() {
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
-      frame = undefined;
+  let timer;
+  function schedule(immediate = false) {
+    if (immediate) {
+      clearTimeout(timer);
+      timer = undefined;
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        sync();
+      });
+      return;
+    }
+    if (timer !== undefined || frame) return;
+    timer = setTimeout(() => {
+      timer = undefined;
       sync();
-    });
+    }, 100);
   }
 
-  const observer = new MutationObserver(schedule);
+  function isSearchHash() {
+    const route = location.hash.replace(/^#!?/, '').split('?')[0];
+    return /^\/?search\/?$/.test(route);
+  }
+
+  const observer = new MutationObserver(() => {
+    if (!attached && !isSearchHash()) return;
+    if (attached?.page?.isConnected && isSearchHash() && !attached.page.classList.contains('hide')) return;
+    schedule(false);
+  });
   observer.observe(document.body, { childList: true, subtree: true });
-  window.addEventListener('hashchange', schedule);
-  schedule();
+  window.addEventListener('hashchange', () => schedule(true));
+  schedule(true);
 })();

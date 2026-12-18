@@ -116,6 +116,7 @@
   display: grid;
   place-items: center;
   isolation: isolate;
+  contain: layout paint style;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 7px;
@@ -123,7 +124,7 @@
   color: var(--seasons-muted);
 }
 
-.mistral-seasons__art img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; transition: transform 230ms ease, filter 230ms ease; }
+.mistral-seasons__art img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; transition: transform 200ms var(--mistral-motion-ease); }
 .mistral-seasons__art > svg { inline-size: 25px; block-size: 25px; }
 .mistral-seasons__watched-indicator {
   position: absolute;
@@ -212,7 +213,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .mistral-seasons__episode:hover .mistral-seasons__art img { transform: scale(1.025); filter: brightness(1.07); }
+  .mistral-seasons__episode:hover .mistral-seasons__art img { transform: scale(1.025); }
 }
 
 @media (max-width: 640px) {

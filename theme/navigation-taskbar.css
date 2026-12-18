@@ -106,18 +106,16 @@ header.MuiAppBar-root > [data-mistral-navigation][data-mistral-taskbar]::before 
   bottom: var(--mistral-taskbar-edge);
   width: var(--mistral-taskbar-width);
   box-sizing: border-box;
-  background: var(--mistral-taskbar-sidebar);
+  background: rgba(14, 14, 17, .92);
   border: 1px solid var(--mistral-line);
   border-radius: 18px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, .55);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .5), inset 0 1px #ffffff0e;
   pointer-events: none;
   z-index: 0;
 }
 
 html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]:first-child > .MuiStack-root[data-mistral-topbar]:has(> a.MuiButton-root[href="#/"]) {
-  --mistral-taskbar-surface: var(--mistral-glass-soft);
+  --mistral-taskbar-surface: rgba(18, 19, 23, .9);
   --mistral-topbar-tab-height: 42px;
   --mistral-topbar-tab-padding: clamp(13px, 1.24vw, 21px);
   --mistral-topbar-font: 550 1rem/1.25 var(--mistral-font);
@@ -137,8 +135,6 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data
   border-radius: 999px !important;
   background: var(--mistral-taskbar-surface) !important;
   box-shadow: 0 6px 24px #0004, inset 0 1px #ffffff0d;
-  -webkit-backdrop-filter: blur(24px) saturate(125%) !important;
-  backdrop-filter: blur(24px) saturate(125%) !important;
   overflow: auto hidden;
   scrollbar-width: none;
   position: relative;
@@ -146,7 +142,7 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data
 }
 
 html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]:first-child > .MuiStack-root:has(> a[href="#/"])[data-mistral-slider-ready] {
-  transition: background-color 300ms ease, border-color 300ms ease, box-shadow 300ms ease;
+  transition: background-color 220ms ease, border-color 220ms ease;
 }
 
 html body header.MuiAppBar-root.MuiPaper-elevation1 > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]:first-child > .MuiStack-root[data-mistral-topbar]:has(> a.MuiButton-root[href="#/"]) {
@@ -169,9 +165,9 @@ header.MuiAppBar-root > [data-mistral-navigation][data-mistral-taskbar] > .MuiSt
   opacity: 0;
   pointer-events: none;
   z-index: 0;
-  transition: transform 300ms cubic-bezier(.22, 1, .36, 1),
-    width 300ms cubic-bezier(.22, 1, .36, 1),
-    height 300ms cubic-bezier(.22, 1, .36, 1), opacity 160ms ease;
+  transition: transform 240ms cubic-bezier(.22, 1, .36, 1),
+    width 240ms cubic-bezier(.22, 1, .36, 1),
+    opacity 150ms ease;
 }
 header.MuiAppBar-root > [data-mistral-navigation][data-mistral-taskbar] > .MuiStack-root:has(> a[href="#/"])[data-mistral-slider-visible]::before {
   opacity: 1;

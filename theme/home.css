@@ -58,9 +58,7 @@
   padding: 0;
   border: 1px solid var(--mistral-line);
   border-radius: 999px;
-  background: var(--mistral-glass-soft);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(18, 19, 23, .9);
   color: var(--mistral-text);
   transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease, opacity var(--mistral-motion-fast) ease, transform var(--mistral-motion-fast) ease;
 }

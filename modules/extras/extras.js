@@ -256,7 +256,9 @@
   }
 
   const observer = new MutationObserver(records => {
-    if (records.some(record => !record.target.closest?.('.mistral-extras, .mistral-extras__jump'))) queue();
+    if (!session && !/^#!?\/details\b/.test(location.hash)) return;
+    if (session?.host?.isConnected && !session.page.classList.contains('hide') && location.hash.includes(session.id)) return;
+    if (records.some(record => !record.target.closest?.('.mistral-extras, .mistral-extras__jump, .itemsContainer, .card'))) queue();
   });
   observer.observe(document.documentElement, {
     childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']

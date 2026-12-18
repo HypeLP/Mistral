@@ -21,18 +21,14 @@ body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
 
 body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) > .MuiButton-root:is(:hover, :focus-visible, [aria-expanded="true"]) {
-  background: var(--mistral-glass-soft) !important;
+  background: rgba(20, 21, 26, .9) !important;
   border-color: var(--mistral-line);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiChip-root {
   border: 1px solid var(--mistral-line);
-  background: var(--mistral-glass-soft);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(20, 21, 26, .9);
   color: var(--mistral-muted);
   font: 600 .8rem/1 var(--mistral-font);
   font-variant-numeric: tabular-nums;
@@ -49,12 +45,10 @@ body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-contained {
   position: relative;
   gap: 2px;
-  background: var(--mistral-glass-soft);
+  background: rgba(20, 21, 26, .9);
   border: 1px solid var(--mistral-line);
   border-radius: 999px;
   padding: 3px;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 
 body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
@@ -83,9 +77,7 @@ body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
   padding: 0;
   border: 1px solid var(--mistral-line);
   border-radius: 999px;
-  background: var(--mistral-glass-soft);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(20, 21, 26, .9);
   color: var(--mistral-text);
   transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease, transform var(--mistral-motion-fast) ease;
 }

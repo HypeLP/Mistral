@@ -55,12 +55,12 @@ body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContaine
   z-index: 2;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(0, 0, 0, .2) 0%, transparent 20%, rgba(0, 0, 0, .14) 38%, rgba(0, 0, 0, .62) 66%, var(--mistral-bg) 94%),
-    linear-gradient(90deg, var(--mistral-bg) 0%, rgba(0, 0, 0, .74) 34%, rgba(0, 0, 0, .42) 60%, rgba(0, 0, 0, .12) 100%);
+    linear-gradient(180deg, rgba(0, 0, 0, .28) 0%, rgba(0, 0, 0, .1) 20%, rgba(0, 0, 0, .22) 38%, rgba(0, 0, 0, .66) 66%, var(--mistral-bg) 94%),
+    linear-gradient(90deg, var(--mistral-bg) 0%, rgba(0, 0, 0, .76) 34%, rgba(0, 0, 0, .46) 60%, rgba(0, 0, 0, .16) 100%);
 }
 body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
-  filter: brightness(.9) saturate(.96) !important;
-  -webkit-filter: brightness(.9) saturate(.96) !important;
+  filter: none !important;
+  -webkit-filter: none !important;
 }
 .backdropContainer > .mistral-detail__fast-backdrop {
   position: absolute;
@@ -78,14 +78,14 @@ body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
   opacity: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.layout-tv) body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) {
+  html:not(.layout-tv) body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContainer {
     --mistral-backdrop-shift: 0px;
     --mistral-backdrop-scale: 1.16;
+    contain: layout paint style;
   }
   html:not(.layout-tv) body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
     transform: translate3d(0, var(--mistral-backdrop-shift, 0px), 0) scale(var(--mistral-backdrop-scale, 1.16)) !important;
     transform-origin: center top;
-    will-change: transform;
   }
 }
 
@@ -576,10 +576,8 @@ body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
   list-style: none;
   border-radius: 12px;
   border: 1px solid var(--mistral-line);
-  background: var(--mistral-glass);
-  -webkit-backdrop-filter: blur(22px);
-  backdrop-filter: blur(22px);
-  box-shadow: 0 20px 52px #000c, inset 0 1px #ffffff12;
+  background: rgba(20, 20, 24, .96);
+  box-shadow: 0 18px 44px #000b, inset 0 1px #ffffff12;
 }
 .mistral-select__menu[hidden] {
   display: none !important;

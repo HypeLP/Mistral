@@ -64,9 +64,7 @@
 }
 
 .mistral-collections::backdrop {
-  background: #080809cc;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: #080809d9;
 }
 
 .mistral-collections__header {
@@ -688,9 +686,7 @@
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--mistral-line);
-  background: var(--mistral-glass);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: rgba(20, 20, 24, .92);
   color: var(--mistral-text);
   font: 550 .83rem/1.2 var(--mistral-font);
   cursor: pointer;

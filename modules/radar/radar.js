@@ -429,8 +429,12 @@
 
   let mounted;
   let frame;
+  let syncTimer;
+  let lastHash = '';
   function sync() {
     frame = undefined;
+    syncTimer = undefined;
+    lastHash = location.hash;
     const host = document.querySelector('#homeTab.is-active .homeSectionsContainer');
     const taskbar = document.querySelector('header.MuiAppBar-root > [data-mistral-taskbar]');
     const api = window.ApiClient;
@@ -443,12 +447,23 @@
     mounted?.updateLauncher(host, taskbar);
   }
 
-  function schedule() {
-    if (frame === undefined) frame = requestAnimationFrame(sync);
+  function schedule(immediate = false) {
+    if (immediate) {
+      clearTimeout(syncTimer);
+      syncTimer = undefined;
+      if (frame === undefined) frame = requestAnimationFrame(sync);
+      return;
+    }
+    if (syncTimer !== undefined || frame !== undefined) return;
+    syncTimer = setTimeout(sync, 120);
   }
   new MutationObserver(records => {
-    if (records.some(record => record.type === 'childList' || record.attributeName === 'data-mistral-taskbar' || record.target.id === 'homeTab')) schedule();
+    if (mounted && lastHash === location.hash) {
+      const relevant = records.some(record => record.attributeName === 'data-mistral-taskbar' || record.target.id === 'homeTab');
+      if (!relevant) return;
+    }
+    if (records.some(record => (record.type === 'childList' && !record.target.closest?.('.itemsContainer, .card')) || record.attributeName === 'data-mistral-taskbar' || record.target.id === 'homeTab')) schedule(false);
   }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-mistral-taskbar'] });
-  window.addEventListener('hashchange', schedule);
-  schedule();
+  window.addEventListener('hashchange', () => schedule(true));
+  schedule(true);
 })();

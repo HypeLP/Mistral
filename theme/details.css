@@ -33,13 +33,13 @@ body:has(#itemDetailPage:not(.hide)) .backdropContainer::after {
   z-index: 2;
   pointer-events: none;
   background:
-    linear-gradient(180deg, #08080924 0%, transparent 22%, #08080944 42%, #080809bd 72%, var(--mistral-bg) 100%),
-    linear-gradient(90deg, #080809d9, #0808098c 36%, #08080930 67%, #08080950);
+    linear-gradient(180deg, #08080944 0%, #08080922 22%, #0808095c 42%, #080809cc 72%, var(--mistral-bg) 100%),
+    linear-gradient(90deg, #080809e2, #0808099a 36%, #08080940 67%, #0808095e);
 }
 
 body:has(#itemDetailPage:not(.hide)) .backdropImage {
-  filter: brightness(.78) contrast(1.04) saturate(1.03) !important;
-  -webkit-filter: brightness(.78) contrast(1.04) saturate(1.03) !important;
+  filter: none !important;
+  -webkit-filter: none !important;
 }
 
 body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
@@ -259,10 +259,9 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
   margin: 0 !important;
   border: 1px solid #ffffff1f !important;
   border-radius: 999px !important;
-  background: rgba(15, 16, 20, .74);
+  background: rgba(18, 19, 23, .88);
   color: var(--mistral-text);
   font: var(--mistral-control-font);
-  backdrop-filter: blur(var(--mistral-glass-blur));
 }
 
 #itemDetailPage .mainDetailButtons .detailButton:has(.detailButton-text:not(.hide)) {

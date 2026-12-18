@@ -63,18 +63,6 @@ body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPassword
   padding-top: 0 !important;
 }
 
-@keyframes mistral-login-glow {
-  0% {
-    transform: translate3d(-4%, -3%, 0) scale(1) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(5%, 4%, 0) scale(1.08) rotate(8deg);
-  }
-  100% {
-    transform: translate3d(-3%, 5%, 0) scale(1.03) rotate(-6deg);
-  }
-}
-
 :is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage):not(.hide) {
   position: relative;
   display: flex !important;
@@ -89,39 +77,21 @@ body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPassword
   isolation: isolate;
 }
 
-/* Slowly drifting pure ambient color glow behind the auth card. */
+/* Soft static ambient color glow behind the auth card (no expensive full-screen blur filter). */
 :is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage):not(.hide)::after {
   content: "";
   position: fixed;
-  inset: -28%;
+  inset: 0;
   z-index: -2;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 46% 42% at 28% 28%, rgba(218, 148, 62, .26), transparent 68%),
-    radial-gradient(ellipse 50% 44% at 72% 32%, rgba(68, 126, 218, .28), transparent 70%),
-    radial-gradient(ellipse 48% 46% at 52% 72%, rgba(138, 76, 178, .2), transparent 72%);
-  filter: blur(72px);
-  -webkit-filter: blur(72px);
-  will-change: transform;
-  animation: mistral-login-glow 24s ease-in-out infinite alternate;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage):not(.hide)::after {
-    animation: none;
-  }
+    radial-gradient(ellipse 56% 52% at 26% 26%, rgba(218, 148, 62, .16), transparent 72%),
+    radial-gradient(ellipse 60% 54% at 74% 30%, rgba(68, 126, 218, .18), transparent 74%),
+    radial-gradient(ellipse 58% 54% at 52% 76%, rgba(138, 76, 178, .13), transparent 76%);
 }
 
 :is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage):not(.hide)::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: .045;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
+  content: none;
 }
 
 /* Single frosted-glass card (avoid double-boxing nested .readOnlyContent). */
@@ -134,10 +104,8 @@ body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPassword
   box-sizing: border-box;
   border-radius: 20px;
   border: 1px solid var(--mistral-line);
-  background: var(--mistral-glass);
-  -webkit-backdrop-filter: blur(22px);
-  backdrop-filter: blur(22px);
-  box-shadow: 0 28px 72px #000c, inset 0 1px #ffffff12;
+  background: rgba(18, 18, 22, .94);
+  box-shadow: 0 24px 60px #000b, inset 0 1px #ffffff12;
 }
 
 :is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage) .padded-left .readOnlyContent,

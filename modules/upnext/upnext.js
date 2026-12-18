@@ -93,16 +93,22 @@
     undoToast = null;
   }
 
+  let cachedAutoSkip = null;
+  let cachedAutoSkipKey = '';
   function isAutoSkipEnabled() {
     try {
       const api = window.ApiClient;
       const key = `mistral:settings:${api?.serverId?.() || 'default'}:${api?.getCurrentUserId?.() || 'anon'}`;
+      if (cachedAutoSkip !== null && cachedAutoSkipKey === key) return cachedAutoSkip;
+      cachedAutoSkipKey = key;
       const raw = JSON.parse(localStorage.getItem(key) || 'null');
-      return Boolean(raw?.autoSkipIntro);
+      cachedAutoSkip = Boolean(raw?.autoSkipIntro);
+      return cachedAutoSkip;
     } catch {
       return false;
     }
   }
+  function onSettingsChanged() { cachedAutoSkip = null; }
 
   function reset() {
     removeCard();
@@ -420,8 +426,8 @@
 
     showCard(api, nextCandidate, remaining);
     const span = Math.max(1, video.duration - threshold);
-    const pct = Math.min(100, Math.max(0, ((video.currentTime - threshold) / span) * 100));
-    if (barFill) barFill.style.width = `${pct}%`;
+    const pct = Math.min(1, Math.max(0, (video.currentTime - threshold) / span));
+    if (barFill) barFill.style.transform = `scaleX(${pct.toFixed(4)})`;
     if (isEpisode && countdownNode) {
       const mins = Math.round((nextCandidate.item.RunTimeTicks || 0) / 600_000_000);
       countdownNode.textContent = [mins ? `${mins} ${t.min}` : '', t.startsIn(Math.max(1, Math.ceil(remaining)))].filter(Boolean).join(' · ');
@@ -453,16 +459,19 @@
     }
   }
 
+  function onHashChange() { removeCard(); removeSkipPill(); removeUndoToast(); }
   document.addEventListener('timeupdate', onTimeUpdate, true);
   document.addEventListener('emptied', event => { if (event.target === currentVideo) reset(); }, true);
   window.addEventListener('keydown', onKeyDown, true);
-  window.addEventListener('hashchange', () => { removeCard(); removeSkipPill(); removeUndoToast(); });
+  window.addEventListener('hashchange', onHashChange);
+  window.addEventListener('mistral:settings-changed', onSettingsChanged);
 
   window.MistralUpNext = {
     destroy() {
       document.removeEventListener('timeupdate', onTimeUpdate, true);
       window.removeEventListener('keydown', onKeyDown, true);
-      window.removeEventListener('hashchange', removeCard);
+      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('mistral:settings-changed', onSettingsChanged);
       reset();
       style.remove();
       delete window.MistralUpNext;

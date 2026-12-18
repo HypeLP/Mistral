@@ -91,6 +91,9 @@
     ['radar', 'Release Radar']
   ];
 
+  let cachedSettingsKey = '';
+  let cachedSettings = null;
+
   function settingsKey() {
     const api = window.ApiClient;
     const server = api?.serverId?.() || 'default';
@@ -99,8 +102,11 @@
   }
 
   function loadSettings() {
+    const key = settingsKey();
+    if (cachedSettings && cachedSettingsKey === key) return cachedSettings;
+    cachedSettingsKey = key;
     try {
-      const raw = JSON.parse(localStorage.getItem(settingsKey()) || 'null');
+      const raw = JSON.parse(localStorage.getItem(key) || 'null');
       if (raw && typeof raw === 'object') {
         const bg = ['backdrop', 'glow', 'studio'].includes(raw.libraryBackground)
           ? raw.libraryBackground : SETTINGS_DEFAULTS.libraryBackground;
@@ -109,7 +115,7 @@
         const accent = ['white', 'gold', 'ice'].includes(raw.themeAccent)
           ? raw.themeAccent : SETTINGS_DEFAULTS.themeAccent;
         const libraryIcons = raw.libraryIcons && typeof raw.libraryIcons === 'object' ? { ...raw.libraryIcons } : {};
-        return {
+        cachedSettings = {
           libraryBackground: bg,
           detailParallax: typeof raw.detailParallax === 'boolean' ? raw.detailParallax : SETTINGS_DEFAULTS.detailParallax,
           hideMyMedia: typeof raw.hideMyMedia === 'boolean' ? raw.hideMyMedia : SETTINGS_DEFAULTS.hideMyMedia,
@@ -118,10 +124,14 @@
           themeAccent: accent,
           libraryIcons
         };
+        return cachedSettings;
       }
     } catch {}
-    return { ...SETTINGS_DEFAULTS };
+    cachedSettings = { ...SETTINGS_DEFAULTS, libraryIcons: {} };
+    return cachedSettings;
   }
+
+  window.addEventListener('storage', () => { cachedSettings = null; });
 
   function applyThemeSettings(settings) {
     if (document.body?.classList.contains('dashboardDocument')) {
@@ -129,21 +139,30 @@
       delete document.documentElement.dataset.mistralAccent;
       return;
     }
-    document.body.toggleAttribute('data-mistral-hide-my-media', Boolean(settings.hideMyMedia));
+    const hideMyMedia = Boolean(settings.hideMyMedia);
+    if (document.body.hasAttribute('data-mistral-hide-my-media') !== hideMyMedia) {
+      document.body.toggleAttribute('data-mistral-hide-my-media', hideMyMedia);
+    }
     if (settings.themeSurface && settings.themeSurface !== 'oled') {
-      document.documentElement.dataset.mistralSurface = settings.themeSurface;
-    } else {
+      if (document.documentElement.dataset.mistralSurface !== settings.themeSurface) {
+        document.documentElement.dataset.mistralSurface = settings.themeSurface;
+      }
+    } else if ('mistralSurface' in document.documentElement.dataset) {
       delete document.documentElement.dataset.mistralSurface;
     }
     if (settings.themeAccent && settings.themeAccent !== 'white') {
-      document.documentElement.dataset.mistralAccent = settings.themeAccent;
-    } else {
+      if (document.documentElement.dataset.mistralAccent !== settings.themeAccent) {
+        document.documentElement.dataset.mistralAccent = settings.themeAccent;
+      }
+    } else if ('mistralAccent' in document.documentElement.dataset) {
       delete document.documentElement.dataset.mistralAccent;
     }
   }
 
   function saveSettings(next) {
-    try { localStorage.setItem(settingsKey(), JSON.stringify(next)); } catch {}
+    cachedSettingsKey = settingsKey();
+    cachedSettings = next;
+    try { localStorage.setItem(cachedSettingsKey, JSON.stringify(next)); } catch {}
     applyThemeSettings(next);
     window.dispatchEvent(new CustomEvent('mistral:settings-changed', { detail: { ...next } }));
   }
@@ -171,6 +190,8 @@
     let lastSettingsKey = settingsKey();
     let mode = loadSettings().libraryBackground;
     host.dataset.mode = mode;
+    let ambientActive = false;
+    let cachedPage = null;
     let activeLayer = 0;
     let currentId = '';
     let currentUrl = '';
@@ -199,10 +220,17 @@
     function imageUrlFor(itemId, fallbackPrimary) {
       const api = window.ApiClient;
       if (!api || !itemId || !/^[A-Za-z0-9-]{1,64}$/.test(itemId)) return '';
+      const isGlow = mode === 'glow';
       if (!fallbackPrimary && !failedBackdrops.has(itemId)) {
-        return api.getImageUrl(itemId, { type: 'Backdrop', index: 0, maxWidth: 1920, quality: 80 });
+        return api.getImageUrl(itemId, { type: 'Backdrop', index: 0, maxWidth: isGlow ? 120 : 480, quality: isGlow ? 55 : 65 });
       }
-      return api.getImageUrl(itemId, { type: 'Primary', maxWidth: 640, quality: 80 });
+      return api.getImageUrl(itemId, { type: 'Primary', maxWidth: isGlow ? 120 : 360, quality: 65 });
+    }
+
+    function detailBackdropUrlFor(itemId) {
+      const api = window.ApiClient;
+      if (!api || !itemId || !/^[A-Za-z0-9-]{1,64}$/.test(itemId)) return '';
+      return api.getImageUrl(itemId, { type: 'Backdrop', index: 0, maxWidth: 1920, quality: 80 });
     }
 
     function clearLayers() {
@@ -288,8 +316,12 @@
       }
       const page = activeLibraryPage();
       const active = Boolean(page);
-      document.body.toggleAttribute('data-mistral-ambient-active', active);
-      host.dataset.mode = mode;
+      cachedPage = page;
+      if (ambientActive !== active) {
+        ambientActive = active;
+        document.body.toggleAttribute('data-mistral-ambient-active', active);
+      }
+      if (host.dataset.mode !== mode) host.dataset.mode = mode;
       if (active && mode !== 'studio') {
         const escaped = currentId ? CSS.escape(currentId) : '';
         const stillInPage = currentId && Boolean(page.querySelector(`.card[data-id="${escaped}"], .mistral-search__result[data-id="${escaped}"]`));
@@ -303,23 +335,23 @@
     }
 
     function onInteract(event) {
-      if (mode === 'studio') return;
-      const page = activeLibraryPage();
-      if (!page) return;
+      if (!ambientActive || mode === 'studio') return;
       const card = event.target?.closest?.(CARD_SELECTOR);
-      if (!card || !card.dataset.id || !page.contains(card)) return;
+      if (!card || !card.dataset.id) return;
+      const page = cachedPage && cachedPage.isConnected ? cachedPage : activeLibraryPage();
+      if (!page || !page.contains(card)) return;
       const id = card.dataset.id;
       if (id === currentId) return;
       staleFirstId = '';
       clearTimeout(hoverTimer);
-      hoverTimer = setTimeout(() => showItem(id), 100);
+      hoverTimer = setTimeout(() => showItem(id), 140);
     }
 
     function onPointerDown(event) {
       const card = event.target?.closest?.(CARD_SELECTOR);
       const id = card?.dataset?.id;
       if (!id || failedBackdrops.has(id)) return;
-      const url = imageUrlFor(id, false);
+      const url = detailBackdropUrlFor(id);
       if (url) {
         const warm = new Image();
         warm.decoding = 'async';
@@ -1114,8 +1146,10 @@
     window.addEventListener('hashchange', () => close(false));
 
     // Also add "Dein Kino-Profil" entry into Jellyfin's user profile popover menu.
-    const menuObserver = new MutationObserver(() => {
-      const list = document.querySelector('#app-user-menu .MuiList-root');
+    // MUI Popovers mount directly under document.body, so avoid subtree observation.
+    function injectUserMenuEntry() {
+      const menu = document.getElementById('app-user-menu');
+      const list = menu?.querySelector('.MuiList-root');
       if (!list || list.querySelector('[data-mistral-stats-entry]')) return;
       const item = document.createElement('li');
       item.className = 'MuiButtonBase-root MuiMenuItem-root MuiMenuItem-gutters mistral-stats__menu-item';
@@ -1128,8 +1162,16 @@
         open();
       });
       list.prepend(item);
+    }
+    const menuObserver = new MutationObserver(records => {
+      for (const record of records) {
+        if (record.addedNodes.length) {
+          injectUserMenuEntry();
+          return;
+        }
+      }
     });
-    menuObserver.observe(document.body, { childList: true, subtree: true });
+    menuObserver.observe(document.body, { childList: true });
 
     return { open, close, id: dialog.id };
   }
@@ -1140,10 +1182,15 @@
   const settingsDialog = createSettingsDialog();
 
   let scrollFrame;
+  let lastScrolled = false;
   function updateScrolled() {
     scrollFrame = undefined;
     const y = Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0);
-    document.body.toggleAttribute('data-mistral-scrolled', y > 24);
+    const scrolled = y > 24;
+    if (scrolled !== lastScrolled) {
+      lastScrolled = scrolled;
+      document.body.toggleAttribute('data-mistral-scrolled', scrolled);
+    }
   }
   function scheduleScrolled() {
     if (scrollFrame === undefined) scrollFrame = requestAnimationFrame(updateScrolled);
@@ -1282,27 +1329,37 @@
 
     let activeTab;
     let selectionFrame;
+    let lastHideTopbar = null;
+    let lastSlider = { x: '', y: '', w: '', h: '' };
+
+    function setAttr(el, name, enabled) {
+      if (el && el.hasAttribute(name) !== enabled) el.toggleAttribute(name, enabled);
+    }
 
     function showSelection(tab, shortcut) {
-      home.toggleAttribute('data-mistral-shortcut-active', shortcut === 'home');
-      favorites.toggleAttribute('data-mistral-shortcut-active', shortcut === 'favorites');
-      toolbar.querySelector('.MuiBox-root a[href^="#/search"]')?.toggleAttribute('data-mistral-shortcut-active', shortcut === 'search');
+      setAttr(home, 'data-mistral-shortcut-active', shortcut === 'home');
+      setAttr(favorites, 'data-mistral-shortcut-active', shortcut === 'favorites');
+      setAttr(toolbar.querySelector('.MuiBox-root a[href^="#/search"]'), 'data-mistral-shortcut-active', shortcut === 'search');
       if (activeTab !== tab) {
         activeTab?.removeAttribute('data-mistral-selected');
         activeTab = tab;
         if (activeTab) activeTab.setAttribute('data-mistral-selected', '');
       }
       if (!tab) {
-        rail.removeAttribute('data-mistral-slider-visible');
+        if (rail.hasAttribute('data-mistral-slider-visible')) rail.removeAttribute('data-mistral-slider-visible');
         return;
       }
       const bounds = rail.getBoundingClientRect();
       const target = tab.getBoundingClientRect();
-      rail.style.setProperty('--mistral-slider-x', `${target.left - bounds.left - rail.clientLeft + rail.scrollLeft}px`);
-      rail.style.setProperty('--mistral-slider-y', `${target.top - bounds.top - rail.clientTop + rail.scrollTop}px`);
-      rail.style.setProperty('--mistral-slider-width', `${target.width}px`);
-      rail.style.setProperty('--mistral-slider-height', `${target.height}px`);
-      rail.setAttribute('data-mistral-slider-visible', '');
+      const x = `${target.left - bounds.left - rail.clientLeft + rail.scrollLeft}px`;
+      const y = `${target.top - bounds.top - rail.clientTop + rail.scrollTop}px`;
+      const w = `${target.width}px`;
+      const h = `${target.height}px`;
+      if (x !== lastSlider.x) { lastSlider.x = x; rail.style.setProperty('--mistral-slider-x', x); }
+      if (y !== lastSlider.y) { lastSlider.y = y; rail.style.setProperty('--mistral-slider-y', y); }
+      if (w !== lastSlider.w) { lastSlider.w = w; rail.style.setProperty('--mistral-slider-width', w); }
+      if (h !== lastSlider.h) { lastSlider.h = h; rail.style.setProperty('--mistral-slider-height', h); }
+      setAttr(rail, 'data-mistral-slider-visible', true);
       if (!rail.hasAttribute('data-mistral-slider-ready')) {
         // Establish the initial marker position before enabling transitions.
         rail.getBoundingClientRect();
@@ -1311,7 +1368,11 @@
     }
 
     function updateSelection() {
-      document.body.toggleAttribute('data-mistral-hide-topbar', isUserSettingsRoute(location.hash));
+      const hideTopbar = isUserSettingsRoute(location.hash);
+      if (hideTopbar !== lastHideTopbar) {
+        lastHideTopbar = hideTopbar;
+        document.body.toggleAttribute('data-mistral-hide-topbar', hideTopbar);
+      }
       const [route, query] = location.hash.replace(/^#!?/, '').split('?');
       const tab = new URLSearchParams(query).get('tab');
       const homeActive = (!route || route === '/' || route === '/home') && (!tab || tab === '0');
@@ -1319,15 +1380,17 @@
       ensureBoxsetViews(scheduleSelection);
       const customIcons = loadSettings().libraryIcons || {};
       for (const link of links) {
-        link.toggleAttribute('data-mistral-favorites-tab', isFavoritesRoute(link.hash));
-        link.toggleAttribute('data-mistral-collections-tab', isCollectionsTab(link));
+        setAttr(link, 'data-mistral-favorites-tab', isFavoritesRoute(link.hash));
+        setAttr(link, 'data-mistral-collections-tab', isCollectionsTab(link));
         const q = (link.hash || '').split('?')[1] || '';
         const qp = new URLSearchParams(q);
         const viewId = (qp.get('topParentId') || qp.get('parentId') || '').toLowerCase();
         const iconKey = viewId ? customIcons[viewId] : '';
         const existing = link.querySelector('.mistral-nav-custom-icon');
         if (iconKey && (LIBRARY_ICON_MAP.has(iconKey) || /^[a-z0-9_]{2,32}$/.test(iconKey))) {
-          link.setAttribute('data-mistral-custom-icon', iconKey);
+          if (link.getAttribute('data-mistral-custom-icon') !== iconKey) {
+            link.setAttribute('data-mistral-custom-icon', iconKey);
+          }
           const glyph = LIBRARY_ICON_MAP.has(iconKey) ? LIBRARY_ICON_MAP.get(iconKey) : iconKey;
           if (glyph) {
             if (!existing || existing.dataset.key !== iconKey) {
@@ -1343,7 +1406,7 @@
             existing?.remove();
           }
         } else {
-          link.removeAttribute('data-mistral-custom-icon');
+          if (link.hasAttribute('data-mistral-custom-icon')) link.removeAttribute('data-mistral-custom-icon');
           existing?.remove();
         }
       }
@@ -1432,11 +1495,19 @@
 
   let attached;
   let frame;
+  let syncTimer;
   const wideHeader = matchMedia('(min-width: 720px) and (min-height: 460px)');
   function sync() {
     ambient.sync();
     const canUseTaskbar = wideHeader.matches && !document.documentElement.classList.contains('layout-tv') &&
       !document.body.classList.contains('dashboardDocument');
+    if (canUseTaskbar && attached?.rail?.isConnected) {
+      if (attached.hash !== location.hash) {
+        attached.hash = location.hash;
+        attached.refresh();
+      }
+      return;
+    }
     const rail = canUseTaskbar ? document.querySelector('header.MuiAppBar-root > .MuiToolbar-root:first-child > .MuiStack-root:has(> a[href="#/"]):has(> a[href^="#/"]:not([href="#/"]))') : null;
     if (attached?.rail === rail) {
       if (attached.hash !== location.hash) {
@@ -1448,16 +1519,34 @@
     if (attached) attached.dispose();
     attached = rail ? { rail, hash: location.hash, ...mount(rail.parentElement, rail) } : null;
   }
+  function scheduleSync(immediate = false) {
+    if (immediate) {
+      clearTimeout(syncTimer);
+      syncTimer = undefined;
+      if (frame === undefined) frame = requestAnimationFrame(() => { frame = undefined; sync(); });
+      return;
+    }
+    if (syncTimer !== undefined || frame !== undefined) return;
+    syncTimer = setTimeout(() => {
+      syncTimer = undefined;
+      sync();
+    }, 120);
+  }
   const observer = new MutationObserver(records => {
-    if (attached?.hash === location.hash && !records.some(record => record.type === 'childList')) return;
-    if (frame) return;
-    frame = requestAnimationFrame(() => { frame = undefined; sync(); });
+    if (attached?.rail?.isConnected && attached.hash === location.hash) {
+      const relevant = records.some(r => r.type === 'childList' && !r.target.closest?.('.itemsContainer, .card, .mistral-ambient, .mistral-spotlight'));
+      if (!relevant) return;
+      scheduleSync(false);
+      return;
+    }
+    scheduleSync(true);
   });
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-  const layoutObserver = new MutationObserver(sync);
+  const layoutObserver = new MutationObserver(() => scheduleSync(true));
   layoutObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   layoutObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  if (wideHeader.addEventListener) wideHeader.addEventListener('change', sync);
-  else wideHeader.addListener(sync);
+  window.addEventListener('hashchange', () => scheduleSync(true));
+  if (wideHeader.addEventListener) wideHeader.addEventListener('change', () => scheduleSync(true));
+  else wideHeader.addListener(() => scheduleSync(true));
   sync();
 })();

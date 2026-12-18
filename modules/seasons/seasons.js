@@ -200,7 +200,11 @@
 
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let parallaxFrame;
-    function parallaxEnabled() {
+    let parallaxOn = true;
+    let backdropHost = null;
+    let lastShift = '';
+    let lastScale = '';
+    function readParallaxSetting() {
       if (reduceMotion.matches || document.documentElement.classList.contains('layout-tv')) return false;
       try {
         const key = `mistral:settings:${active.api.serverId()}:${active.user}`;
@@ -209,11 +213,25 @@
       } catch {}
       return true;
     }
+    function getBackdropHost() {
+      if (!backdropHost || !backdropHost.isConnected) {
+        backdropHost = document.querySelector('.backdropContainer');
+      }
+      return backdropHost;
+    }
+    function applyBackdropVars(shift, scale) {
+      if (shift === lastShift && scale === lastScale) return;
+      const host = getBackdropHost();
+      if (!host) return;
+      lastShift = shift;
+      lastScale = scale;
+      host.style.setProperty('--mistral-backdrop-shift', shift);
+      host.style.setProperty('--mistral-backdrop-scale', scale);
+    }
     function updateParallax() {
       parallaxFrame = undefined;
-      if (disposed || !parallaxEnabled()) {
-        document.body.style.setProperty('--mistral-backdrop-shift', '0px');
-        document.body.style.setProperty('--mistral-backdrop-scale', '1');
+      if (disposed || !parallaxOn) {
+        applyBackdropVars('0px', '1');
         return;
       }
       const scrollY = Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0, page.scrollTop || 0);
@@ -221,15 +239,24 @@
       const shift = -Math.min(maxShift, Math.round(scrollY * 0.38 * 10) / 10);
       const progress = Math.min(1, scrollY / Math.max(500, window.innerHeight * 0.85));
       const scale = (1.16 + progress * 0.08).toFixed(4);
-      document.body.style.setProperty('--mistral-backdrop-shift', `${shift}px`);
-      document.body.style.setProperty('--mistral-backdrop-scale', scale);
+      applyBackdropVars(`${shift}px`, scale);
     }
-    function scheduleParallax() {
+    function scheduleParallax(event) {
+      if (event && event.type === 'scroll') {
+        const t = event.target;
+        if (t && t !== document && t !== window && t !== document.documentElement && t !== document.body && t !== page) return;
+      }
       if (parallaxFrame === undefined) parallaxFrame = requestAnimationFrame(updateParallax);
     }
+    function onParallaxSettingChange() {
+      parallaxOn = readParallaxSetting();
+      scheduleParallax();
+    }
+    parallaxOn = readParallaxSetting();
     window.addEventListener('scroll', scheduleParallax, { passive: true, capture: true });
     window.addEventListener('resize', scheduleParallax, { passive: true });
-    window.addEventListener('mistral:settings-changed', scheduleParallax);
+    window.addEventListener('mistral:settings-changed', onParallaxSettingChange);
+    if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', onParallaxSettingChange);
     updateParallax();
 
     function enhanceTrackSelects() {
@@ -377,10 +404,11 @@
         disposeTracks();
         window.removeEventListener('scroll', scheduleParallax, true);
         window.removeEventListener('resize', scheduleParallax);
-        window.removeEventListener('mistral:settings-changed', scheduleParallax);
+        window.removeEventListener('mistral:settings-changed', onParallaxSettingChange);
+        if (reduceMotion.removeEventListener) reduceMotion.removeEventListener('change', onParallaxSettingChange);
         if (parallaxFrame !== undefined) cancelAnimationFrame(parallaxFrame);
-        document.body.style.removeProperty('--mistral-backdrop-shift');
-        document.body.style.removeProperty('--mistral-backdrop-scale');
+        backdropHost?.style.removeProperty('--mistral-backdrop-shift');
+        backdropHost?.style.removeProperty('--mistral-backdrop-scale');
         if (logo) logo.onload = null;
         logoHeading?.remove();
         episodeContext?.remove();
@@ -779,7 +807,8 @@
   }
 
   const observer = new MutationObserver(records => {
-    if (records.some(record => !record.target.closest?.('.mistral-seasons, .mistral-seasons__jump, .mistral-select'))) queue();
+    if (!session && !/^#!?\/details\b/.test(location.hash)) return;
+    if (records.some(record => !record.target.closest?.('.mistral-seasons, .mistral-seasons__jump, .mistral-select, .itemsContainer, .card'))) queue();
   });
   observer.observe(document.documentElement, {
     childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']

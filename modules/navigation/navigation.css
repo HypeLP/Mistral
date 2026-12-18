@@ -15,10 +15,8 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation]:firs
   padding: 2px 0 !important;
   border: 1px solid #ffffff24;
   border-radius: 22px;
-  background: var(--mistral-glass-soft);
+  background: rgba(20, 20, 24, .92);
   box-shadow: 0 6px 24px #0005, inset 0 1px #ffffff12;
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
 }
 
 html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation]:first-child > .MuiStack-root:has(> a[href="#/"]) {
@@ -92,9 +90,11 @@ body[data-mistral-hide-my-media] #homeTab .homeSectionsContainer .verticalSectio
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  contain: layout paint style;
+  transform: translateZ(0);
   background: var(--mistral-bg);
   opacity: 0;
-  transition: opacity 280ms ease;
+  transition: opacity 260ms ease;
 }
 
 body[data-mistral-ambient-active] .mistral-ambient {
@@ -121,16 +121,7 @@ body[data-mistral-ambient-active] main {
 }
 
 .mistral-ambient__grain {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-}
-
-.mistral-ambient[data-mode="studio"] .mistral-ambient__grain {
-  opacity: .065;
+  display: none;
 }
 
 .mistral-ambient__layer {
@@ -141,13 +132,12 @@ body[data-mistral-ambient-active] main {
   object-fit: cover;
   object-position: center 22%;
   opacity: 0;
-  transition: opacity 550ms ease;
-  will-change: opacity;
+  transition: opacity 420ms ease;
 }
 
 .mistral-ambient[data-mode="backdrop"] .mistral-ambient__layer {
-  filter: blur(20px) saturate(1.18) brightness(.72);
-  transform: scale(1.14);
+  filter: blur(10px) saturate(1.15) brightness(.72);
+  transform: translate3d(0, 0, 0) scale(1.12);
 }
 
 .mistral-ambient[data-mode="backdrop"] .mistral-ambient__layer--visible {
@@ -155,8 +145,8 @@ body[data-mistral-ambient-active] main {
 }
 
 .mistral-ambient[data-mode="glow"] .mistral-ambient__layer {
-  filter: blur(96px) saturate(1.9) brightness(.88);
-  transform: scale(1.38) translateY(-10%);
+  filter: blur(28px) saturate(1.75) brightness(.86);
+  transform: translate3d(0, 0, 0) scale(1.32) translateY(-8%);
 }
 
 .mistral-ambient[data-mode="glow"] .mistral-ambient__layer--visible {
@@ -207,9 +197,7 @@ body[data-mistral-ambient-active] main {
 }
 
 .mistral-settings::backdrop {
-  background: #080809cc;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: #080809d9;
 }
 
 .mistral-settings__header {
@@ -304,7 +292,7 @@ body[data-mistral-ambient-active] main {
   background: var(--mistral-card-surface);
   color: var(--mistral-text);
   cursor: pointer;
-  transition: border-color var(--mistral-motion-fast) ease, background-color var(--mistral-motion-fast) ease, box-shadow var(--mistral-motion-fast) ease;
+  transition: border-color var(--mistral-motion-fast) ease, background-color var(--mistral-motion-fast) ease;
 }
 
 .mistral-settings__choice:hover {

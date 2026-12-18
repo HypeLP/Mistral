@@ -3,17 +3,14 @@
   padding: 20px;
   border: 1px solid var(--mistral-line);
   border-radius: var(--mistral-panel-radius);
-  background: var(--mistral-glass);
+  background: rgba(20, 20, 24, .96);
   color: var(--mistral-text);
   box-shadow: var(--mistral-shadow);
-  backdrop-filter: blur(var(--mistral-glass-blur)) saturate(1.15);
-  -webkit-backdrop-filter: blur(var(--mistral-glass-blur)) saturate(1.15);
   font-family: var(--mistral-font);
 }
 
 .mistral-req__dialog::backdrop {
-  background: rgba(0, 0, 0, .64);
-  backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, .72);
 }
 
 .mistral-req__head {

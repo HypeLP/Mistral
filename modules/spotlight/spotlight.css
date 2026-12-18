@@ -53,6 +53,7 @@ body:has(#homeTab.is-active > .mistral-spotlight) .skinHeader.skinHeader-withBac
   block-size: max(100%, 100vh);
   block-size: max(100%, 100svh);
   overflow: hidden;
+  contain: layout paint style;
   background: var(--spotlight-ink);
   pointer-events: none;
 }
@@ -62,7 +63,6 @@ body:has(#homeTab.is-active > .mistral-spotlight) .skinHeader.skinHeader-withBac
   html:not(.layout-tv) .mistral-spotlight__video {
     transform: translate3d(0, var(--spotlight-parallax, 0px), 0) scale(var(--spotlight-scale, 1.14));
     transform-origin: center bottom;
-    will-change: transform;
   }
 }
 .mistral-spotlight__image--portrait { object-fit: contain; object-position: 72% center; }
@@ -264,9 +264,7 @@ body:has(#homeTab.is-active > .mistral-spotlight) .skinHeader.skinHeader-withBac
   padding: 5px 10px;
   border-radius: 999px;
   border: 1px solid var(--mistral-line);
-  background: var(--mistral-glass-soft);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(16, 17, 21, .86);
   box-shadow: 0 6px 20px rgba(0, 0, 0, .4);
   overflow: visible;
 }
@@ -293,7 +291,7 @@ body:has(#homeTab.is-active > .mistral-spotlight) .skinHeader.skinHeader-withBac
   border-radius: 999px;
   background: var(--mistral-text);
   opacity: .38;
-  transition: inline-size var(--mistral-motion-fast) var(--mistral-motion-ease), opacity var(--mistral-motion-fast) ease, background-color var(--mistral-motion-fast) ease;
+  transition: transform var(--mistral-motion-fast) var(--mistral-motion-ease), opacity var(--mistral-motion-fast) ease, background-color var(--mistral-motion-fast) ease;
 }
 .mistral-spotlight__marker:is(:hover, :focus-visible)::before { opacity: .82; }
 .mistral-spotlight__marker[aria-current="true"]::before {

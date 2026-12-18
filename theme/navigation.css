@@ -36,10 +36,8 @@ header.MuiAppBar-root > .MuiToolbar-root:first-child:has(> .MuiStack-root > a[hr
   padding: 2px var(--mistral-nav-edge) !important;
   border: 1px solid #ffffff24;
   border-radius: 22px;
-  background: rgba(25, 25, 29, .78);
+  background: rgba(22, 22, 26, .92);
   box-shadow: 0 6px 24px #0005, inset 0 1px #ffffff12;
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
 }
 
 header.MuiAppBar-root > .MuiToolbar-root:first-child > .MuiStack-root:has(> a[href="#/"]) {
@@ -189,10 +187,8 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation]:firs
   padding: 2px 0 !important;
   border: 1px solid #ffffff24 !important;
   border-radius: 22px !important;
-  background: rgba(25, 25, 29, .78) !important;
+  background: rgba(22, 22, 26, .92) !important;
   box-shadow: 0 6px 24px #0005, inset 0 1px #ffffff12 !important;
-  -webkit-backdrop-filter: blur(18px) !important;
-  backdrop-filter: blur(18px) !important;
 }
 
 html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation]:first-child > .MuiStack-root:has(> a[href="#/"]) {
