@@ -71,12 +71,43 @@
     page.prepend(brand);
   }
 
+  const DASHBOARD_ROUTE = /^\/?(dashboard|configurationpage|addplugin|plugins|users|libraries|scheduledtasks|networking|playback|logs|apikeys|devices|activity|branding|server|metadata|dlna|livetvsetup|encodingsettings|wizard)\b/i;
+
+  function isDashboardView() {
+    if (document.body?.classList.contains('dashboardDocument')) return true;
+    const route = location.hash.replace(/^#!?/, '').split('?')[0];
+    return DASHBOARD_ROUTE.test(route);
+  }
+
+  let savedSurface = null;
+  let savedAccent = null;
+
+  function syncDashboardBypass() {
+    const onDash = isDashboardView();
+    style.disabled = onDash;
+    const root = document.documentElement;
+    if (onDash) {
+      if (root.dataset.mistralSurface) {
+        savedSurface = root.dataset.mistralSurface;
+        delete root.dataset.mistralSurface;
+      }
+      if (root.dataset.mistralAccent) {
+        savedAccent = root.dataset.mistralAccent;
+        delete root.dataset.mistralAccent;
+      }
+    } else {
+      if (savedSurface && !root.dataset.mistralSurface) root.dataset.mistralSurface = savedSurface;
+      if (savedAccent && !root.dataset.mistralAccent) root.dataset.mistralAccent = savedAccent;
+    }
+  }
+
   let frame;
   function schedule() {
-    if (frame === undefined) frame = requestAnimationFrame(() => { frame = undefined; syncAuthBrand(); });
+    if (frame === undefined) frame = requestAnimationFrame(() => { frame = undefined; syncDashboardBypass(); syncAuthBrand(); });
   }
   const observer = new MutationObserver(schedule);
   observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   window.addEventListener('hashchange', schedule);
+  syncDashboardBypass();
   schedule();
 })();

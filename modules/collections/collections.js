@@ -46,7 +46,11 @@
     nextUp: 'Als Nächstes',
     inProgress: pct => `${pct} %`,
     completed: 'Komplett',
-    partOf: name => `Teil von ${name}`
+    partOf: name => `Teil von ${name}`,
+    missingHeading: 'Fehlt in dieser Sammlung',
+    requestMissing: 'Anfragen',
+    requestedMissing: 'Angefragt ✓',
+    processingMissing: 'In Bearbeitung'
   } : {
     title: 'Collections',
     launch: 'Collections',
@@ -82,7 +86,11 @@
     nextUp: 'Up next',
     inProgress: pct => `${pct}%`,
     completed: 'Completed',
-    partOf: name => `Part of ${name}`
+    partOf: name => `Part of ${name}`,
+    missingHeading: 'Missing from this collection',
+    requestMissing: 'Request',
+    requestedMissing: 'Requested ✓',
+    processingMissing: 'Processing'
   };
 
   function el(tag, name, text = '') {
@@ -581,6 +589,86 @@
         list.append(li);
       });
       detailView.append(list);
+      loadMissingParts(api, boxSet, children, detailView, detailToken);
+    }
+
+    const missingCache = new Map();
+    async function loadMissingParts(api, boxSet, children, container, token) {
+      if (!window.MistralSeerr?.openRequest) return;
+      const colTmdb = Number(boxSet.ProviderIds?.Tmdb) || 0;
+      const firstMovie = children.find(c => c.Type === 'Movie' && Number(c.ProviderIds?.Tmdb) > 0);
+      const movieTmdb = firstMovie ? Number(firstMovie.ProviderIds.Tmdb) : 0;
+      if (!colTmdb && !movieTmdb) return;
+
+      let parts = missingCache.get(boxSet.Id);
+      if (parts === undefined) {
+        try {
+          const params = { language: locale === 'de' ? 'de' : 'en' };
+          if (colTmdb > 0) params.collectionId = String(colTmdb);
+          else params.movieId = String(movieTmdb);
+          const res = await fetch(api.getUrl('Mistral/Seerr/Collection', params), {
+            headers: { Authorization: `MediaBrowser Token="${api.accessToken()}"` }
+          });
+          if (!res.ok) { missingCache.set(boxSet.Id, null); return; }
+          const data = await res.json();
+          parts = Array.isArray(data?.parts) ? data.parts : [];
+          missingCache.set(boxSet.Id, parts);
+        } catch {
+          return;
+        }
+      }
+      if (!parts || !parts.length || destroyed || token !== detailToken || activeCollection?.Id !== boxSet.Id) return;
+
+      const ownedIds = new Set(children.map(c => String(c.ProviderIds?.Tmdb || '')).filter(Boolean));
+      const ownedTitles = new Set(children.map(c => (c.Name || '').trim().toLowerCase()).filter(Boolean));
+      const missing = parts.filter(p =>
+        p.status !== 5
+        && !ownedIds.has(String(p.id))
+        && !ownedTitles.has((p.title || '').trim().toLowerCase())
+      );
+      if (!missing.length) return;
+
+      const head = el('div', 'list-head mistral-collections__missing-head');
+      head.append(el('h3', 'list-title', t.missingHeading));
+      const mList = el('ol', 'list');
+      for (const part of missing) {
+        const li = document.createElement('li');
+        const row = el('div', 'entry mistral-collections__entry--missing');
+        row.append(el('span', 'index', '·'));
+
+        const poster = el('span', 'poster');
+        if (part.poster && /^https:\/\/image\.tmdb\.org\//i.test(part.poster)) {
+          const img = makeImg(part.poster);
+          if (img) poster.append(img);
+        }
+        row.append(poster);
+
+        const info = el('span', 'entry-info');
+        info.append(el('strong', 'entry-title', part.title || ''));
+        if (part.year) info.append(el('span', 'entry-meta', part.year));
+        row.append(info);
+
+        const btn = el('button', 'req-btn');
+        btn.type = 'button';
+        if (part.status === 2) {
+          btn.textContent = t.requestedMissing;
+          btn.disabled = true;
+        } else if (part.status === 3) {
+          btn.textContent = t.processingMissing;
+          btn.disabled = true;
+        } else {
+          btn.textContent = t.requestMissing;
+          btn.addEventListener('click', () => {
+            window.MistralSeerr.openRequest(part, btn, () => {
+              part.status = 2;
+            });
+          });
+        }
+        row.append(btn);
+        li.append(row);
+        mList.append(li);
+      }
+      container.append(head, mList);
     }
 
     async function openCollection(boxSet) {
@@ -610,7 +698,7 @@
       try {
         const res = await api.getItems(user, {
           ParentId: boxSet.Id,
-          Fields: 'Overview,RunTimeTicks,ProductionYear,PremiereDate,CommunityRating,MediaSources,MediaStreams',
+          Fields: 'Overview,RunTimeTicks,ProductionYear,PremiereDate,CommunityRating,MediaSources,MediaStreams,ProviderIds',
           EnableImageTypes: 'Primary,Backdrop,Thumb',
           ImageTypeLimit: 1,
           EnableUserData: true
@@ -667,7 +755,7 @@
           Recursive: true,
           SortBy: 'SortName',
           SortOrder: 'Ascending',
-          Fields: 'Overview,ChildCount,RecursiveItemCount,DateCreated,ProductionYear',
+          Fields: 'Overview,ChildCount,RecursiveItemCount,DateCreated,ProductionYear,ProviderIds',
           EnableImageTypes: 'Primary,Backdrop,Logo,Thumb',
           ImageTypeLimit: 1,
           EnableUserData: true
@@ -749,7 +837,7 @@
             Recursive: true,
             SortBy: 'SortName',
             SortOrder: 'Ascending',
-            Fields: 'Overview,ChildCount,RecursiveItemCount,DateCreated,ProductionYear',
+            Fields: 'Overview,ChildCount,RecursiveItemCount,DateCreated,ProductionYear,ProviderIds',
             EnableImageTypes: 'Primary,Backdrop,Logo,Thumb',
             ImageTypeLimit: 1,
             EnableUserData: true
@@ -776,7 +864,7 @@
         const setsRes = await api.getItems(user, {
           IncludeItemTypes: 'BoxSet',
           Recursive: true,
-          Fields: 'Overview,ChildCount,RecursiveItemCount,DateCreated,ProductionYear',
+          Fields: 'Overview,ChildCount,RecursiveItemCount,DateCreated,ProductionYear,ProviderIds',
           EnableImageTypes: 'Primary,Backdrop,Logo,Thumb',
           ImageTypeLimit: 1,
           EnableUserData: true

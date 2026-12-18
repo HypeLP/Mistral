@@ -725,3 +725,39 @@
   font-weight: 450;
   font-variant-numeric: tabular-nums;
 }
+
+.mistral-collections__missing-head {
+  margin-top: 24px;
+}
+
+.mistral-collections__entry--missing {
+  opacity: .76;
+  border-style: dashed;
+}
+
+.mistral-collections__entry--missing:hover {
+  opacity: 1;
+}
+
+.mistral-collections__req-btn {
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mistral-accent);
+  color: var(--mistral-bg);
+  font: 600 .8rem/1.1 var(--mistral-font);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity var(--mistral-motion-fast) ease;
+}
+
+.mistral-collections__req-btn:hover:not(:disabled) {
+  opacity: .88;
+}
+
+.mistral-collections__req-btn:disabled {
+  background: var(--mistral-panel);
+  color: var(--mistral-muted);
+  cursor: default;
+}

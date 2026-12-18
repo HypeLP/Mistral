@@ -40,27 +40,42 @@
   padding-inline: var(--mistral-shelf-edge);
 }
 
-#homeTab .homeSectionsContainer .emby-scrollbuttons {
+:is(#homeTab .homeSectionsContainer, #itemDetailPage) .emby-scrollbuttons {
   min-width: 0;
   min-height: var(--mistral-shelf-heading-height);
-  gap: var(--mistral-space-1);
+  gap: 8px;
+}
+
+#homeTab .homeSectionsContainer .emby-scrollbuttons {
   padding: 0 calc(var(--mistral-shelf-edge) + var(--mistral-shelf-card-gap));
 }
 
-#homeTab .homeSectionsContainer .emby-scrollbuttons-button {
+:is(#homeTab .homeSectionsContainer, #itemDetailPage) .emby-scrollbuttons-button {
   display: grid;
   place-items: center;
-  inline-size: 36px;
-  block-size: 36px;
+  inline-size: 34px;
+  block-size: 34px;
   padding: 0;
-  border-radius: var(--mistral-control-radius);
-  background: var(--mistral-glass);
-  color: var(--mistral-muted);
+  border: 1px solid var(--mistral-line);
+  border-radius: 999px;
+  background: var(--mistral-glass-soft);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--mistral-text);
+  transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease, opacity var(--mistral-motion-fast) ease, transform var(--mistral-motion-fast) ease;
 }
 
-#homeTab .homeSectionsContainer .emby-scrollbuttons-button:not(:disabled):is(:hover, :focus-visible) {
+:is(#homeTab .homeSectionsContainer, #itemDetailPage) .emby-scrollbuttons-button:disabled {
+  opacity: .26;
+  border-color: transparent;
+  background: transparent;
+}
+
+:is(#homeTab .homeSectionsContainer, #itemDetailPage) .emby-scrollbuttons-button:not(:disabled):is(:hover, :focus-visible) {
   background: var(--mistral-hover);
-  color: var(--mistral-text);
+  border-color: var(--mistral-focus);
+  color: var(--mistral-accent);
+  transform: scale(1.06);
 }
 
 #homeTab .homeSectionsContainer .sectionTitleTextButton {

@@ -19,7 +19,12 @@
     openDetails: 'Details',
     dismiss: 'Schließen',
     min: 'Min.',
-    startsIn: s => `Startet in ${s} s`
+    startsIn: s => `Startet in ${s} s`,
+    skipIntro: 'Intro überspringen',
+    skipRecap: 'Recap überspringen',
+    skippedIntro: 'Intro übersprungen',
+    skippedRecap: 'Recap übersprungen',
+    undo: 'Rückgängig'
   } : {
     nextEpisode: 'Up next',
     nextInSeries: 'Next in collection',
@@ -28,7 +33,12 @@
     openDetails: 'Details',
     dismiss: 'Dismiss',
     min: 'min',
-    startsIn: s => `Starts in ${s}s`
+    startsIn: s => `Starts in ${s}s`,
+    skipIntro: 'Skip intro',
+    skipRecap: 'Skip recap',
+    skippedIntro: 'Intro skipped',
+    skippedRecap: 'Recap skipped',
+    undo: 'Undo'
   };
 
   let currentVideo = null;
@@ -36,6 +46,13 @@
   let currentItemId = '';
   let lookupPending = false;
   let outroStart = null;
+  let skipSegments = [];
+  let skipPill = null;
+  let activeSkipSeg = null;
+  let undoToast = null;
+  let undoTimer = null;
+  const autoSkippedIds = new Set();
+  const dismissedSkipIds = new Set();
   let nextCandidate = null;
   let dismissedForId = '';
   let card = null;
@@ -62,12 +79,42 @@
     countdownNode = null;
   }
 
+  function removeSkipPill() {
+    skipPill?.remove();
+    skipPill = null;
+    activeSkipSeg = null;
+    document.body.classList.remove('mistral-skip-active');
+  }
+
+  function removeUndoToast() {
+    clearTimeout(undoTimer);
+    undoTimer = null;
+    undoToast?.remove();
+    undoToast = null;
+  }
+
+  function isAutoSkipEnabled() {
+    try {
+      const api = window.ApiClient;
+      const key = `mistral:settings:${api?.serverId?.() || 'default'}:${api?.getCurrentUserId?.() || 'anon'}`;
+      const raw = JSON.parse(localStorage.getItem(key) || 'null');
+      return Boolean(raw?.autoSkipIntro);
+    } catch {
+      return false;
+    }
+  }
+
   function reset() {
     removeCard();
+    removeSkipPill();
+    removeUndoToast();
     currentSrc = '';
     currentItemId = '';
     lookupPending = false;
     outroStart = null;
+    skipSegments = [];
+    autoSkippedIds.clear();
+    dismissedSkipIds.clear();
     nextCandidate = null;
     autoTriggered = false;
   }
@@ -116,22 +163,30 @@
     }
   }
 
-  async function findOutroSeconds(api, itemId) {
-    if (!validId(itemId)) return null;
+  async function fetchSegments(api, itemId) {
+    const out = { outro: null, skips: [] };
+    if (!validId(itemId)) return out;
     try {
       const res = await fetch(api.getUrl(`MediaSegments/${encodeURIComponent(itemId)}`), {
         headers: { Authorization: `MediaBrowser Token="${api.accessToken()}"` }
       });
-      if (!res.ok) return null;
+      if (!res.ok) return out;
       const data = await res.json();
-      const outro = (data.Items || []).find(seg => String(seg.Type || '').toLowerCase() === 'outro');
-      if (outro && Number.isFinite(outro.StartTicks) && outro.StartTicks > 0) {
-        return outro.StartTicks / 10_000_000;
+      for (const seg of data.Items || []) {
+        const type = String(seg.Type || '').toLowerCase();
+        const start = Number(seg.StartTicks) / 10_000_000;
+        const end = Number(seg.EndTicks) / 10_000_000;
+        if (!Number.isFinite(start) || start < 0) continue;
+        if (type === 'outro' && start > 0 && out.outro === null) {
+          out.outro = start;
+        } else if ((type === 'intro' || type === 'recap') && Number.isFinite(end) && end - start >= 2) {
+          out.skips.push({ id: `${type}:${Math.round(start)}`, type, start, end });
+        }
       }
     } catch {
       // MediaSegments optional.
     }
-    return null;
+    return out;
   }
 
   async function findNextMovie(api, userId, movie) {
@@ -175,7 +230,10 @@
       const playing = await findNowPlaying(api, userId);
       if (!playing || (video.currentSrc || video.src) !== src || !validId(playing.Id)) return;
       currentItemId = playing.Id;
-      outroStart = await findOutroSeconds(api, playing.Id);
+      const segs = await fetchSegments(api, playing.Id);
+      if ((video.currentSrc || video.src) !== src) return;
+      outroStart = segs.outro;
+      skipSegments = segs.skips;
 
       if (playing.Type === 'Episode' && validId(playing.SeriesId)) {
         const eps = await api.getEpisodes(playing.SeriesId, {
@@ -256,6 +314,69 @@
     document.body.append(card);
   }
 
+  function showSkipPill(video, seg) {
+    if (skipPill && activeSkipSeg?.id === seg.id) return;
+    removeSkipPill();
+    activeSkipSeg = seg;
+    const btn = el('button', 'skip show-focus');
+    btn.type = 'button';
+    const label = seg.type === 'recap' ? t.skipRecap : t.skipIntro;
+    btn.append(document.createTextNode(label));
+    const arrow = el('span', 'skip-icon', '⏭');
+    arrow.setAttribute('aria-hidden', 'true');
+    btn.append(arrow);
+    btn.addEventListener('pointerdown', ev => ev.stopPropagation());
+    btn.addEventListener('click', ev => {
+      ev.stopPropagation();
+      autoSkippedIds.add(seg.id);
+      video.currentTime = Math.min(video.duration - 0.5, seg.end);
+      removeSkipPill();
+    });
+    skipPill = btn;
+    document.body.classList.add('mistral-skip-active');
+    document.body.append(btn);
+  }
+
+  function showUndoToast(video, seg) {
+    removeUndoToast();
+    const toast = el('div', 'undo');
+    toast.setAttribute('role', 'status');
+    toast.append(el('span', 'undo-text', seg.type === 'recap' ? t.skippedRecap : t.skippedIntro));
+    const undoBtn = el('button', 'undo-btn show-focus', t.undo);
+    undoBtn.type = 'button';
+    undoBtn.addEventListener('pointerdown', ev => ev.stopPropagation());
+    undoBtn.addEventListener('click', ev => {
+      ev.stopPropagation();
+      video.currentTime = Math.max(0, seg.start);
+      removeUndoToast();
+    });
+    toast.append(undoBtn);
+    undoToast = toast;
+    document.body.append(toast);
+    undoTimer = setTimeout(removeUndoToast, 4500);
+  }
+
+  function updateSkip(video) {
+    if (!skipSegments.length) {
+      removeSkipPill();
+      return;
+    }
+    const now = video.currentTime;
+    const seg = skipSegments.find(s => now >= s.start && now < s.end - 0.8);
+    if (!seg || dismissedSkipIds.has(seg.id)) {
+      removeSkipPill();
+      return;
+    }
+    if (isAutoSkipEnabled() && !autoSkippedIds.has(seg.id) && !video.paused) {
+      autoSkippedIds.add(seg.id);
+      removeSkipPill();
+      video.currentTime = Math.min(video.duration - 0.5, seg.end);
+      showUndoToast(video, seg);
+      return;
+    }
+    showSkipPill(video, seg);
+  }
+
   function onTimeUpdate(event) {
     const video = event.target;
     if (!(video instanceof HTMLVideoElement) || !video.closest('.videoPlayerContainer')) return;
@@ -281,10 +402,12 @@
     const userId = api?.getCurrentUserId?.();
     if (!api || !userId) return;
 
-    if (!currentItemId && !lookupPending && video.currentTime > 10) {
+    if (!currentItemId && !lookupPending && video.currentTime > 0.5) {
       resolveNext(api, userId, video);
       return;
     }
+
+    updateSkip(video);
 
     if (!nextCandidate || !currentItemId || dismissedForId === currentItemId) return;
 
@@ -310,16 +433,30 @@
   }
 
   function onKeyDown(event) {
-    if (card && event.key === 'Escape') {
-      dismissedForId = currentItemId;
-      removeCard();
+    if (event.key === 'Escape') {
+      if (card) {
+        dismissedForId = currentItemId;
+        removeCard();
+      }
+      if (skipPill && activeSkipSeg) {
+        dismissedSkipIds.add(activeSkipSeg.id);
+        removeSkipPill();
+      }
+      if (undoToast) removeUndoToast();
+    } else if ((event.key === 's' || event.key === 'S') && skipPill && activeSkipSeg && currentVideo && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const target = event.target;
+      if (target instanceof Element && target.closest('input, textarea, select')) return;
+      event.preventDefault();
+      autoSkippedIds.add(activeSkipSeg.id);
+      currentVideo.currentTime = Math.min(currentVideo.duration - 0.5, activeSkipSeg.end);
+      removeSkipPill();
     }
   }
 
   document.addEventListener('timeupdate', onTimeUpdate, true);
   document.addEventListener('emptied', event => { if (event.target === currentVideo) reset(); }, true);
   window.addEventListener('keydown', onKeyDown, true);
-  window.addEventListener('hashchange', removeCard);
+  window.addEventListener('hashchange', () => { removeCard(); removeSkipPill(); removeUndoToast(); });
 
   window.MistralUpNext = {
     destroy() {

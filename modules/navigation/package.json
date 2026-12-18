@@ -1,6 +1,6 @@
 {
   "name": "mistral-navigation",
-  "version": "0.3.4",
+  "version": "0.6.2",
   "private": true,
   "description": "Segmented library navigation and a left-hand taskbar",
   "scripts": {

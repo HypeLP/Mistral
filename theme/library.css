@@ -10,33 +10,65 @@ body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
   min-width: 0;
   text-align: start;
   color: var(--mistral-text);
-  font: 650 clamp(1.05rem, 2vw, 1.65rem)/1.2 var(--mistral-font);
+  font: 650 clamp(1.05rem, 2vw, 1.55rem)/1.2 var(--mistral-font);
   letter-spacing: var(--mistral-title-tracking);
-  padding-inline: .45rem;
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  text-transform: none;
+  transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease;
+}
+
+body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) > .MuiButton-root:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: var(--mistral-glass-soft) !important;
+  border-color: var(--mistral-line);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiChip-root {
+  border: 1px solid var(--mistral-line);
+  background: var(--mistral-glass-soft);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--mistral-muted);
+  font: 600 .8rem/1 var(--mistral-font);
+  font-variant-numeric: tabular-nums;
 }
 
 body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-root {
   align-items: center;
-  gap: 2px;
+  gap: 6px;
   box-shadow: none;
 }
 
 body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-contained {
   position: relative;
-  background: var(--mistral-surface);
-  border-radius: var(--mistral-control-radius);
-  padding-inline: var(--mistral-space-1);
+  gap: 2px;
+  background: var(--mistral-glass-soft);
+  border: 1px solid var(--mistral-line);
+  border-radius: 999px;
+  padding: 3px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped {
-  border: 0;
-  border-radius: var(--mistral-control-radius);
-  box-shadow: none;
-  color: var(--mistral-muted);
+  border: 0 !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  min-height: 32px;
+  padding-inline: 12px;
+  color: var(--mistral-text);
   background: transparent;
+  text-transform: none;
+  font: 550 .86rem/1.15 var(--mistral-font);
+  transition: background-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease;
 }
 
 body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
@@ -45,23 +77,52 @@ body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
 }
 
 body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
-  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped .MuiSvgIcon-root {
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiIconButton-root {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--mistral-line);
+  border-radius: 999px;
+  background: var(--mistral-glass-soft);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--mistral-text);
+  transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease, transform var(--mistral-motion-fast) ease;
+}
+
+body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiIconButton-root:not(.Mui-disabled):is(:hover, .Mui-focusVisible, [aria-expanded="true"]) {
+  background: var(--mistral-hover) !important;
+  border-color: var(--mistral-focus);
+  color: var(--mistral-accent);
+  transform: scale(1.05);
+}
+
+body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiIconButton-root.Mui-disabled {
+  opacity: .28;
+  border-color: transparent;
+  background: transparent;
+}
+
+body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) :is(.MuiButtonGroup-grouped, .MuiIconButton-root) .MuiSvgIcon-root {
   font-size: 1.15rem;
 }
 
 body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
-  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped .MuiTouchRipple-root {
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) :is(.MuiButtonGroup-grouped, .MuiIconButton-root, .MuiButton-root) .MuiTouchRipple-root {
   display: none;
 }
 
 body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped:not(.Mui-disabled):is(:hover, .Mui-focusVisible, [aria-expanded="true"]) {
-  color: var(--mistral-text);
+  color: var(--mistral-accent);
   background: var(--mistral-hover);
 }
 
 body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
-  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped.Mui-disabled { color: var(--mistral-muted); opacity: .4; }
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped.Mui-disabled { color: var(--mistral-muted); opacity: .35; }
 
 body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) :is(button:focus-visible, .Mui-focusVisible) {

@@ -3,38 +3,58 @@ body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPassword
   background: var(--mistral-bg) !important;
 }
 
-/* Hide the empty top navigation bar on standalone auth and loading/unauthenticated screens. */
-body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage):not(.hide)) :is(header.MuiAppBar-root, .skinHeader),
+/* Hide top & side navigation bars on standalone auth, loading/unauthenticated and active video player screens. */
+body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage, #videoOsdPage):not(.hide)) :is(header.MuiAppBar-root, .skinHeader),
+body:has(.videoPlayerContainer) :is(header.MuiAppBar-root, .skinHeader),
 body:not(.dashboardDocument):has(header.MuiAppBar-root):not(:has(header.MuiAppBar-root [aria-controls="app-user-menu"])):not(:has(header.MuiAppBar-root a[href="#/"] ~ a[href^="#/"])) :is(header.MuiAppBar-root, .skinHeader) {
   display: none !important;
 }
 
-/* Cinematic OLED loading overlay while Jellyfin connects or boots (before a user session is active). */
-.docspinner {
-  --mistral-spinner-size: 36px;
+/* Modern minimal cinema ring spinner replacing Jellyfin's legacy Material Design spinner. */
+@keyframes mistral-spin {
+  to { transform: rotate(360deg); }
 }
-body:not(:has(header.MuiAppBar-root [aria-controls="app-user-menu"])) .docspinner.mdl-spinner.is-active:not(.hide) {
+
+.docspinner.mdl-spinner.is-active:not(.hide) {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+}
+
+.docspinner.mdl-spinner.is-active:not(.hide) .mdl-spinner__layer {
+  display: none !important;
+}
+
+.docspinner.mdl-spinner.is-active:not(.hide)::after {
+  content: "";
+  width: 38px;
+  height: 38px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, .14);
+  border-top-color: var(--mistral-accent);
+  animation: mistral-spin 720ms cubic-bezier(.45, .15, .55, .85) infinite;
+}
+
+/* Fullscreen OLED backdrop while booting before login or while starting/buffering video playback. */
+body:not(:has(header.MuiAppBar-root [aria-controls="app-user-menu"])) .docspinner.mdl-spinner.is-active:not(.hide),
+body:has(#videoOsdPage:not(.hide), .videoPlayerContainer) .docspinner.mdl-spinner.is-active:not(.hide) {
   position: fixed !important;
   inset: 0 !important;
   width: 100vw !important;
   height: 100vh !important;
   margin: 0 !important;
   z-index: 9999 !important;
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
   background:
     radial-gradient(ellipse 68% 48% at 50% 0%, rgba(124, 146, 184, .16), transparent 72%),
     var(--mistral-bg) !important;
 }
-body:not(:has(header.MuiAppBar-root [aria-controls="app-user-menu"])) .docspinner.mdl-spinner.is-active:not(.hide) .mdl-spinner__layer {
-  width: var(--mistral-spinner-size) !important;
-  height: var(--mistral-spinner-size) !important;
-  margin: auto;
-  inset: 0;
-}
-.docspinner.mdl-spinner .mdl-spinner__layer {
-  border-color: var(--mistral-text) !important;
+
+@media (prefers-reduced-motion: reduce) {
+  .docspinner.mdl-spinner.is-active:not(.hide)::after {
+    animation-duration: 1.8s;
+  }
 }
 
 body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage):not(.hide)) main:has(> .skinBody) {

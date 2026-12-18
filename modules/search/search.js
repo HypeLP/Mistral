@@ -134,10 +134,34 @@
     let generation = 0;
     let recentCache = null;
     let seerrAvailable = null;
+    let seerrCanManage = false;
     let activeDialog = null;
+    let trendingKind = 'all';
+    const trendingCache = new Map();
 
     const reqCopy = language === 'de' ? {
       heading: 'Nicht in deiner Bibliothek – Anfragen',
+      discoverHeading: 'Entdecken & Anfragen',
+      tabTrending: 'Trending',
+      tabMovies: 'Filme',
+      tabTv: 'Serien',
+      tabAnime: 'Anime',
+      myRequests: 'Meine Requests',
+      allRequests: 'Alle Requests',
+      requestsTitle: 'Anfragen',
+      filterAll: 'Alle',
+      filterPending: 'Ausstehend',
+      filterApproved: 'Freigegeben',
+      filterAvailable: 'Verfügbar',
+      reqPending: 'Ausstehend',
+      reqApproved: 'Freigegeben',
+      reqDeclined: 'Abgelehnt',
+      approve: 'Annehmen',
+      decline: 'Ablehnen',
+      remove: 'Löschen',
+      noRequests: 'Keine Anfragen vorhanden.',
+      loadingRequests: 'Anfragen werden geladen …',
+      by: name => `von ${name}`,
       request: 'Anfragen',
       sending: 'Wird gesendet …',
       requested: 'Angefragt ✓',
@@ -166,6 +190,27 @@
       defaultTag: 'Standard'
     } : {
       heading: 'Not in your library – Request',
+      discoverHeading: 'Discover & Request',
+      tabTrending: 'Trending',
+      tabMovies: 'Movies',
+      tabTv: 'Series',
+      tabAnime: 'Anime',
+      myRequests: 'My requests',
+      allRequests: 'All requests',
+      requestsTitle: 'Requests',
+      filterAll: 'All',
+      filterPending: 'Pending',
+      filterApproved: 'Approved',
+      filterAvailable: 'Available',
+      reqPending: 'Pending',
+      reqApproved: 'Approved',
+      reqDeclined: 'Declined',
+      approve: 'Approve',
+      decline: 'Decline',
+      remove: 'Delete',
+      noRequests: 'No requests yet.',
+      loadingRequests: 'Loading requests…',
+      by: name => `by ${name}`,
       request: 'Request',
       sending: 'Sending …',
       requested: 'Requested ✓',
@@ -210,14 +255,224 @@
         const res = await fetch(api.getUrl('Mistral/Seerr/Status'), {
           headers: { Authorization: `MediaBrowser Token="${api.accessToken()}"` }
         });
-        if (!res.ok) { seerrAvailable = false; return false; }
+        if (!res.ok) { seerrAvailable = false; seerrCanManage = false; return false; }
         const data = await res.json();
         seerrAvailable = Boolean(data?.configured);
+        seerrCanManage = Boolean(data?.canManage);
+        if (seerrAvailable) myRequestsBtn.hidden = false;
         return seerrAvailable;
       } catch {
         seerrAvailable = false;
+        seerrCanManage = false;
         return false;
       }
+    }
+
+    async function fetchTrending(kind) {
+      if (trendingCache.has(kind)) return trendingCache.get(kind);
+      if (!(await checkSeerr())) return [];
+      try {
+        const res = await fetch(api.getUrl('Mistral/Seerr/Trending', { type: kind, language }), {
+          headers: { Authorization: `MediaBrowser Token="${api.accessToken()}"` }
+        });
+        if (!res.ok) return [];
+        const list = await res.json();
+        const safe = Array.isArray(list) ? list : [];
+        trendingCache.set(kind, safe);
+        return safe;
+      } catch {
+        return [];
+      }
+    }
+
+    function openRequestsManager(triggerBtn) {
+      closeRequestDialog();
+      const dialog = element('dialog', 'req-dialog mistral-search__mgr-dialog');
+      dialog.setAttribute('aria-label', reqCopy.requestsTitle);
+
+      const head = element('div', 'req-dialog-head');
+      const titleWrap = element('div', 'req-dialog-info');
+      titleWrap.append(element('h3', 'req-dialog-title', reqCopy.requestsTitle));
+      const closeBtn = element('button', 'req-dialog-close');
+      closeBtn.type = 'button';
+      closeBtn.setAttribute('aria-label', reqCopy.close);
+      closeBtn.addEventListener('click', closeRequestDialog);
+      head.append(titleWrap, closeBtn);
+
+      let scope = 'mine';
+      let filter = 'all';
+
+      const controls = element('div', 'mgr-controls');
+      if (seerrCanManage) {
+        const scopeBar = element('div', 'mgr-pills');
+        for (const [val, label] of [['mine', reqCopy.myRequests], ['all', reqCopy.allRequests]]) {
+          const b = element('button', 'mgr-pill', label);
+          b.type = 'button';
+          b.setAttribute('aria-pressed', String(val === scope));
+          b.addEventListener('click', () => {
+            if (scope === val) return;
+            scope = val;
+            for (const el of scopeBar.children) el.setAttribute('aria-pressed', String(el === b));
+            load();
+          });
+          scopeBar.append(b);
+        }
+        controls.append(scopeBar);
+      }
+
+      const filterBar = element('div', 'mgr-pills');
+      for (const [val, label] of [
+        ['all', reqCopy.filterAll],
+        ['pending', reqCopy.filterPending],
+        ['approved', reqCopy.filterApproved],
+        ['available', reqCopy.filterAvailable]
+      ]) {
+        const b = element('button', 'mgr-pill', label);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(val === filter));
+        b.addEventListener('click', () => {
+          if (filter === val) return;
+          filter = val;
+          for (const el of filterBar.children) el.setAttribute('aria-pressed', String(el === b));
+          load();
+        });
+        filterBar.append(b);
+      }
+      controls.append(filterBar);
+
+      const listBox = element('div', 'mgr-list');
+      dialog.append(head, controls, listBox);
+
+      dialog.addEventListener('click', ev => { if (ev.target === dialog) closeRequestDialog(); });
+      dialog.addEventListener('close', () => {
+        if (activeDialog === dialog) activeDialog = null;
+        dialog.remove();
+        triggerBtn?.focus?.();
+      });
+
+      function statusBadgeText(item) {
+        if (item.mediaStatus === 5) return reqCopy.statusAvailable;
+        if (item.mediaStatus === 3) return reqCopy.statusProcessing;
+        if (item.status === 3) return reqCopy.reqDeclined;
+        if (item.status === 2) return reqCopy.reqApproved;
+        return reqCopy.reqPending;
+      }
+
+      function statusBadgeClass(item) {
+        if (item.mediaStatus === 5) return 'mgr-badge mgr-badge--ok';
+        if (item.status === 3) return 'mgr-badge mgr-badge--bad';
+        if (item.status === 1) return 'mgr-badge mgr-badge--wait';
+        return 'mgr-badge';
+      }
+
+      async function load() {
+        listBox.replaceChildren(element('p', 'req-dialog-note', reqCopy.loadingRequests));
+        try {
+          const res = await fetch(api.getUrl('Mistral/Seerr/Requests', { scope, filter, language }), {
+            headers: { Authorization: `MediaBrowser Token="${api.accessToken()}"` }
+          });
+          if (activeDialog !== dialog) return;
+          if (!res.ok) {
+            listBox.replaceChildren(element('p', 'req-dialog-error', reqCopy.failed));
+            return;
+          }
+          const items = await res.json();
+          if (!Array.isArray(items) || !items.length) {
+            listBox.replaceChildren(element('p', 'req-dialog-note', reqCopy.noRequests));
+            return;
+          }
+          listBox.replaceChildren();
+          for (const item of items) {
+            const row = element('div', 'mgr-row');
+            const art = element('span', 'mgr-art');
+            art.setAttribute('aria-hidden', 'true');
+            art.append(icon(item.mediaType === 'tv' ? 'tv' : 'movie'));
+            if (item.poster && /^https:\/\/image\.tmdb\.org\//i.test(item.poster)) {
+              const img = element('img');
+              img.alt = '';
+              img.loading = 'lazy';
+              img.referrerPolicy = 'no-referrer';
+              img.src = item.poster;
+              img.addEventListener('error', () => img.remove(), { once: true });
+              art.append(img);
+            }
+
+            const info = element('div', 'mgr-info');
+            const titleLine = element('div', 'mgr-title-line');
+            titleLine.append(element('strong', 'mgr-title', item.title || ''));
+            if (item.is4k) titleLine.append(element('span', 'mgr-tag', '4K'));
+            info.append(titleLine);
+
+            const parts = [
+              item.year,
+              item.mediaType === 'tv' ? reqCopy.series : reqCopy.movie,
+              scope === 'all' && item.requestedBy ? reqCopy.by(item.requestedBy) : ''
+            ].filter(Boolean);
+            if (parts.length) info.append(element('span', 'mgr-meta', parts.join(' · ')));
+
+            const actions = element('div', 'mgr-actions');
+            const badge = document.createElement('span');
+            badge.className = statusBadgeClass(item).split(' ').map(c => 'mistral-search__' + c).join(' ');
+            badge.textContent = statusBadgeText(item);
+            actions.append(badge);
+
+            if (seerrCanManage && item.status === 1) {
+              const okBtn = element('button', 'mgr-act mgr-act--ok', '✓');
+              okBtn.type = 'button';
+              okBtn.title = reqCopy.approve;
+              okBtn.setAttribute('aria-label', reqCopy.approve);
+              okBtn.addEventListener('click', async () => {
+                okBtn.disabled = true;
+                const r = await fetch(api.getUrl(`Mistral/Seerr/Requests/${item.id}/approve`), {
+                  method: 'POST',
+                  headers: { Authorization: `MediaBrowser Token="${api.accessToken()}"` }
+                }).catch(() => null);
+                if (r?.ok) { trendingCache.clear(); load(); } else { okBtn.disabled = false; }
+              });
+
+              const noBtn = element('button', 'mgr-act mgr-act--bad', '✕');
+              noBtn.type = 'button';
+              noBtn.title = reqCopy.decline;
+              noBtn.setAttribute('aria-label', reqCopy.decline);
+              noBtn.addEventListener('click', async () => {
+                noBtn.disabled = true;
+                const r = await fetch(api.getUrl(`Mistral/Seerr/Requests/${item.id}/decline`), {
+                  method: 'POST',
+                  headers: { Authorization: `MediaBrowser Token="${api.accessToken()}"` }
+                }).catch(() => null);
+                if (r?.ok) { trendingCache.clear(); load(); } else { noBtn.disabled = false; }
+              });
+              actions.append(okBtn, noBtn);
+            }
+
+            if (seerrCanManage || item.status !== 2 || item.mediaStatus !== 5) {
+              const delBtn = element('button', 'mgr-act', '×');
+              delBtn.type = 'button';
+              delBtn.title = reqCopy.remove;
+              delBtn.setAttribute('aria-label', reqCopy.remove);
+              delBtn.addEventListener('click', async () => {
+                delBtn.disabled = true;
+                const r = await fetch(api.getUrl(`Mistral/Seerr/Requests/${item.id}`), {
+                  method: 'DELETE',
+                  headers: { Authorization: `MediaBrowser Token="${api.accessToken()}"` }
+                }).catch(() => null);
+                if (r?.ok) { trendingCache.clear(); load(); } else { delBtn.disabled = false; }
+              });
+              actions.append(delBtn);
+            }
+
+            row.append(art, info, actions);
+            listBox.append(row);
+          }
+        } catch {
+          if (activeDialog === dialog) listBox.replaceChildren(element('p', 'req-dialog-error', reqCopy.failed));
+        }
+      }
+
+      activeDialog = dialog;
+      document.body.append(dialog);
+      dialog.showModal();
+      load();
     }
 
     async function searchSeerr(term) {
@@ -243,7 +498,7 @@
       dlg.remove();
     }
 
-    async function openRequestDialog(entry, triggerBtn) {
+    async function openRequestDialog(entry, triggerBtn, onRequested) {
       closeRequestDialog();
 
       const dialog = element('dialog', 'req-dialog');
@@ -270,7 +525,6 @@
       const closeBtn = element('button', 'req-dialog-close');
       closeBtn.type = 'button';
       closeBtn.setAttribute('aria-label', reqCopy.close);
-      closeBtn.textContent = '×';
       closeBtn.addEventListener('click', closeRequestDialog);
 
       header.append(thumb, headInfo, closeBtn);
@@ -300,7 +554,7 @@
       dialog.addEventListener('close', () => {
         if (activeDialog === dialog) activeDialog = null;
         dialog.remove();
-        triggerBtn.focus();
+        triggerBtn?.focus?.();
       });
 
       activeDialog = dialog;
@@ -529,9 +783,13 @@
             body: JSON.stringify(payload)
           });
           if (res.ok || res.status === 409) {
-            triggerBtn.textContent = reqCopy.requested;
-            triggerBtn.disabled = true;
+            if (triggerBtn) {
+              triggerBtn.textContent = reqCopy.requested;
+              triggerBtn.disabled = true;
+            }
             entry.status = 2;
+            trendingCache.clear();
+            onRequested?.();
             closeRequestDialog();
             return;
           }
@@ -610,6 +868,7 @@
     }
 
     async function showRecent(ticket) {
+      const container = document.createDocumentFragment();
       try {
         if (!recentCache) {
           const response = await api.getItems(userId, {
@@ -623,25 +882,78 @@
           });
           recentCache = response.Items || [];
         }
-        if (ticket !== generation || input.value.trim().length > 0 || !recentCache.length) return;
+        if (ticket !== generation || input.value.trim().length > 0) return;
         const filtered = activeType && activeType !== 'Episode'
           ? recentCache.filter(item => item.Type === activeType)
           : recentCache;
-        if (!filtered.length) return;
-        const section = element('section', 'group');
-        section.append(element('h2', 'group-title', language === 'de' ? 'Kürzlich hinzugefügt' : 'Recently added'));
-        const list = element('ul', 'list');
-        for (const item of filtered) {
-          const li = document.createElement('li');
-          const group = item.Type === 'Series' ? groups[1] : groups[0];
-          li.append(resultLink(item, group, api));
-          list.append(li);
+        if (filtered.length) {
+          const section = element('section', 'group');
+          section.append(element('h2', 'group-title', language === 'de' ? 'Kürzlich hinzugefügt' : 'Recently added'));
+          const list = element('ul', 'list');
+          for (const item of filtered) {
+            const li = document.createElement('li');
+            const group = item.Type === 'Series' ? groups[1] : groups[0];
+            li.append(resultLink(item, group, api));
+            list.append(li);
+          }
+          section.append(list);
+          container.append(section);
         }
-        section.append(list);
-        results.replaceChildren(section);
       } catch {
         // Keep empty search screen clean if suggestions fail.
       }
+      if (ticket !== generation || input.value.trim().length > 0) return;
+      results.replaceChildren(container);
+
+      if (activeType === 'Episode') return;
+      if (!(await checkSeerr()) || ticket !== generation || input.value.trim().length > 0) return;
+
+      const discover = element('section', 'group');
+      const dHead = element('div', 'discover-head');
+      dHead.append(element('h2', 'group-title', reqCopy.discoverHeading));
+      const tabs = element('div', 'mgr-pills');
+      const gridWrap = element('div', 'discover-grid');
+
+      async function renderKind(kind) {
+        trendingKind = kind;
+        for (const el of tabs.children) el.setAttribute('aria-pressed', String(el.dataset.kind === kind));
+        const items = await fetchTrending(kind);
+        if (ticket !== generation || input.value.trim().length > 0 || trendingKind !== kind) return;
+        const visible = items.filter(entry => {
+          if (activeType === 'Movie' && entry.mediaType !== 'movie') return false;
+          if (activeType === 'Series' && entry.mediaType !== 'tv') return false;
+          return entry.status !== 5;
+        }).slice(0, 12);
+        if (!visible.length) {
+          gridWrap.replaceChildren(element('p', 'req-dialog-note', t.empty));
+          return;
+        }
+        const ul = element('ul', 'list');
+        for (const entry of visible) {
+          const li = document.createElement('li');
+          li.append(requestCard(entry));
+          ul.append(li);
+        }
+        gridWrap.replaceChildren(ul);
+      }
+
+      for (const [kind, label] of [
+        ['all', reqCopy.tabTrending],
+        ['movie', reqCopy.tabMovies],
+        ['tv', reqCopy.tabTv],
+        ['anime', reqCopy.tabAnime]
+      ]) {
+        const b = element('button', 'mgr-pill', label);
+        b.type = 'button';
+        b.dataset.kind = kind;
+        b.setAttribute('aria-pressed', String(kind === trendingKind));
+        b.addEventListener('click', () => renderKind(kind));
+        tabs.append(b);
+      }
+      dHead.append(tabs);
+      discover.append(dHead, gridWrap);
+      results.append(discover);
+      renderKind(trendingKind);
     }
 
     function queue() {
@@ -747,7 +1059,11 @@
       });
       filters.append(filter);
     }
-    filters.append(nativeToggle);
+    const myRequestsBtn = button('switch', reqCopy.myRequests);
+    myRequestsBtn.classList.add('mistral-search__my-requests');
+    myRequestsBtn.hidden = true;
+    myRequestsBtn.addEventListener('click', () => openRequestsManager(myRequestsBtn));
+    filters.append(myRequestsBtn, nativeToggle);
 
     const nativeReturn = button('native-return', t.enhanced);
     nativeReturn.hidden = true;
@@ -780,9 +1096,13 @@
     });
 
     const fromNativeInput = page.contains(document.activeElement);
-    page.append(panel, nativeReturn);
+    const nativeFields = page.querySelector('.searchFields');
+    if (nativeFields) nativeFields.after(nativeReturn);
+    else page.prepend(nativeReturn);
+    page.append(panel);
     page.setAttribute('data-mistral-search', '');
     if (fromNativeInput && !matchMedia('(pointer: coarse)').matches) input.focus();
+    checkSeerr();
     showRecent(generation);
 
     return () => {

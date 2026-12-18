@@ -46,7 +46,7 @@ body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContaine
   width: 100vw;
   height: clamp(600px, 80vh, 1500px) !important;
   overflow: hidden !important;
-  background: #000;
+  background: var(--mistral-bg);
 }
 body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContainer::after {
   content: "";
@@ -55,8 +55,8 @@ body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContaine
   z-index: 2;
   pointer-events: none;
   background:
-    linear-gradient(180deg, #0003 0%, transparent 20%, #0002 38%, #000a 68%, #000 96%),
-    linear-gradient(90deg, #000e 0%, #000c 34%, #0007 60%, #0002 100%);
+    linear-gradient(180deg, rgba(0, 0, 0, .2) 0%, transparent 20%, rgba(0, 0, 0, .14) 38%, rgba(0, 0, 0, .62) 66%, var(--mistral-bg) 94%),
+    linear-gradient(90deg, var(--mistral-bg) 0%, rgba(0, 0, 0, .74) 34%, rgba(0, 0, 0, .42) 60%, rgba(0, 0, 0, .12) 100%);
 }
 body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
   filter: brightness(.9) saturate(.96) !important;

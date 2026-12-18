@@ -1,6 +1,6 @@
 {
   "name": "jellyfin-mistral-theme",
-  "version": "1.4.36",
+  "version": "1.4.54",
   "private": true,
   "description": "Independent Mistral modules for Jellyfin Web",
   "scripts": {

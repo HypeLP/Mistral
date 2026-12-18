@@ -10,10 +10,71 @@
   const SETTINGS_DEFAULTS = {
     libraryBackground: 'backdrop',
     detailParallax: true,
-    hideMyMedia: false,
+    hideMyMedia: true,
+    autoSkipIntro: false,
     themeSurface: 'oled',
-    themeAccent: 'white'
+    themeAccent: 'white',
+    libraryIcons: {}
   };
+  const LIBRARY_ICONS = [
+    ['default', 'Auto', 'Auto', ''],
+    ['none', 'Kein Icon', 'No icon', ''],
+    ['movie', 'Film', 'Movie', 'movie'],
+    ['theaters', 'Kino', 'Cinema', 'theaters'],
+    ['local_movies', 'Filmstreifen', 'Filmstrip', 'local_movies'],
+    ['tv', 'Serien', 'TV', 'tv'],
+    ['live_tv', 'Live TV', 'Live TV', 'live_tv'],
+    ['ondemand_video', 'Streaming', 'Video', 'ondemand_video'],
+    ['auto_awesome', 'Anime', 'Anime', 'auto_awesome'],
+    ['animation', 'Animation', 'Animation', 'animation'],
+    ['cruelty_free', 'Cute / Slice of Life', 'Anime cute', 'cruelty_free'],
+    ['bolt', 'Action / Shonen', 'Action', 'bolt'],
+    ['local_fire_department', 'Trending / Hype', 'Fire', 'local_fire_department'],
+    ['rocket_launch', 'Sci-Fi', 'Sci-Fi', 'rocket_launch'],
+    ['castle', 'Fantasy', 'Fantasy', 'castle'],
+    ['psychology', 'Thriller / Mystery', 'Thriller', 'psychology'],
+    ['mood_bad', 'Horror', 'Horror', 'mood_bad'],
+    ['sentiment_very_satisfied', 'Komödie', 'Comedy', 'sentiment_very_satisfied'],
+    ['favorite', 'Romantik / Favoriten', 'Romance', 'favorite'],
+    ['family_restroom', 'Familie', 'Family', 'family_restroom'],
+    ['child_care', 'Kinder', 'Kids', 'child_care'],
+    ['sports_esports', 'Gaming', 'Gaming', 'sports_esports'],
+    ['sports_soccer', 'Sport', 'Sports', 'sports_soccer'],
+    ['music_note', 'Musik', 'Music', 'music_note'],
+    ['album', 'Alben', 'Albums', 'album'],
+    ['podcasts', 'Podcasts', 'Podcasts', 'podcasts'],
+    ['headphones', 'Hörbücher', 'Audiobooks', 'headphones'],
+    ['menu_book', 'Bücher / Manga', 'Books', 'menu_book'],
+    ['school', 'Doku / Wissen', 'Documentary', 'school'],
+    ['public', 'Welt / International', 'World', 'public'],
+    ['explore', 'Abenteuer', 'Adventure', 'explore'],
+    ['history_edu', 'Historie', 'History', 'history_edu'],
+    ['science', 'Wissenschaft', 'Science', 'science'],
+    ['forest', 'Natur', 'Nature', 'forest'],
+    ['pets', 'Tiere', 'Animals', 'pets'],
+    ['directions_car', 'Motorsport', 'Cars', 'directions_car'],
+    ['military_tech', 'Krieg / Militär', 'Military', 'military_tech'],
+    ['gavel', 'Krimi / Justiz', 'Crime', 'gavel'],
+    ['emoji_events', 'Awards / Top', 'Awards', 'emoji_events'],
+    ['star', 'Highlights', 'Star', 'star'],
+    ['diamond', 'Klassiker / 4K', 'Premium', 'diamond'],
+    ['hd', 'HD', 'HD', 'hd'],
+    ['4k', '4K UHD', '4K UHD', '4k'],
+    ['subtitles', 'OmU / Sub', 'Subtitled', 'subtitles'],
+    ['translate', 'Sprachen', 'Languages', 'translate'],
+    ['videocam', 'Heimvideos', 'Home videos', 'videocam'],
+    ['photo_library', 'Fotos', 'Photos', 'photo_library'],
+    ['folder_special', 'Spezial', 'Special', 'folder_special'],
+    ['collections_bookmark', 'Sammlung', 'Collection', 'collections_bookmark'],
+    ['new_releases', 'Neuheiten', 'New', 'new_releases'],
+    ['schedule', 'Watchlist', 'Watchlist', 'schedule'],
+    ['nightlight', 'Late Night', 'Night', 'nightlight'],
+    ['wb_sunny', 'Sommer', 'Summer', 'wb_sunny'],
+    ['ac_unit', 'Winter / Weihnachten', 'Winter', 'ac_unit'],
+    ['theater_comedy', 'Stand-Up / Bühne', 'Comedy', 'theater_comedy'],
+    ['smart_toy', 'Mecha / Roboter', 'Mecha', 'smart_toy']
+  ];
+  const LIBRARY_ICON_MAP = new Map(LIBRARY_ICONS.map(([key, , , glyph]) => [key, glyph]));
   const KNOWN_MODULES = [
     ['theme', 'Theme'],
     ['spotlight', 'Spotlight'],
@@ -47,12 +108,15 @@
           ? raw.themeSurface : SETTINGS_DEFAULTS.themeSurface;
         const accent = ['white', 'gold', 'ice'].includes(raw.themeAccent)
           ? raw.themeAccent : SETTINGS_DEFAULTS.themeAccent;
+        const libraryIcons = raw.libraryIcons && typeof raw.libraryIcons === 'object' ? { ...raw.libraryIcons } : {};
         return {
           libraryBackground: bg,
           detailParallax: typeof raw.detailParallax === 'boolean' ? raw.detailParallax : SETTINGS_DEFAULTS.detailParallax,
           hideMyMedia: typeof raw.hideMyMedia === 'boolean' ? raw.hideMyMedia : SETTINGS_DEFAULTS.hideMyMedia,
+          autoSkipIntro: typeof raw.autoSkipIntro === 'boolean' ? raw.autoSkipIntro : SETTINGS_DEFAULTS.autoSkipIntro,
           themeSurface: surface,
-          themeAccent: accent
+          themeAccent: accent,
+          libraryIcons
         };
       }
     } catch {}
@@ -60,6 +124,11 @@
   }
 
   function applyThemeSettings(settings) {
+    if (document.body?.classList.contains('dashboardDocument')) {
+      delete document.documentElement.dataset.mistralSurface;
+      delete document.documentElement.dataset.mistralAccent;
+      return;
+    }
     document.body.toggleAttribute('data-mistral-hide-my-media', Boolean(settings.hideMyMedia));
     if (settings.themeSurface && settings.themeSurface !== 'oled') {
       document.documentElement.dataset.mistralSurface = settings.themeSurface;
@@ -364,10 +433,18 @@
     const header = el('header', 'header');
     const title = el('h2', 'title', t.title);
     title.id = 'mistral-settings-title';
+    const headActions = el('div', 'head-actions');
+    const statsBtn = el('button', 'stats-launch', german ? 'Dein Kino-Profil' : 'Cinema profile');
+    statsBtn.type = 'button';
+    statsBtn.addEventListener('click', () => {
+      close(false);
+      statsDialog.open(activeTrigger);
+    });
     const closeBtn = el('button', 'close');
     closeBtn.type = 'button';
     closeBtn.setAttribute('aria-label', t.close);
-    header.append(title, closeBtn);
+    headActions.append(statsBtn, closeBtn);
+    header.append(title, headActions);
 
     // Section 1: Library background
     const bgSection = el('section', 'section');
@@ -440,6 +517,26 @@
     });
     motionSection.append(hideMediaRow);
 
+    const autoSkipRow = el('button', 'toggle-row');
+    autoSkipRow.type = 'button';
+    autoSkipRow.setAttribute('role', 'switch');
+    autoSkipRow.setAttribute('aria-checked', 'false');
+    const asText = el('span', 'toggle-text');
+    asText.append(
+      el('span', 'choice-title', german ? 'Intro & Recap automatisch überspringen' : 'Auto-skip intro & recap'),
+      el('span', 'choice-desc', german ? 'Überspringt erkannte Intros und Recaps direkt mit kurzer Rückgängig-Option.' : 'Automatically skips detected intros and recaps with a brief undo option.')
+    );
+    const asSwitch = el('span', 'switch');
+    asSwitch.setAttribute('aria-hidden', 'true');
+    autoSkipRow.append(asText, asSwitch);
+    autoSkipRow.addEventListener('click', () => {
+      const current = loadSettings();
+      const next = { ...current, autoSkipIntro: !current.autoSkipIntro };
+      saveSettings(next);
+      syncControls(next);
+    });
+    motionSection.append(autoSkipRow);
+
     // Theme & colors section
     const themeSection = el('section', 'section');
     themeSection.append(el('h3', 'heading', t.themeHeading));
@@ -491,13 +588,22 @@
     const linksWrap = el('div', 'links');
     pluginsSection.append(linksWrap);
 
+    // Section 3b: Per-user Library Icons
+    const iconsSection = el('section', 'section');
+    iconsSection.append(
+      el('h3', 'heading', german ? 'Bibliotheks-Icons' : 'Library icons'),
+      el('p', 'sub', german ? 'Wähle für jede Bibliothek dein eigenes Symbol in der oberen Leiste.' : 'Pick a custom icon for each library in your top bar.')
+    );
+    const iconsList = el('div', 'lib-icons');
+    iconsSection.append(iconsList);
+
     // Section 4: Loaded modules
     const modulesSection = el('section', 'section');
     modulesSection.append(el('h3', 'heading', t.modulesHeading));
     const modulesWrap = el('div', 'modules');
     modulesSection.append(modulesWrap);
 
-    dialog.append(header, bgSection, themeSection, motionSection, pluginsSection, modulesSection);
+    dialog.append(header, bgSection, themeSection, iconsSection, motionSection, pluginsSection, modulesSection);
     document.body.append(dialog);
 
     let activeTrigger = null;
@@ -509,8 +615,122 @@
       parallaxRow.setAttribute('aria-checked', String(settings.detailParallax));
       parallaxRow.hidden = !document.getElementById('mistral-seasons-styles') && !document.getElementById('mistral-spotlight-styles');
       hideMediaRow.setAttribute('aria-checked', String(Boolean(settings.hideMyMedia)));
+      autoSkipRow.setAttribute('aria-checked', String(Boolean(settings.autoSkipIntro)));
+      autoSkipRow.hidden = !document.getElementById('mistral-upnext-styles');
       for (const [val, btn] of surfaceButtons) btn.setAttribute('aria-checked', String(settings.themeSurface === val));
       for (const [val, btn] of accentButtons) btn.setAttribute('aria-checked', String(settings.themeAccent === val));
+    }
+
+    function syncLibraryIconPicker() {
+      const api = window.ApiClient;
+      const userId = api?.getCurrentUserId?.();
+      if (!api || !userId || typeof api.getUserViews !== 'function') {
+        iconsSection.hidden = true;
+        return;
+      }
+      api.getUserViews({}, userId).then(res => {
+        const views = (res?.Items || []).filter(v => {
+          const ct = String(v.CollectionType || '').toLowerCase();
+          return ct !== 'boxsets' && v.Type !== 'BoxSet' && v.Id && v.Name;
+        });
+        if (!views.length) {
+          iconsSection.hidden = true;
+          return;
+        }
+        iconsSection.hidden = false;
+        const currentIcons = loadSettings().libraryIcons || {};
+        iconsList.replaceChildren();
+        let openPanel = null;
+        for (const view of views) {
+          const vid = String(view.Id).toLowerCase();
+          const card = el('div', 'lib-card');
+          const row = el('div', 'lib-row');
+          row.append(el('span', 'lib-name', view.Name));
+
+          const chosenKey = currentIcons[vid] || 'default';
+          const trigger = el('button', 'lib-trigger');
+          trigger.type = 'button';
+          trigger.setAttribute('aria-expanded', 'false');
+
+          function renderTrigger(key) {
+            trigger.replaceChildren();
+            const entry = LIBRARY_ICONS.find(i => i[0] === key);
+            if (key === 'default') {
+              trigger.append(el('span', 'lib-trigger-text', 'Auto'));
+            } else if (key === 'none') {
+              trigger.append(el('span', 'lib-trigger-text', german ? 'Kein Icon' : 'No icon'));
+            } else {
+              const glyph = entry ? entry[3] : key;
+              const ic = document.createElement('span');
+              ic.className = 'material-icons mistral-settings__lib-glyph';
+              ic.textContent = glyph;
+              trigger.append(ic, el('span', 'lib-trigger-text', entry ? (german ? entry[1] : entry[2]) : key));
+            }
+          }
+          renderTrigger(chosenKey);
+
+          const drawer = el('div', 'lib-drawer');
+          drawer.hidden = true;
+          const searchInput = el('input', 'lib-search');
+          searchInput.type = 'search';
+          searchInput.placeholder = german ? 'Icon suchen (z. B. anime, kino, 4k) …' : 'Search icon (e.g. anime, movie, 4k)…';
+
+          const picker = el('div', 'lib-picker');
+          const btnRefs = [];
+          for (const [key, deLabel, enLabel, glyph] of LIBRARY_ICONS) {
+            const btn = el('button', 'lib-icon-btn');
+            btn.type = 'button';
+            const label = german ? deLabel : enLabel;
+            btn.title = label;
+            btn.setAttribute('aria-label', `${view.Name}: ${label}`);
+            btn.setAttribute('aria-pressed', String(chosenKey === key));
+            btn.dataset.search = `${key} ${deLabel} ${enLabel} ${glyph}`.toLowerCase();
+            if (key === 'default') btn.textContent = 'Auto';
+            else if (key === 'none') btn.textContent = '∅';
+            else {
+              const ic = document.createElement('span');
+              ic.className = 'material-icons';
+              ic.textContent = glyph;
+              btn.append(ic);
+            }
+            btn.addEventListener('click', () => {
+              const cur = loadSettings();
+              const nextMap = { ...(cur.libraryIcons || {}) };
+              if (key === 'default') delete nextMap[vid];
+              else nextMap[vid] = key;
+              saveSettings({ ...cur, libraryIcons: nextMap });
+              renderTrigger(key);
+              for (const b of btnRefs) b.setAttribute('aria-pressed', String(b === btn));
+            });
+            btnRefs.push(btn);
+            picker.append(btn);
+          }
+
+          searchInput.addEventListener('input', () => {
+            const q = searchInput.value.trim().toLowerCase();
+            for (const b of btnRefs) {
+              b.hidden = Boolean(q) && !b.dataset.search.includes(q);
+            }
+          });
+
+          trigger.addEventListener('click', () => {
+            const willOpen = drawer.hidden;
+            if (openPanel && openPanel !== drawer) {
+              openPanel.hidden = true;
+              openPanel.previousElementSibling?.querySelector('.mistral-settings__lib-trigger')?.setAttribute('aria-expanded', 'false');
+            }
+            drawer.hidden = !willOpen;
+            trigger.setAttribute('aria-expanded', String(willOpen));
+            openPanel = willOpen ? drawer : null;
+            if (willOpen) searchInput.focus();
+          });
+
+          drawer.append(searchInput, picker);
+          row.append(trigger);
+          card.append(row, drawer);
+          iconsList.append(card);
+        }
+      }).catch(() => { iconsSection.hidden = true; });
     }
 
     function syncModulesAndAdmin() {
@@ -568,6 +788,7 @@
       if (dialog.hasAttribute('open')) return;
       activeTrigger = trigger || null;
       syncControls();
+      syncLibraryIconPicker();
       syncModulesAndAdmin();
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
@@ -596,8 +817,326 @@
     return { open, close, id: dialog.id };
   }
 
+  function createStatsDialog() {
+    const german = /^de(?:-|$)/i.test(document.documentElement.lang || navigator.language);
+    const t = german ? {
+      title: 'Dein Kino-Profil',
+      close: 'Schließen',
+      refresh: 'Aktualisieren',
+      loading: 'Statistiken werden berechnet …',
+      error: 'Statistiken konnten nicht geladen werden.',
+      empty: 'Noch keine gesehenen Titel vorhanden.',
+      watchTime: 'Geschaute Zeit',
+      movies: 'Filme gesehen',
+      episodes: 'Episoden gesehen',
+      thisMonth: 'Diesen Monat',
+      topGenres: 'Top-Genres',
+      topStudios: 'Top-Studios',
+      recentlyWatched: 'Zuletzt gesehen',
+      hours: h => `${h} Std.`,
+      days: d => `${d} Tage`,
+      rank: h => h >= 500 ? 'Heimkino-Legende' : h >= 200 ? 'Kino-Kenner' : h >= 60 ? 'Film-Enthusiast' : h >= 15 ? 'Stammgast' : 'Einsteiger'
+    } : {
+      title: 'Your Cinema Profile',
+      close: 'Close',
+      refresh: 'Refresh',
+      loading: 'Calculating stats…',
+      error: 'Could not load statistics.',
+      empty: 'No watched items yet.',
+      watchTime: 'Watch time',
+      movies: 'Movies watched',
+      episodes: 'Episodes watched',
+      thisMonth: 'This month',
+      topGenres: 'Top genres',
+      topStudios: 'Top studios',
+      recentlyWatched: 'Recently watched',
+      hours: h => `${h} h`,
+      days: d => `${d} days`,
+      rank: h => h >= 500 ? 'Cinema Legend' : h >= 200 ? 'Cinephile' : h >= 60 ? 'Film Enthusiast' : h >= 15 ? 'Regular' : 'Newcomer'
+    };
+
+    const el = (tag, cls, text) => {
+      const n = document.createElement(tag);
+      if (cls) n.className = `mistral-stats__${cls}`;
+      if (text) n.textContent = text;
+      return n;
+    };
+
+    const dialog = document.createElement('dialog');
+    dialog.className = 'mistral-settings mistral-stats';
+    dialog.id = 'mistral-stats-dialog';
+    dialog.setAttribute('aria-label', t.title);
+
+    const header = document.createElement('header');
+    header.className = 'mistral-settings__header';
+    const titleEl = document.createElement('h2');
+    titleEl.className = 'mistral-settings__title';
+    titleEl.textContent = t.title;
+    const headActions = document.createElement('div');
+    headActions.className = 'mistral-settings__head-actions';
+    const refreshBtn = el('button', 'refresh', t.refresh);
+    refreshBtn.type = 'button';
+    refreshBtn.addEventListener('click', () => load(true));
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'mistral-settings__close';
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', t.close);
+    headActions.append(refreshBtn, closeBtn);
+    header.append(titleEl, headActions);
+
+    const body = el('div', 'body');
+    dialog.append(header, body);
+
+    let cache = null;
+    let activeTrigger = null;
+
+    function close(restoreFocus = true) {
+      if (dialog.open) dialog.close();
+      else dialog.removeAttribute('open');
+      if (restoreFocus) activeTrigger?.focus?.();
+    }
+
+    function render(data, api) {
+      body.replaceChildren();
+      if (!data.movies && !data.episodes) {
+        body.append(el('p', 'note', t.empty));
+        return;
+      }
+      const locale = german ? 'de-DE' : 'en-US';
+      const totalHours = Math.round(data.totalTicks / 36_000_000_000);
+      const totalDays = (totalHours / 24).toLocaleString(locale, { maximumFractionDigits: 1 });
+
+      const hero = el('div', 'hero');
+      const avatar = el('div', 'avatar');
+      if (data.userImage) {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.src = data.userImage;
+        img.addEventListener('error', () => { img.remove(); avatar.textContent = (data.userName || '?')[0].toUpperCase(); }, { once: true });
+        avatar.append(img);
+      } else {
+        avatar.textContent = (data.userName || '?')[0].toUpperCase();
+      }
+      const heroInfo = el('div', 'hero-info');
+      const heroTop = el('div', 'hero-top');
+      heroTop.append(el('strong', 'user', data.userName || t.title), el('span', 'rank', t.rank(totalHours)));
+      const favGenre = data.genres[0]?.[0];
+      heroInfo.append(heroTop);
+      if (favGenre) {
+        heroInfo.append(el('span', 'hero-sub', `${t.hours(totalHours.toLocaleString(locale))} · #1 ${favGenre}`));
+      }
+      hero.append(avatar, heroInfo);
+      body.append(hero);
+
+      const kpis = el('div', 'kpis');
+      const cards = [
+        [t.watchTime, t.hours(totalHours.toLocaleString(locale)), totalHours >= 48 ? t.days(totalDays) : ''],
+        [t.movies, data.movies.toLocaleString(locale), ''],
+        [t.episodes, data.episodes.toLocaleString(locale), ''],
+        [t.thisMonth, data.thisMonth.toLocaleString(locale), '']
+      ];
+      for (const [label, value, sub] of cards) {
+        const card = el('div', 'kpi');
+        card.append(el('span', 'kpi-val', value), el('span', 'kpi-label', label));
+        if (sub) card.append(el('span', 'kpi-sub', sub));
+        kpis.append(card);
+      }
+      body.append(kpis);
+
+      const cols = el('div', 'cols');
+      if (data.genres.length) {
+        const sec = el('div', 'section');
+        sec.append(el('h3', 'heading', t.topGenres));
+        const max = data.genres[0][1] || 1;
+        const bars = el('div', 'bars');
+        for (const [name, count] of data.genres) {
+          const row = el('div', 'bar-row');
+          const top = el('div', 'bar-top');
+          top.append(el('span', 'bar-name', name), el('span', 'bar-count', String(count)));
+          const track = el('div', 'bar-track');
+          const fill = el('div', 'bar-fill');
+          fill.style.width = `${Math.max(8, Math.round((count / max) * 100))}%`;
+          track.append(fill);
+          row.append(top, track);
+          bars.append(row);
+        }
+        sec.append(bars);
+        cols.append(sec);
+      }
+
+      if (data.studios.length) {
+        const sec = el('div', 'section');
+        sec.append(el('h3', 'heading', t.topStudios));
+        const chips = el('div', 'chips');
+        data.studios.forEach(([name, count], idx) => {
+          const chip = el('span', 'chip');
+          chip.append(el('span', 'chip-rank', `#${idx + 1}`), document.createTextNode(` ${name}`), el('span', 'chip-count', String(count)));
+          chips.append(chip);
+        });
+        sec.append(chips);
+        cols.append(sec);
+      }
+      if (cols.childNodes.length) body.append(cols);
+
+      if (data.recent.length && api) {
+        const sec = el('div', 'section');
+        sec.append(el('h3', 'heading', t.recentlyWatched));
+        const strip = el('div', 'recent');
+        for (const it of data.recent) {
+          const a = el('a', 'recent-card');
+          a.href = '#/details?' + new URLSearchParams({ id: it.id, serverId: api.serverId() });
+          a.addEventListener('click', () => close(false));
+          const art = el('span', 'recent-art');
+          if (it.tag) {
+            const img = document.createElement('img');
+            img.alt = '';
+            img.loading = 'lazy';
+            img.src = api.getImageUrl(it.imgId, { type: 'Primary', tag: it.tag, maxWidth: 180, quality: 82 });
+            img.addEventListener('error', () => img.remove(), { once: true });
+            art.append(img);
+          }
+          a.append(art, el('span', 'recent-title', it.title));
+          strip.append(a);
+        }
+        sec.append(strip);
+        body.append(sec);
+      }
+    }
+
+    async function load(force) {
+      const api = window.ApiClient;
+      const userId = api?.getCurrentUserId?.();
+      if (!api || !userId) return;
+
+      if (!force && cache && cache.userId === userId && Date.now() - cache.ts < 120_000) {
+        render(cache.data, api);
+        return;
+      }
+
+      body.replaceChildren(el('p', 'note', t.loading));
+      try {
+        const [userObj, movRes, epRes] = await Promise.all([
+          api.getCurrentUser?.().catch(() => null),
+          api.getItems(userId, {
+            IncludeItemTypes: 'Movie',
+            Filters: 'IsPlayed',
+            Recursive: true,
+            Fields: 'Genres,Studios,RunTimeTicks',
+            Limit: 1000,
+            EnableUserData: true,
+            EnableTotalRecordCount: true
+          }),
+          api.getItems(userId, {
+            IncludeItemTypes: 'Episode',
+            Filters: 'IsPlayed',
+            Recursive: true,
+            Fields: 'Genres,Studios,RunTimeTicks',
+            Limit: 1500,
+            EnableUserData: true,
+            EnableTotalRecordCount: true
+          })
+        ]);
+
+        const moviesList = movRes.Items || [];
+        const episodesList = epRes.Items || [];
+        const now = new Date();
+        const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+        let totalTicks = 0;
+        let thisMonth = 0;
+        const genreCounts = new Map();
+        const studioCounts = new Map();
+        const combined = [...moviesList, ...episodesList];
+
+        for (const it of combined) {
+          totalTicks += Number(it.RunTimeTicks) || 0;
+          const lp = it.UserData?.LastPlayedDate || '';
+          if (lp.startsWith(ym)) thisMonth++;
+          for (const g of it.Genres || []) {
+            genreCounts.set(g, (genreCounts.get(g) || 0) + 1);
+          }
+          for (const s of it.Studios || []) {
+            const name = typeof s === 'string' ? s : s?.Name;
+            if (name) studioCounts.set(name, (studioCounts.get(name) || 0) + 1);
+          }
+        }
+
+        const seenRecent = new Set();
+        const recent = combined
+          .filter(it => it.UserData?.LastPlayedDate)
+          .sort((a, b) => String(b.UserData.LastPlayedDate).localeCompare(String(a.UserData.LastPlayedDate)))
+          .map(it => ({
+            id: it.Type === 'Episode' && it.SeriesId ? it.SeriesId : it.Id,
+            imgId: it.Type === 'Episode' && it.SeriesId ? it.SeriesId : it.Id,
+            tag: it.Type === 'Episode' ? (it.SeriesPrimaryImageTag || it.ImageTags?.Primary) : it.ImageTags?.Primary,
+            title: it.Type === 'Episode' && it.SeriesName ? it.SeriesName : (it.Name || '')
+          }))
+          .filter(it => {
+            if (!it.id || seenRecent.has(it.id)) return false;
+            seenRecent.add(it.id);
+            return true;
+          })
+          .slice(0, 5);
+
+        const userImage = userObj?.PrimaryImageTag && typeof api.getUserImageUrl === 'function'
+          ? api.getUserImageUrl(userId, { tag: userObj.PrimaryImageTag, maxWidth: 120, quality: 85 })
+          : '';
+
+        const data = {
+          userName: userObj?.Name || '',
+          userImage,
+          movies: Number(movRes.TotalRecordCount) || moviesList.length,
+          episodes: Number(epRes.TotalRecordCount) || episodesList.length,
+          totalTicks,
+          thisMonth,
+          genres: [...genreCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5),
+          studios: [...studioCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6),
+          recent
+        };
+        cache = { userId, ts: Date.now(), data };
+        render(data, api);
+      } catch {
+        body.replaceChildren(el('p', 'note', t.error));
+      }
+    }
+
+    function open(trigger) {
+      activeTrigger = trigger || null;
+      if (!dialog.isConnected) document.body.append(dialog);
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+      load(false);
+    }
+
+    closeBtn.addEventListener('click', () => close());
+    dialog.addEventListener('click', ev => { if (ev.target === dialog) close(); });
+    dialog.addEventListener('cancel', ev => { ev.preventDefault(); close(); });
+    window.addEventListener('hashchange', () => close(false));
+
+    // Also add "Dein Kino-Profil" entry into Jellyfin's user profile popover menu.
+    const menuObserver = new MutationObserver(() => {
+      const list = document.querySelector('#app-user-menu .MuiList-root');
+      if (!list || list.querySelector('[data-mistral-stats-entry]')) return;
+      const item = document.createElement('li');
+      item.className = 'MuiButtonBase-root MuiMenuItem-root MuiMenuItem-gutters mistral-stats__menu-item';
+      item.setAttribute('role', 'menuitem');
+      item.setAttribute('tabindex', '-1');
+      item.setAttribute('data-mistral-stats-entry', '');
+      item.textContent = t.title;
+      item.addEventListener('click', () => {
+        document.body.click();
+        open();
+      });
+      list.prepend(item);
+    });
+    menuObserver.observe(document.body, { childList: true, subtree: true });
+
+    return { open, close, id: dialog.id };
+  }
+
   applyThemeSettings(loadSettings());
   const ambient = createAmbient();
+  const statsDialog = createStatsDialog();
   const settingsDialog = createSettingsDialog();
 
   let scrollFrame;
@@ -635,9 +1174,49 @@
     return node;
   }
 
+  function isUserSettingsRoute(hash) {
+    const route = hash.replace(/^#!?/, '').split('?')[0];
+    return /^\/?(mypreferences|userprofile|userpreferences|quickconnect)/i.test(route);
+  }
+
   function isFavoritesRoute(hash) {
     const [route, query] = hash.replace(/^#!?/, '').split('?');
     return route === '/home' && new URLSearchParams(query).get('tab') === '1';
+  }
+
+  const boxsetViewIds = new Set();
+  let boxsetViewsUser = '';
+  let boxsetViewsPending = false;
+
+  function ensureBoxsetViews(onLoaded) {
+    const api = window.ApiClient;
+    const uid = api?.getCurrentUserId?.();
+    if (!api || !uid || typeof api.getUserViews !== 'function') return;
+    if (boxsetViewsUser === uid || boxsetViewsPending) return;
+    boxsetViewsPending = true;
+    api.getUserViews({}, uid).then(res => {
+      boxsetViewIds.clear();
+      boxsetViewsUser = uid;
+      for (const view of res?.Items || []) {
+        const ct = String(view.CollectionType || '').toLowerCase();
+        if (ct === 'boxsets' || view.Type === 'BoxSet') {
+          if (view.Id) boxsetViewIds.add(String(view.Id).toLowerCase());
+        }
+      }
+      onLoaded?.();
+    }).catch(() => {}).finally(() => { boxsetViewsPending = false; });
+  }
+
+  function isCollectionsTab(link) {
+    const hash = link.hash || '';
+    const [route, query] = hash.replace(/^#!?/, '').split('?');
+    if (/\/collections\b/i.test(route)) return true;
+    const params = new URLSearchParams(query);
+    if ((params.get('collectionType') || '').toLowerCase() === 'boxsets') return true;
+    const pid = (params.get('parentId') || params.get('topParentId') || '').toLowerCase();
+    if (pid && boxsetViewIds.has(pid)) return true;
+    const label = (link.textContent || '').trim().toLowerCase();
+    return label === 'collections' || label === 'sammlungen';
   }
 
   function mount(toolbar, rail) {
@@ -649,6 +1228,26 @@
       ['M3.5 10 12 3l8.5 7v9a2 2 0 0 1-2 2h-4v-7h-5v7h-4a2 2 0 0 1-2-2z']);
     const favorites = shortcut('mistral-navigation__favorites', '#/home?tab=1', german ? 'Favoriten' : 'Favorites',
       ['m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z']);
+    const utilityToggle = document.createElement('button');
+    utilityToggle.type = 'button';
+    utilityToggle.className = 'mistral-navigation__shortcut mistral-navigation__utility-toggle show-focus';
+    const utilityLabel = german ? 'Werkzeuge ein-/ausklappen' : 'Toggle tools';
+    utilityToggle.setAttribute('aria-label', utilityLabel);
+    utilityToggle.title = utilityLabel;
+    utilityToggle.setAttribute('aria-expanded', 'false');
+    utilityToggle.append(icon(['m6 15 6-6 6 6']));
+    const setUtilitiesOpen = open => {
+      toolbar.toggleAttribute('data-mistral-utilities-open', open);
+      utilityToggle.setAttribute('aria-expanded', String(open));
+      try { sessionStorage.setItem('mistral:utilities-open', open ? '1' : '0'); } catch {}
+    };
+    try {
+      if (sessionStorage.getItem('mistral:utilities-open') === '1') setUtilitiesOpen(true);
+    } catch {}
+    utilityToggle.addEventListener('click', ev => {
+      ev.stopPropagation();
+      setUtilitiesOpen(!toolbar.hasAttribute('data-mistral-utilities-open'));
+    });
     const settingsBtn = document.createElement('button');
     settingsBtn.type = 'button';
     settingsBtn.className = 'mistral-navigation__shortcut mistral-navigation__settings';
@@ -676,7 +1275,7 @@
     } else {
       brand.textContent = 'J';
     }
-    toolbar.append(brand, home, favorites, settingsBtn);
+    toolbar.append(brand, home, favorites, utilityToggle, settingsBtn);
     toolbar.setAttribute('data-mistral-navigation', '');
     toolbar.setAttribute('data-mistral-taskbar', '');
     rail.setAttribute('data-mistral-topbar', '');
@@ -712,12 +1311,41 @@
     }
 
     function updateSelection() {
+      document.body.toggleAttribute('data-mistral-hide-topbar', isUserSettingsRoute(location.hash));
       const [route, query] = location.hash.replace(/^#!?/, '').split('?');
       const tab = new URLSearchParams(query).get('tab');
       const homeActive = (!route || route === '/' || route === '/home') && (!tab || tab === '0');
       const links = [...rail.querySelectorAll(':scope > a[href]')];
+      ensureBoxsetViews(scheduleSelection);
+      const customIcons = loadSettings().libraryIcons || {};
       for (const link of links) {
         link.toggleAttribute('data-mistral-favorites-tab', isFavoritesRoute(link.hash));
+        link.toggleAttribute('data-mistral-collections-tab', isCollectionsTab(link));
+        const q = (link.hash || '').split('?')[1] || '';
+        const qp = new URLSearchParams(q);
+        const viewId = (qp.get('topParentId') || qp.get('parentId') || '').toLowerCase();
+        const iconKey = viewId ? customIcons[viewId] : '';
+        const existing = link.querySelector('.mistral-nav-custom-icon');
+        if (iconKey && (LIBRARY_ICON_MAP.has(iconKey) || /^[a-z0-9_]{2,32}$/.test(iconKey))) {
+          link.setAttribute('data-mistral-custom-icon', iconKey);
+          const glyph = LIBRARY_ICON_MAP.has(iconKey) ? LIBRARY_ICON_MAP.get(iconKey) : iconKey;
+          if (glyph) {
+            if (!existing || existing.dataset.key !== iconKey) {
+              existing?.remove();
+              const wrap = document.createElement('span');
+              wrap.className = 'mistral-nav-custom-icon material-icons';
+              wrap.dataset.key = iconKey;
+              wrap.setAttribute('aria-hidden', 'true');
+              wrap.textContent = glyph;
+              link.prepend(wrap);
+            }
+          } else {
+            existing?.remove();
+          }
+        } else {
+          link.removeAttribute('data-mistral-custom-icon');
+          existing?.remove();
+        }
       }
       if (homeActive) {
         showSelection(links.find(link => link.getAttribute('href') === '#/'), 'home');
@@ -731,7 +1359,7 @@
         showSelection(undefined, 'search');
         return;
       }
-      const candidates = links.filter(link => link.hash.startsWith('#/') && link.hash !== '#/' && !link.hasAttribute('data-mistral-favorites-tab'));
+      const candidates = links.filter(link => link.hash.startsWith('#/') && link.hash !== '#/' && !link.hasAttribute('data-mistral-favorites-tab') && !link.hasAttribute('data-mistral-collections-tab'));
       const current = candidates.find(link => link.hash === location.hash) ||
         candidates.find(link => link.matches('.MuiButton-colorPrimary, [aria-current="page"]'));
       showSelection(current);
@@ -763,9 +1391,12 @@
 
     window.addEventListener('hashchange', scheduleSelection);
     window.addEventListener('popstate', scheduleSelection);
+    window.addEventListener('mistral:settings-changed', scheduleSelection);
     function dispose() {
       window.removeEventListener('hashchange', scheduleSelection);
       window.removeEventListener('popstate', scheduleSelection);
+      window.removeEventListener('mistral:settings-changed', scheduleSelection);
+      toolbar.removeAttribute('data-mistral-utilities-open');
       toolbar.removeAttribute('data-mistral-navigation');
       toolbar.removeAttribute('data-mistral-taskbar');
       toolbar.removeEventListener('click', selectOnClick);
@@ -775,16 +1406,25 @@
       if (selectionFrame !== undefined) cancelAnimationFrame(selectionFrame);
       activeTab?.removeAttribute('data-mistral-selected');
       toolbar.querySelector('.MuiBox-root a[href^="#/search"]')?.removeAttribute('data-mistral-shortcut-active');
-      for (const link of rail.querySelectorAll('[data-mistral-favorites-tab]')) link.removeAttribute('data-mistral-favorites-tab');
+      for (const link of rail.querySelectorAll('[data-mistral-favorites-tab], [data-mistral-collections-tab]')) {
+        link.removeAttribute('data-mistral-favorites-tab');
+        link.removeAttribute('data-mistral-collections-tab');
+      }
       if (discoverLabel === null) discover.removeAttribute('aria-label');
       else discover.setAttribute('aria-label', discoverLabel);
       rail.removeAttribute('data-mistral-slider-visible');
       rail.removeAttribute('data-mistral-slider-ready');
       rail.removeAttribute('data-mistral-topbar');
       for (const property of ['x', 'y', 'width', 'height']) rail.style.removeProperty(`--mistral-slider-${property}`);
+      for (const link of rail.querySelectorAll('[data-mistral-custom-icon]')) {
+        link.removeAttribute('data-mistral-custom-icon');
+        link.querySelector('.mistral-nav-custom-icon')?.remove();
+      }
+      document.body.removeAttribute('data-mistral-hide-topbar');
       brand.remove();
       home.remove();
       favorites.remove();
+      utilityToggle.remove();
       settingsBtn.remove();
     }
     return { dispose, refresh: scheduleSelection };

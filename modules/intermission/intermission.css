@@ -1,3 +1,8 @@
+@keyframes mistral-intermission-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .mistral-intermission {
   position: absolute;
   inset: 0;
@@ -7,32 +12,160 @@
   color: var(--mistral-text);
   text-align: start;
   font-family: var(--mistral-font);
+  animation: mistral-intermission-in 260ms var(--mistral-motion-ease) both;
 }
+
 .mistral-intermission--dim {
-  background: linear-gradient(10deg, #080809f2, #08080992 45%, #08080945);
+  background: linear-gradient(12deg, rgba(8, 8, 9, .92) 0%, rgba(8, 8, 9, .62) 48%, rgba(8, 8, 9, .24) 100%);
 }
+
 .mistral-intermission__content {
-  width: min(42rem, 92%);
+  width: min(56rem, 94%);
   box-sizing: border-box;
   padding: clamp(20px, 5vw, 76px);
-  padding-block-end: clamp(110px, 18vh, 185px);
-  text-shadow: 0 2px 12px #080809;
+  padding-block-end: clamp(104px, 16vh, 168px);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .75);
 }
-.mistral-intermission__content p { margin: 0 0 8px; color: var(--mistral-muted); font: var(--mistral-meta-font); }
-.mistral-intermission__content h2 { margin: 0 0 22px; font: var(--mistral-display-font); overflow-wrap: anywhere; }
+
+.mistral-intermission__meta {
+  margin: 0 0 8px;
+  color: var(--mistral-muted);
+  font: 550 .9rem/1.35 var(--mistral-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.mistral-intermission__eyebrow {
+  margin: 0 0 4px;
+  color: var(--mistral-accent);
+  font: 600 .95rem/1.3 var(--mistral-font);
+}
+
+.mistral-intermission__title {
+  margin: 0 0 12px;
+  font: var(--mistral-display-font);
+  letter-spacing: var(--mistral-title-tracking);
+  overflow-wrap: anywhere;
+}
+
+.mistral-intermission__specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.mistral-intermission__chip {
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--mistral-line);
+  background: var(--mistral-glass-soft);
+  backdrop-filter: blur(10px);
+  color: var(--mistral-text);
+  font: 600 .74rem/1.25 var(--mistral-font);
+  text-shadow: none;
+}
+
+.mistral-intermission__overview {
+  margin: 0 0 18px;
+  max-width: 60ch;
+  color: var(--mistral-text);
+  opacity: .86;
+  font: 400 .95rem/1.5 var(--mistral-font);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .mistral-intermission__resume {
   pointer-events: auto;
   min-height: var(--mistral-control-height);
-  padding: 8px 18px;
+  padding: 8px 22px;
   border: 0;
-  border-radius: var(--mistral-control-radius);
+  border-radius: 999px;
   background: var(--mistral-accent);
   color: var(--mistral-bg);
   font: var(--mistral-control-font);
   cursor: pointer;
+  text-shadow: none;
+  transition: opacity var(--mistral-motion-fast) ease;
 }
-.mistral-intermission__resume:focus-visible { outline: 2px solid var(--mistral-focus); outline-offset: 3px; }
-@media (max-height: 460px) {
+
+.mistral-intermission__resume:hover {
+  opacity: .9;
+}
+
+.mistral-intermission__resume:focus-visible {
+  outline: 2px solid var(--mistral-focus);
+  outline-offset: 3px;
+}
+
+.mistral-intermission__cast {
+  margin-top: 22px;
+}
+
+.mistral-intermission__cast-title {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--mistral-muted);
+  font: 600 .76rem/1.2 var(--mistral-font);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.mistral-intermission__cast-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mistral-intermission__person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px 5px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--mistral-line);
+  background: var(--mistral-glass-soft);
+  backdrop-filter: blur(12px);
+  text-shadow: none;
+}
+
+.mistral-intermission__person img {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+
+.mistral-intermission__person-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.mistral-intermission__person-info strong {
+  font: 600 .78rem/1.2 var(--mistral-font);
+  color: var(--mistral-text);
+}
+
+.mistral-intermission__person-info span {
+  font: 450 .7rem/1.2 var(--mistral-font);
+  color: var(--mistral-muted);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-height: 540px) {
   .mistral-intermission__content { padding-block-end: 72px; }
-  .mistral-intermission__content h2 { font-size: 1.5rem; margin-block-end: 12px; }
+  .mistral-intermission__title { font-size: 1.5rem; margin-block-end: 10px; }
+  .mistral-intermission__overview,
+  .mistral-intermission__cast { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mistral-intermission { animation: none; }
 }

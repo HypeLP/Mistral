@@ -35,7 +35,8 @@ public sealed class SeerrController(SeerrClient seerr, IAuthorizationService aut
         public bool CanRequest4k(string type) => IsJellyfinAdmin || Has(PermAdmin | PermRequest4k | (type == "tv" ? PermRequest4kTv : PermRequest4kMovie));
         public bool CanRequest(string type) => CanRequestStandard(type) || CanRequest4k(type);
         public bool CanRequestAny => CanRequest("movie") || CanRequest("tv");
-        public bool CanCustomize => IsJellyfinAdmin || Has(PermAdmin | PermManageRequests | PermRequestAdvanced);
+        public bool CanManage => IsJellyfinAdmin || Has(PermAdmin | PermManageRequests);
+        public bool CanCustomize => CanManage || Has(PermRequestAdvanced);
         public bool CanUseServer(SeerrServerOption server, string type) => server.Is4k ? CanRequest4k(type) : CanRequestStandard(type);
     }
 
@@ -55,9 +56,122 @@ public sealed class SeerrController(SeerrClient seerr, IAuthorizationService aut
     public async Task<IActionResult> Status()
     {
         Response.Headers.CacheControl = "no-store";
-        if (!SeerrClient.IsConfigured) return Ok(new { configured = false });
+        if (!SeerrClient.IsConfigured) return Ok(new { configured = false, canManage = false });
         var access = await ResolveAccessAsync(HttpContext.RequestAborted);
-        return Ok(new { configured = access.CanRequestAny });
+        return Ok(new { configured = access.CanRequestAny || access.CanManage, canRequest = access.CanRequestAny, canManage = access.CanManage });
+    }
+
+    [HttpGet("Trending")]
+    public async Task<IActionResult> Trending([FromQuery] string type = "all", [FromQuery] string language = "de")
+    {
+        if (!SeerrClient.IsConfigured) return StatusCode(503, new { code = "seerr_not_configured" });
+        var ct = HttpContext.RequestAborted;
+        var access = await ResolveAccessAsync(ct);
+        if (!access.CanRequestAny) return Forbid();
+
+        var kind = type.Trim().ToLowerInvariant() switch
+        {
+            "movie" or "tv" or "anime" => type.Trim().ToLowerInvariant(),
+            _ => "all"
+        };
+        var lang = string.Equals(language, "de", StringComparison.OrdinalIgnoreCase) ? "de" : "en";
+        var items = await seerr.GetTrendingAsync(kind, lang, ct);
+        if (items is null) return StatusCode(502, new { code = "seerr_unavailable" });
+
+        return Ok(items.Where(i => i.Status != 5 && access.CanRequest(i.MediaType)).Take(18).ToArray());
+    }
+
+    [HttpGet("Requests")]
+    public async Task<IActionResult> ListRequests(
+        [FromQuery] string scope = "mine",
+        [FromQuery] string filter = "all",
+        [FromQuery] string language = "de")
+    {
+        if (!SeerrClient.IsConfigured) return StatusCode(503, new { code = "seerr_not_configured" });
+        var ct = HttpContext.RequestAborted;
+        var access = await ResolveAccessAsync(ct);
+        if (!access.CanRequestAny && !access.CanManage) return Forbid();
+
+        var wantAll = string.Equals(scope, "all", StringComparison.OrdinalIgnoreCase) && access.CanManage;
+        if (!wantAll && access.SeerrUser is null)
+        {
+            if (access.IsJellyfinAdmin) wantAll = true;
+            else return Ok(Array.Empty<SeerrRequestSummary>());
+        }
+
+        var safeFilter = filter.Trim().ToLowerInvariant() switch
+        {
+            "pending" or "approved" or "available" or "processing" or "failed" or "declined" => filter.Trim().ToLowerInvariant(),
+            _ => "all"
+        };
+        var lang = string.Equals(language, "de", StringComparison.OrdinalIgnoreCase) ? "de" : "en";
+        var list = await seerr.ListRequestsAsync(wantAll ? null : access.SeerrUser!.Id, safeFilter, lang, ct);
+        Response.Headers.CacheControl = "no-store";
+        return list is null ? StatusCode(502, new { code = "seerr_unavailable" }) : Ok(list);
+    }
+
+    [HttpPost("Requests/{id:int}/{actionName}")]
+    public async Task<IActionResult> ModerateRequest(int id, string actionName)
+    {
+        if (!SeerrClient.IsConfigured) return StatusCode(503, new { code = "seerr_not_configured" });
+        if (id <= 0) return BadRequest();
+        var act = actionName.Trim().ToLowerInvariant();
+        if (act is not ("approve" or "decline")) return BadRequest();
+
+        var ct = HttpContext.RequestAborted;
+        var access = await ResolveAccessAsync(ct);
+        if (!access.CanManage) return Forbid();
+
+        var code = await seerr.ModerateRequestAsync(id, act, ct);
+        return code is HttpStatusCode.OK or HttpStatusCode.Created or HttpStatusCode.NoContent
+            ? Ok(new { ok = true })
+            : StatusCode(502, new { code = "seerr_action_failed" });
+    }
+
+    [HttpDelete("Requests/{id:int}")]
+    public async Task<IActionResult> DeleteRequest(int id)
+    {
+        if (!SeerrClient.IsConfigured) return StatusCode(503, new { code = "seerr_not_configured" });
+        if (id <= 0) return BadRequest();
+
+        var ct = HttpContext.RequestAborted;
+        var access = await ResolveAccessAsync(ct);
+        if (!access.CanRequestAny && !access.CanManage) return Forbid();
+
+        if (!access.CanManage)
+        {
+            if (access.SeerrUser is null) return Forbid();
+            var ownerId = await seerr.GetRequestOwnerIdAsync(id, ct);
+            if (ownerId != access.SeerrUser.Id) return Forbid();
+        }
+
+        var code = await seerr.DeleteRequestAsync(id, ct);
+        return code is HttpStatusCode.OK or HttpStatusCode.NoContent
+            ? NoContent()
+            : StatusCode(502, new { code = "seerr_delete_failed" });
+    }
+
+    [HttpGet("Collection")]
+    public async Task<IActionResult> GetCollection(
+        [FromQuery] int? collectionId = null,
+        [FromQuery] int? movieId = null,
+        [FromQuery] string language = "de")
+    {
+        if (!SeerrClient.IsConfigured) return StatusCode(503, new { code = "seerr_not_configured" });
+        var ct = HttpContext.RequestAborted;
+        var access = await ResolveAccessAsync(ct);
+        if (!access.CanRequest("movie")) return Forbid();
+
+        var lang = string.Equals(language, "de", StringComparison.OrdinalIgnoreCase) ? "de" : "en";
+        var colId = collectionId is > 0 ? collectionId.Value : 0;
+        if (colId == 0 && movieId is > 0)
+        {
+            colId = await seerr.GetMovieCollectionIdAsync(movieId.Value, ct) ?? 0;
+        }
+        if (colId <= 0) return Ok(new { parts = Array.Empty<SeerrSearchItem>() });
+
+        var parts = await seerr.GetCollectionPartsAsync(colId, lang, ct);
+        return Ok(new { collectionId = colId, parts = parts ?? Array.Empty<SeerrSearchItem>() });
     }
 
     [HttpGet("Search")]
@@ -318,11 +432,28 @@ public sealed record SeerrSeasonOption(
 
 public sealed record SeerrUserInfo(int Id, long Permissions);
 
+public sealed record SeerrMediaBrief(string Title, string Year, string? Poster);
+
+public sealed record SeerrRequestSummary(
+    [property: JsonPropertyName("id")] int Id,
+    [property: JsonPropertyName("status")] int Status,
+    [property: JsonPropertyName("mediaStatus")] int MediaStatus,
+    [property: JsonPropertyName("mediaType")] string MediaType,
+    [property: JsonPropertyName("mediaId")] int MediaId,
+    [property: JsonPropertyName("is4k")] bool Is4k,
+    [property: JsonPropertyName("title")] string Title,
+    [property: JsonPropertyName("year")] string Year,
+    [property: JsonPropertyName("poster")] string? Poster,
+    [property: JsonPropertyName("requestedBy")] string RequestedBy,
+    [property: JsonPropertyName("createdAt")] string CreatedAt,
+    [property: JsonPropertyName("seasonCount")] int SeasonCount);
+
 public sealed class SeerrClient : IDisposable
 {
     private readonly MemoryCache _searchCache = new(new MemoryCacheOptions { SizeLimit = 128 });
     private readonly MemoryCache _userCache = new(new MemoryCacheOptions { SizeLimit = 4 });
     private readonly MemoryCache _serviceCache = new(new MemoryCacheOptions { SizeLimit = 16 });
+    private readonly MemoryCache _metaCache = new(new MemoryCacheOptions { SizeLimit = 256 });
     private readonly HttpClient _client = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
         Timeout = TimeSpan.FromSeconds(10),
@@ -349,6 +480,7 @@ public sealed class SeerrClient : IDisposable
         _searchCache.Compact(1.0);
         _userCache.Compact(1.0);
         _serviceCache.Compact(1.0);
+        _metaCache.Compact(1.0);
     }
 
     public async Task<(bool Ok, string? Version)> TestAsync(CancellationToken ct)
@@ -376,6 +508,373 @@ public sealed class SeerrClient : IDisposable
         {
             return (false, null);
         }
+    }
+
+    public async Task<IReadOnlyList<SeerrSearchItem>?> GetTrendingAsync(string kind, string language, CancellationToken ct)
+    {
+        var baseUrl = BaseUrl;
+        var key = ApiKey;
+        if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(key)) return null;
+
+        var credHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{baseUrl}|{key}")));
+        var cacheKey = ("trending", kind, language, credHash);
+        if (_searchCache.TryGetValue(cacheKey, out IReadOnlyList<SeerrSearchItem>? cached) && cached is not null)
+        {
+            return cached;
+        }
+
+        var langEsc = Uri.EscapeDataString(language);
+        if (kind == "anime")
+        {
+            var anime = new List<SeerrSearchItem>();
+            try
+            {
+                for (var page = 1; page <= 3 && anime.Count < 18; page++)
+                {
+                    using var req = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/api/v1/discover/tv/language/ja?page={page}&language={langEsc}");
+                    req.Headers.Add("X-Api-Key", key);
+                    using var res = await _client.SendAsync(req, ct);
+                    if (!res.IsSuccessStatusCode) break;
+                    using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+                    foreach (var item in ParseSearchResults(doc.RootElement, "results", "tv", 24, requireAnime: true))
+                    {
+                        if (!anime.Any(existing => existing.Id == item.Id)) anime.Add(item);
+                        if (anime.Count >= 18) break;
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
+            {
+                if (anime.Count == 0) return null;
+            }
+            _searchCache.Set(cacheKey, (IReadOnlyList<SeerrSearchItem>)anime, new MemoryCacheEntryOptions
+            {
+                Size = 1,
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10)
+            });
+            return anime;
+        }
+
+        var path = kind switch
+        {
+            "movie" => $"/api/v1/discover/movies?page=1&language={langEsc}",
+            "tv" => $"/api/v1/discover/tv?page=1&language={langEsc}",
+            _ => $"/api/v1/discover/trending?page=1&language={langEsc}"
+        };
+
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, baseUrl + path);
+            req.Headers.Add("X-Api-Key", key);
+            using var res = await _client.SendAsync(req, ct);
+            if (!res.IsSuccessStatusCode) return null;
+
+            using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            var fallbackType = kind == "movie" ? "movie" : (kind is "tv" or "anime" ? "tv" : null);
+            var items = ParseSearchResults(doc.RootElement, "results", fallbackType, 24);
+            _searchCache.Set(cacheKey, items, new MemoryCacheEntryOptions
+            {
+                Size = 1,
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10)
+            });
+            return items;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<IReadOnlyList<SeerrRequestSummary>?> ListRequestsAsync(int? seerrUserId, string filter, string language, CancellationToken ct)
+    {
+        var baseUrl = BaseUrl;
+        var key = ApiKey;
+        if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(key)) return null;
+
+        var url = seerrUserId is { } uid
+            ? $"{baseUrl}/api/v1/user/{uid}/requests?take=30&skip=0"
+            : $"{baseUrl}/api/v1/request?take=30&skip=0&sort=added&filter={Uri.EscapeDataString(filter)}";
+
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, url);
+            req.Headers.Add("X-Api-Key", key);
+            using var res = await _client.SendAsync(req, ct);
+            if (!res.IsSuccessStatusCode) return null;
+
+            using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            var raw = new List<(int Id, int Status, int MediaStatus, string MediaType, int TmdbId, bool Is4k, string By, string Created, int Seasons)>();
+            if (doc.RootElement.TryGetProperty("results", out var results) && results.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var entry in results.EnumerateArray())
+                {
+                    var id = GetInt(entry, "id") ?? 0;
+                    if (id <= 0) continue;
+                    var status = GetInt(entry, "status") ?? 1;
+                    var is4k = GetBool(entry, "is4k");
+                    var created = GetString(entry, "createdAt") ?? "";
+                    var mediaType = GetString(entry, "type")?.ToLowerInvariant() ?? "";
+                    var tmdbId = 0;
+                    var mediaStatus = 1;
+                    if (entry.TryGetProperty("media", out var media) && media.ValueKind == JsonValueKind.Object)
+                    {
+                        tmdbId = GetInt(media, "tmdbId") ?? 0;
+                        mediaStatus = GetInt(media, "status") ?? 1;
+                        if (string.IsNullOrEmpty(mediaType)) mediaType = GetString(media, "mediaType")?.ToLowerInvariant() ?? "";
+                    }
+                    if (mediaType is not ("movie" or "tv") || tmdbId <= 0) continue;
+
+                    var by = "";
+                    if (entry.TryGetProperty("requestedBy", out var rb) && rb.ValueKind == JsonValueKind.Object)
+                    {
+                        by = GetString(rb, "displayName") ?? GetString(rb, "jellyfinUsername") ?? GetString(rb, "username") ?? "";
+                    }
+
+                    var seasonCount = 0;
+                    if (entry.TryGetProperty("seasons", out var seasonsEl) && seasonsEl.ValueKind == JsonValueKind.Array)
+                    {
+                        seasonCount = seasonsEl.GetArrayLength();
+                    }
+
+                    raw.Add((id, status, mediaStatus, mediaType, tmdbId, is4k, by, created, seasonCount));
+                }
+            }
+
+            if (seerrUserId.HasValue && filter != "all")
+            {
+                raw = raw.Where(r => filter switch
+                {
+                    "pending" => r.Status == 1,
+                    "approved" => r.Status == 2,
+                    "declined" => r.Status == 3,
+                    "available" => r.MediaStatus == 5,
+                    "processing" => r.MediaStatus is 2 or 3,
+                    _ => true
+                }).ToList();
+            }
+
+            var tasks = raw.Take(25).Select(async r =>
+            {
+                var brief = await GetMediaBriefAsync(baseUrl, key, r.MediaType, r.TmdbId, language, ct);
+                return new SeerrRequestSummary(
+                    r.Id, r.Status, r.MediaStatus, r.MediaType, r.TmdbId, r.Is4k,
+                    brief?.Title ?? $"#{r.TmdbId}",
+                    brief?.Year ?? "",
+                    brief?.Poster,
+                    r.By, r.Created, r.Seasons);
+            });
+            return await Task.WhenAll(tasks);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
+        {
+            return null;
+        }
+    }
+
+    private async Task<SeerrMediaBrief?> GetMediaBriefAsync(string baseUrl, string key, string mediaType, int tmdbId, string language, CancellationToken ct)
+    {
+        var cacheKey = ("brief", mediaType, tmdbId, language);
+        if (_metaCache.TryGetValue(cacheKey, out SeerrMediaBrief? cached)) return cached;
+
+        try
+        {
+            var url = $"{baseUrl}/api/v1/{mediaType}/{tmdbId}?language={Uri.EscapeDataString(language)}";
+            using var req = new HttpRequestMessage(HttpMethod.Get, url);
+            req.Headers.Add("X-Api-Key", key);
+            using var res = await _client.SendAsync(req, ct);
+            if (!res.IsSuccessStatusCode) return null;
+
+            using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            var root = doc.RootElement;
+            var title = (mediaType == "movie"
+                ? GetString(root, "title") ?? GetString(root, "originalTitle")
+                : GetString(root, "name") ?? GetString(root, "originalName")) ?? "";
+            var date = (mediaType == "movie" ? GetString(root, "releaseDate") : GetString(root, "firstAirDate")) ?? "";
+            var year = date.Length >= 4 ? date[..4] : "";
+            var poster = SafeTmdbPoster(GetString(root, "posterPath"));
+            var brief = new SeerrMediaBrief(title, year, poster);
+            _metaCache.Set(cacheKey, brief, new MemoryCacheEntryOptions
+            {
+                Size = 1,
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30)
+            });
+            return brief;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<HttpStatusCode> ModerateRequestAsync(int requestId, string actionName, CancellationToken ct)
+    {
+        var baseUrl = BaseUrl;
+        var key = ApiKey;
+        if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(key)) return HttpStatusCode.ServiceUnavailable;
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl}/api/v1/request/{requestId}/{actionName}");
+            req.Headers.Add("X-Api-Key", key);
+            using var res = await _client.SendAsync(req, ct);
+            if (res.IsSuccessStatusCode) _searchCache.Compact(1.0);
+            return res.StatusCode;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return HttpStatusCode.BadGateway;
+        }
+    }
+
+    public async Task<int?> GetRequestOwnerIdAsync(int requestId, CancellationToken ct)
+    {
+        var baseUrl = BaseUrl;
+        var key = ApiKey;
+        if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(key)) return null;
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/api/v1/request/{requestId}");
+            req.Headers.Add("X-Api-Key", key);
+            using var res = await _client.SendAsync(req, ct);
+            if (!res.IsSuccessStatusCode) return null;
+            using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            return doc.RootElement.TryGetProperty("requestedBy", out var rb) && rb.ValueKind == JsonValueKind.Object
+                ? GetInt(rb, "id")
+                : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<HttpStatusCode> DeleteRequestAsync(int requestId, CancellationToken ct)
+    {
+        var baseUrl = BaseUrl;
+        var key = ApiKey;
+        if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(key)) return HttpStatusCode.ServiceUnavailable;
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Delete, $"{baseUrl}/api/v1/request/{requestId}");
+            req.Headers.Add("X-Api-Key", key);
+            using var res = await _client.SendAsync(req, ct);
+            if (res.IsSuccessStatusCode) _searchCache.Compact(1.0);
+            return res.StatusCode;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return HttpStatusCode.BadGateway;
+        }
+    }
+
+    public async Task<int?> GetMovieCollectionIdAsync(int movieId, CancellationToken ct)
+    {
+        var baseUrl = BaseUrl;
+        var key = ApiKey;
+        if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(key)) return null;
+
+        var cacheKey = ("moviecol", movieId);
+        if (_metaCache.TryGetValue(cacheKey, out int? cached)) return cached;
+
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/api/v1/movie/{movieId}");
+            req.Headers.Add("X-Api-Key", key);
+            using var res = await _client.SendAsync(req, ct);
+            if (!res.IsSuccessStatusCode) return null;
+            using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            int? colId = doc.RootElement.TryGetProperty("collection", out var col) && col.ValueKind == JsonValueKind.Object
+                ? GetInt(col, "id")
+                : null;
+            _metaCache.Set(cacheKey, colId, new MemoryCacheEntryOptions
+            {
+                Size = 1,
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30)
+            });
+            return colId;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<IReadOnlyList<SeerrSearchItem>?> GetCollectionPartsAsync(int collectionId, string language, CancellationToken ct)
+    {
+        var baseUrl = BaseUrl;
+        var key = ApiKey;
+        if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(key)) return null;
+
+        var credHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{baseUrl}|{key}")));
+        var cacheKey = ("collection", collectionId, language, credHash);
+        if (_searchCache.TryGetValue(cacheKey, out IReadOnlyList<SeerrSearchItem>? cached) && cached is not null)
+        {
+            return cached;
+        }
+
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/api/v1/collection/{collectionId}?language={Uri.EscapeDataString(language)}");
+            req.Headers.Add("X-Api-Key", key);
+            using var res = await _client.SendAsync(req, ct);
+            if (!res.IsSuccessStatusCode) return null;
+            using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            var parts = ParseSearchResults(doc.RootElement, "parts", "movie", 50);
+            _searchCache.Set(cacheKey, parts, new MemoryCacheEntryOptions
+            {
+                Size = 1,
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15)
+            });
+            return parts;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
+        {
+            return null;
+        }
+    }
+
+    private static IReadOnlyList<SeerrSearchItem> ParseSearchResults(JsonElement root, string arrayName, string? fallbackType, int limit, bool requireAnime = false)
+    {
+        var items = new List<SeerrSearchItem>();
+        if (!root.TryGetProperty(arrayName, out var results) || results.ValueKind != JsonValueKind.Array) return items;
+        foreach (var entry in results.EnumerateArray())
+        {
+            var mediaType = GetString(entry, "mediaType")?.ToLowerInvariant() ?? fallbackType;
+            if (mediaType is not ("movie" or "tv")) continue;
+            if (GetBool(entry, "adult")) continue;
+            if (requireAnime)
+            {
+                var origLang = GetString(entry, "originalLanguage");
+                if (!string.IsNullOrEmpty(origLang) && !string.Equals(origLang, "ja", StringComparison.OrdinalIgnoreCase)) continue;
+                var hasAnimGenre = false;
+                if (entry.TryGetProperty("genreIds", out var gArr) && gArr.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var g in gArr.EnumerateArray())
+                    {
+                        if (g.TryGetInt32(out var gid) && gid == 16) { hasAnimGenre = true; break; }
+                    }
+                }
+                if (!hasAnimGenre) continue;
+            }
+            var id = GetInt(entry, "id") ?? 0;
+            if (id <= 0) continue;
+
+            var title = (mediaType == "movie"
+                ? GetString(entry, "title") ?? GetString(entry, "originalTitle")
+                : GetString(entry, "name") ?? GetString(entry, "originalName")) ?? "";
+            if (title.Length == 0) continue;
+
+            var date = (mediaType == "movie" ? GetString(entry, "releaseDate") : GetString(entry, "firstAirDate")) ?? "";
+            var year = date.Length >= 4 ? date[..4] : "";
+            var poster = SafeTmdbPoster(GetString(entry, "posterPath"));
+            var status = 1;
+            if (entry.TryGetProperty("mediaInfo", out var mi) && mi.ValueKind == JsonValueKind.Object)
+            {
+                status = GetInt(mi, "status") ?? 1;
+            }
+            items.Add(new SeerrSearchItem(id, mediaType, title, year, poster, status));
+            if (items.Count >= limit) break;
+        }
+        return items;
     }
 
     public async Task<IReadOnlyList<SeerrSearchItem>?> SearchAsync(string query, string language, CancellationToken ct)
@@ -719,6 +1218,7 @@ public sealed class SeerrClient : IDisposable
         _searchCache.Dispose();
         _userCache.Dispose();
         _serviceCache.Dispose();
+        _metaCache.Dispose();
         _client.Dispose();
     }
 }
