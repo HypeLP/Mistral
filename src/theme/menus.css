@@ -165,57 +165,77 @@ html .navMenuOption.show-focus:focus {
 }
 
 /* Modernized Jellyfin User Settings & Preferences pages (never touches Admin Dashboard). */
-:is(#myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) {
-  padding-top: clamp(20px, 4vh, 44px) !important;
+:is(#myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding-top: clamp(24px, 4.5vh, 48px) !important;
   padding-bottom: 64px !important;
+  background:
+    radial-gradient(ellipse 78% 52% at 50% 0%, rgba(126, 154, 198, .17), transparent 68%),
+    radial-gradient(ellipse 44% 38% at 16% 18%, rgba(186, 152, 126, .09), transparent 70%),
+    radial-gradient(ellipse 48% 42% at 86% 82%, rgba(92, 122, 178, .08), transparent 72%),
+    var(--mistral-bg) !important;
 }
 
-:is(#myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) :is(.readOnlyContent, .content-primary) {
-  max-width: 740px !important;
+:is(#myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) :is(.readOnlyContent, .content-primary) {
+  max-width: 760px !important;
   margin-inline: auto !important;
   padding: clamp(20px, 3vw, 32px) !important;
-  border-radius: var(--mistral-panel-radius);
+  border-radius: 20px;
   border: 1px solid var(--mistral-line);
   background: var(--mistral-glass);
-  backdrop-filter: blur(var(--mistral-glass-blur));
-  -webkit-backdrop-filter: blur(var(--mistral-glass-blur));
+  backdrop-filter: blur(20px) saturate(1.15);
+  -webkit-backdrop-filter: blur(20px) saturate(1.15);
   box-shadow: var(--mistral-shadow);
 }
 
-#myPreferencesMenuPage:not(.hide) .listItem-border {
+:is(#myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) .paperList {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+:is(#myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) .listItem-border {
   border-bottom: 0 !important;
 }
 
-#myPreferencesMenuPage:not(.hide) .headerUsername,
-:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage):not(.hide) :is(h1, h2, .sectionTitle) {
+:is(#myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) :is(.headerUsername, h1, h2, .sectionTitle) {
   margin: 0 0 18px !important;
   color: var(--mistral-text) !important;
-  font: 650 1.45rem/1.2 var(--mistral-font) !important;
+  font: 650 1.4rem/1.2 var(--mistral-font) !important;
   letter-spacing: var(--mistral-title-tracking);
 }
 
-#myPreferencesMenuPage:not(.hide) .verticalSection {
+:is(#myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) h3 {
+  color: var(--mistral-text) !important;
+  font: 600 1.05rem/1.25 var(--mistral-font) !important;
+}
+
+:is(#myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) .verticalSection {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  margin-bottom: 20px;
 }
 
-#myPreferencesMenuPage:not(.hide) .listItem {
+:is(#myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) .listItem {
   padding: 12px 16px !important;
   border-radius: var(--mistral-card-radius) !important;
   border: 1px solid var(--mistral-line) !important;
   background: var(--mistral-card-surface) !important;
   color: var(--mistral-text) !important;
+  margin-bottom: 6px;
   transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease, transform var(--mistral-motion-fast) ease;
 }
 
-#myPreferencesMenuPage:not(.hide) .listItem:hover {
+:is(#myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) .listItem:hover {
   background: var(--mistral-panel) !important;
   border-color: var(--mistral-focus) !important;
   transform: translateX(3px);
 }
 
-#myPreferencesMenuPage:not(.hide) .listItemIcon {
+:is(#myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) .listItemIcon {
   width: 34px !important;
   height: 34px !important;
   min-width: 34px;
@@ -229,22 +249,45 @@ html .navMenuOption.show-focus:focus {
   font-size: 1.15rem !important;
 }
 
-:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) :is(.emby-input, .emby-select-withcolor, .emby-textarea) {
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) :is(.inputLabel, .selectLabel, .checkboxLabel) {
+  color: var(--mistral-text) !important;
+  font-family: var(--mistral-font) !important;
+}
+
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) :is(.fieldDescription, .listItemBodyText.secondary) {
+  color: var(--mistral-muted) !important;
+  font-family: var(--mistral-font) !important;
+}
+
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) :is(.emby-input, .emby-select, .emby-select-withcolor, .emby-textarea) {
   border-radius: 10px !important;
   border: 1px solid var(--mistral-line) !important;
-  background: var(--mistral-panel) !important;
+  background-color: var(--mistral-card-surface) !important;
   color: var(--mistral-text) !important;
   padding: 10px 14px !important;
   color-scheme: dark;
+  transition: border-color var(--mistral-motion-fast) ease, background-color var(--mistral-motion-fast) ease;
 }
 
-:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) :is(.emby-input, .emby-select-withcolor, .emby-textarea):focus {
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) :is(.emby-input, .emby-select, .emby-select-withcolor, .emby-textarea):focus {
   border-color: var(--mistral-focus) !important;
+  background-color: var(--mistral-panel) !important;
   outline: none !important;
 }
 
-:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) .button-submit,
-:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) .raised.button-submit {
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) select option {
+  background: var(--mistral-panel);
+  color: var(--mistral-text);
+}
+
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) .subtitleappearance-preview {
+  border-radius: var(--mistral-card-radius) !important;
+  border: 1px solid var(--mistral-line) !important;
+  overflow: hidden;
+}
+
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) .button-submit,
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) .raised.button-submit {
   min-height: 42px;
   padding: 0 24px !important;
   border-radius: 999px !important;
@@ -254,20 +297,27 @@ html .navMenuOption.show-focus:focus {
   font: 650 .92rem/1 var(--mistral-font) !important;
 }
 
-:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) .raised:not(.button-submit) {
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) .raised:not(.button-submit) {
+  min-height: 40px;
+  padding: 0 18px !important;
   border-radius: 999px !important;
   border: 1px solid var(--mistral-line) !important;
-  background: var(--mistral-panel) !important;
+  background: var(--mistral-card-surface) !important;
   color: var(--mistral-text) !important;
 }
 
-:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) .checkboxOutline {
-  border-radius: 6px !important;
-  border-color: var(--mistral-line) !important;
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) .raised:not(.button-submit):hover {
   background: var(--mistral-panel) !important;
+  border-color: var(--mistral-focus) !important;
 }
 
-:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) .emby-checkbox:checked + span + .checkboxOutline {
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) .checkboxOutline {
+  border-radius: 6px !important;
+  border-color: var(--mistral-line) !important;
+  background: var(--mistral-card-surface) !important;
+}
+
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #quickConnectAuthorizePage, #userPreferencesPage, .userPreferencesPage):not(.hide) .emby-checkbox:checked + span + .checkboxOutline {
   background: var(--mistral-accent) !important;
   border-color: var(--mistral-accent) !important;
   color: var(--mistral-bg) !important;

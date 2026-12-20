@@ -3,11 +3,11 @@ body:not(.dashboardDocument)
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) {
   padding-inline: var(--mistral-gutter);
   gap: var(--mistral-space-2);
-  background: transparent;
-  border-bottom: 0;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 body:not(.dashboardDocument)

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using MediaBrowser.Common.Net;
 using MediaBrowser.Controller.Configuration;
@@ -14,6 +15,10 @@ internal sealed class WebModuleStartupFilter(IServerConfigurationManager configu
     private const string RequestKey = "Mistral.WebModules.Scripts";
     private static readonly PathString AssetPrefix = new("/web/mistral");
     private static readonly Dictionary<string, byte[]> Scripts = Module.ReadAllScripts();
+    private static readonly Dictionary<string, string> ScriptHashes = Scripts.ToDictionary(
+        kv => kv.Key,
+        kv => Convert.ToHexString(SHA256.HashData(kv.Value))[..8].ToLowerInvariant(),
+        StringComparer.Ordinal);
 
     public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
     {
@@ -66,7 +71,8 @@ internal sealed class WebModuleStartupFilter(IServerConfigurationManager configu
         {
             if (!Module.IsEnabled(key)) continue;
             var assetPath = new PathString($"/web/mistral/{key}.js");
-            ownUrls.Add(request.PathBase.Add(baseUrl).Add(assetPath).ToUriComponent() + "?v=" + Module.Version);
+            var hash = ScriptHashes.TryGetValue(key, out var h) ? $"-{h}" : "";
+            ownUrls.Add(request.PathBase.Add(baseUrl).Add(assetPath).ToUriComponent() + "?v=" + Module.Version + hash);
         }
 
         if (context.Items.TryGetValue(RequestKey, out var value) && value is List<string> shared)

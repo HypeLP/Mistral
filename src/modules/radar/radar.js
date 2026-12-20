@@ -70,7 +70,7 @@
   }
 
   const allowedImageHosts = [
-    'image.tmdb.org', 'static.tvmaze.com',
+    'image.tmdb.org', 'www.themoviedb.org', 'static.tvmaze.com',
     's1.anilist.co', 's2.anilist.co', 's3.anilist.co', 's4.anilist.co', 'cdn.anilist.co', 'img.anili.st'
   ];
 

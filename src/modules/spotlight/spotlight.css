@@ -9,10 +9,10 @@
   --spotlight-page: var(--mistral-bg, var(--spotlight-native-bg, #101010));
   --spotlight-gap: var(--mistral-gutter, clamp(18px, 4vw, 72px));
   --spotlight-control-bg: rgba(15, 16, 20, .64);
-  --spotlight-bottom: clamp(16px, 2.5vh, 32px);
+  --spotlight-bottom: clamp(8px, 1.4vh, 18px);
   --spotlight-controls-bottom: clamp(4px, .5vh, 8px);
-  --spotlight-height: clamp(360px, 64vh, 880px);
-  --spotlight-height: clamp(360px, 64svh, 880px);
+  --spotlight-height: clamp(400px, 68vh, 920px);
+  --spotlight-height: clamp(400px, 68svh, 920px);
   --spotlight-title-height: clamp(80px, 14vh, 152px);
   position: relative;
   isolation: isolate;
@@ -89,7 +89,7 @@ body:has(#homeTab.is-active > .mistral-spotlight) .skinHeader.skinHeader-withBac
 
 .mistral-spotlight__body {
   max-inline-size: 36rem;
-  padding-block-start: clamp(16px, 3vh, 40px);
+  padding-block-start: clamp(32px, 5.5vh, 72px);
   min-inline-size: 0;
 }
 

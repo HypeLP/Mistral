@@ -7,13 +7,15 @@
   style.textContent = styles;
   document.head.append(style);
 
+  const MISTRAL_LOGO_URI = '__MISTRAL_LOGO_URI__';
+
   const SETTINGS_DEFAULTS = {
     libraryBackground: 'backdrop',
     detailParallax: true,
     hideMyMedia: true,
     autoSkipIntro: false,
-    themeSurface: 'oled',
-    themeAccent: 'white',
+    brandLogo: 'mistral',
+    customLogoUrl: '',
     libraryIcons: {}
   };
   const LIBRARY_ICONS = [
@@ -75,21 +77,6 @@
     ['smart_toy', 'Mecha / Roboter', 'Mecha', 'smart_toy']
   ];
   const LIBRARY_ICON_MAP = new Map(LIBRARY_ICONS.map(([key, , , glyph]) => [key, glyph]));
-  const KNOWN_MODULES = [
-    ['theme', 'Theme'],
-    ['spotlight', 'Spotlight'],
-    ['seasons', 'Seasons'],
-    ['specs', 'Specs & Ratings'],
-    ['collections', 'Collections'],
-    ['upnext', 'Up Next'],
-    ['requests', 'Requests'],
-    ['extras', 'Extras'],
-    ['search', 'Search'],
-    ['navigation', 'Navigation'],
-    ['intermission', 'Intermission'],
-    ['preview', 'Preview'],
-    ['radar', 'Release Radar']
-  ];
 
   function settingsKey() {
     const api = window.ApiClient;
@@ -98,24 +85,34 @@
     return `mistral:settings:${server}:${user}`;
   }
 
+  function safeLogoUrl(value) {
+    const raw = typeof value === 'string' ? value.trim() : '';
+    if (!raw || raw.length > 500) return '';
+    if (raw.startsWith('/') && !raw.startsWith('//')) return raw;
+    try {
+      const parsed = new URL(raw);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+    } catch {}
+    return '';
+  }
+
   function loadSettings() {
     try {
       const raw = JSON.parse(localStorage.getItem(settingsKey()) || 'null');
       if (raw && typeof raw === 'object') {
         const bg = ['backdrop', 'glow', 'studio'].includes(raw.libraryBackground)
           ? raw.libraryBackground : SETTINGS_DEFAULTS.libraryBackground;
-        const surface = ['oled', 'graphite', 'midnight'].includes(raw.themeSurface)
-          ? raw.themeSurface : SETTINGS_DEFAULTS.themeSurface;
-        const accent = ['white', 'gold', 'ice'].includes(raw.themeAccent)
-          ? raw.themeAccent : SETTINGS_DEFAULTS.themeAccent;
+        const brandLogo = ['mistral', 'jellyfin', 'custom'].includes(raw.brandLogo)
+          ? raw.brandLogo : SETTINGS_DEFAULTS.brandLogo;
+        const customLogoUrl = safeLogoUrl(raw.customLogoUrl);
         const libraryIcons = raw.libraryIcons && typeof raw.libraryIcons === 'object' ? { ...raw.libraryIcons } : {};
         return {
           libraryBackground: bg,
           detailParallax: typeof raw.detailParallax === 'boolean' ? raw.detailParallax : SETTINGS_DEFAULTS.detailParallax,
           hideMyMedia: typeof raw.hideMyMedia === 'boolean' ? raw.hideMyMedia : SETTINGS_DEFAULTS.hideMyMedia,
           autoSkipIntro: typeof raw.autoSkipIntro === 'boolean' ? raw.autoSkipIntro : SETTINGS_DEFAULTS.autoSkipIntro,
-          themeSurface: surface,
-          themeAccent: accent,
+          brandLogo,
+          customLogoUrl,
           libraryIcons
         };
       }
@@ -124,22 +121,12 @@
   }
 
   function applyThemeSettings(settings) {
+    delete document.documentElement.dataset.mistralSurface;
+    delete document.documentElement.dataset.mistralAccent;
     if (document.body?.classList.contains('dashboardDocument')) {
-      delete document.documentElement.dataset.mistralSurface;
-      delete document.documentElement.dataset.mistralAccent;
       return;
     }
     document.body.toggleAttribute('data-mistral-hide-my-media', Boolean(settings.hideMyMedia));
-    if (settings.themeSurface && settings.themeSurface !== 'oled') {
-      document.documentElement.dataset.mistralSurface = settings.themeSurface;
-    } else {
-      delete document.documentElement.dataset.mistralSurface;
-    }
-    if (settings.themeAccent && settings.themeAccent !== 'white') {
-      document.documentElement.dataset.mistralAccent = settings.themeAccent;
-    } else {
-      delete document.documentElement.dataset.mistralAccent;
-    }
   }
 
   function saveSettings(next) {
@@ -369,21 +356,11 @@
       parallaxDesc: 'Bewegt das Hintergrundbild auf Detailseiten und im Spotlight beim Scrollen sanft mit.',
       hideMyMediaTitle: '„Meine Medien“ auf Discover ausblenden',
       hideMyMediaDesc: 'Blendet die Bibliotheks-Kacheln auf der Startseite aus, da sie oben in der Leiste stehen.',
-      themeHeading: 'Theme & Farben',
-      surfaceLabel: 'Hintergrund',
-      accentLabel: 'Akzentfarbe',
-      surfaceOled: 'OLED Schwarz',
-      surfaceGraphite: 'Warmes Graphit',
-      surfaceMidnight: 'Mitternachtsblau',
-      accentWhite: 'Weiß',
-      accentGold: 'Kino-Gold',
-      accentIce: 'Eisblau',
       pluginsHeading: 'Server-Plugin-Einstellungen',
       specsSub: 'MDBList- & OMDb-API-Keys für Plattform-Ratings',
       radarSub: 'TMDB API Read Access Token',
       allPlugins: 'Alle Jellyfin-Plugins',
-      allPluginsSub: 'Installierte Plugins verwalten',
-      modulesHeading: 'Mistral-Module in dieser Sitzung'
+      allPluginsSub: 'Installierte Plugins verwalten'
     } : {
       title: 'Mistral Settings',
       close: 'Close',
@@ -401,21 +378,11 @@
       parallaxDesc: 'Gently shifts the backdrop while scrolling detail pages and Spotlight.',
       hideMyMediaTitle: 'Hide “My Media” on Discover',
       hideMyMediaDesc: 'Hides the library tile row on Home since libraries are already in the top bar.',
-      themeHeading: 'Theme & colors',
-      surfaceLabel: 'Surface',
-      accentLabel: 'Accent',
-      surfaceOled: 'OLED Black',
-      surfaceGraphite: 'Warm Graphite',
-      surfaceMidnight: 'Midnight Blue',
-      accentWhite: 'White',
-      accentGold: 'Cinema Gold',
-      accentIce: 'Ice Blue',
       pluginsHeading: 'Server plugin settings',
       specsSub: 'MDBList & OMDb API keys for platform ratings',
       radarSub: 'TMDB API Read Access Token',
       allPlugins: 'All Jellyfin plugins',
-      allPluginsSub: 'Manage installed plugins',
-      modulesHeading: 'Mistral modules in this session'
+      allPluginsSub: 'Manage installed plugins'
     };
 
     const el = (tag, cls, text = '') => {
@@ -537,49 +504,48 @@
     });
     motionSection.append(autoSkipRow);
 
-    // Theme & colors section
-    const themeSection = el('section', 'section');
-    themeSection.append(el('h3', 'heading', t.themeHeading));
-
-    function makePresetGroup(label, key, items) {
-      const row = el('div', 'preset-row');
-      row.append(el('span', 'preset-label', label));
-      const pills = el('div', 'pills');
-      pills.setAttribute('role', 'radiogroup');
-      pills.setAttribute('aria-label', label);
-      const map = new Map();
-      for (const [value, text, color] of items) {
-        const btn = el('button', 'pill');
-        btn.type = 'button';
-        btn.setAttribute('role', 'radio');
-        btn.setAttribute('aria-checked', 'false');
-        const dot = el('span', 'dot');
-        dot.style.background = color;
-        dot.setAttribute('aria-hidden', 'true');
-        btn.append(dot, document.createTextNode(text));
-        btn.addEventListener('click', () => {
-          const next = { ...loadSettings(), [key]: value };
-          saveSettings(next);
-          syncControls(next);
-        });
-        map.set(value, btn);
-        pills.append(btn);
-      }
-      row.append(pills);
-      themeSection.append(row);
-      return map;
+    // Section 2b: Sidebar Logo
+    const logoSection = el('section', 'section');
+    logoSection.append(
+      el('h3', 'heading', german ? 'Logo in der Seitenleiste' : 'Sidebar logo'),
+      el('p', 'sub', german ? 'Wähle das Mistral-Logo, das Jellyfin-Logo oder eine eigene Bild-URL.' : 'Choose the Mistral logo, the Jellyfin logo, or your own image URL.')
+    );
+    const logoRow = el('div', 'preset-row');
+    const logoPills = el('div', 'pills');
+    logoPills.setAttribute('role', 'radiogroup');
+    logoPills.setAttribute('aria-label', german ? 'Logo' : 'Logo');
+    const logoButtons = new Map();
+    for (const [val, label] of [
+      ['mistral', german ? 'Mistral (Standard)' : 'Mistral (Default)'],
+      ['jellyfin', 'Jellyfin'],
+      ['custom', german ? 'Eigenes Logo' : 'Custom logo']
+    ]) {
+      const btn = el('button', 'pill', label);
+      btn.type = 'button';
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', 'false');
+      btn.addEventListener('click', () => {
+        const next = { ...loadSettings(), brandLogo: val };
+        saveSettings(next);
+        syncControls(next);
+      });
+      logoButtons.set(val, btn);
+      logoPills.append(btn);
     }
-
-    const surfaceButtons = makePresetGroup(t.surfaceLabel, 'themeSurface', [
-      ['oled', t.surfaceOled, '#080809'],
-      ['graphite', t.surfaceGraphite, '#222024'],
-      ['midnight', t.surfaceMidnight, '#0f182a']
-    ]);
-    const accentButtons = makePresetGroup(t.accentLabel, 'themeAccent', [
-      ['white', t.accentWhite, '#ffffff'],
-      ['gold', t.accentGold, '#f0b94a'],
-      ['ice', t.accentIce, '#6ec1ff']
-    ]);
+    logoRow.append(logoPills);
+    const customLogoInput = document.createElement('input');
+    customLogoInput.type = 'url';
+    customLogoInput.className = 'mistral-settings__url-input';
+    customLogoInput.placeholder = german ? 'https://… oder /web/… (Bild-URL)' : 'https://… or /web/… (image URL)';
+    customLogoInput.setAttribute('aria-label', german ? 'Eigene Logo-URL' : 'Custom logo URL');
+    customLogoInput.hidden = true;
+    customLogoInput.addEventListener('change', () => {
+      const cleaned = safeLogoUrl(customLogoInput.value);
+      customLogoInput.value = cleaned;
+      const next = { ...loadSettings(), customLogoUrl: cleaned };
+      saveSettings(next);
+    });
+    logoSection.append(logoRow, customLogoInput);
 
     // Section 3: Server plugin settings (admins)
     const pluginsSection = el('section', 'section');
@@ -597,13 +563,7 @@
     const iconsList = el('div', 'lib-icons');
     iconsSection.append(iconsList);
 
-    // Section 4: Loaded modules
-    const modulesSection = el('section', 'section');
-    modulesSection.append(el('h3', 'heading', t.modulesHeading));
-    const modulesWrap = el('div', 'modules');
-    modulesSection.append(modulesWrap);
-
-    dialog.append(header, bgSection, themeSection, iconsSection, motionSection, pluginsSection, modulesSection);
+    dialog.append(header, bgSection, logoSection, iconsSection, motionSection, pluginsSection);
     document.body.append(dialog);
 
     let activeTrigger = null;
@@ -612,13 +572,18 @@
       for (const [val, btn] of choiceButtons) {
         btn.setAttribute('aria-checked', String(settings.libraryBackground === val));
       }
+      for (const [val, btn] of logoButtons) {
+        btn.setAttribute('aria-checked', String(settings.brandLogo === val));
+      }
+      customLogoInput.hidden = settings.brandLogo !== 'custom';
+      if (document.activeElement !== customLogoInput) {
+        customLogoInput.value = settings.customLogoUrl || '';
+      }
       parallaxRow.setAttribute('aria-checked', String(settings.detailParallax));
       parallaxRow.hidden = !document.getElementById('mistral-seasons-styles') && !document.getElementById('mistral-spotlight-styles');
       hideMediaRow.setAttribute('aria-checked', String(Boolean(settings.hideMyMedia)));
       autoSkipRow.setAttribute('aria-checked', String(Boolean(settings.autoSkipIntro)));
       autoSkipRow.hidden = !document.getElementById('mistral-upnext-styles');
-      for (const [val, btn] of surfaceButtons) btn.setAttribute('aria-checked', String(settings.themeSurface === val));
-      for (const [val, btn] of accentButtons) btn.setAttribute('aria-checked', String(settings.themeAccent === val));
     }
 
     function syncLibraryIconPicker() {
@@ -734,13 +699,6 @@
     }
 
     function syncModulesAndAdmin() {
-      modulesWrap.replaceChildren();
-      for (const [id, name] of KNOWN_MODULES) {
-        const loaded = Boolean(document.getElementById(`mistral-${id}-styles`));
-        const pill = el('span', `module${loaded ? '' : ' mistral-settings__module--off'}`, name);
-        modulesWrap.append(pill);
-      }
-
       const api = window.ApiClient;
       const userId = api?.getCurrentUserId?.();
       if (!api || !userId || typeof api.getUser !== 'function') {
@@ -1392,16 +1350,43 @@
     const brand = document.createElement('a');
     brand.href = '#/';
     brand.className = 'mistral-navigation__brand';
-    brand.setAttribute('aria-label', 'Jellyfin');
-    brand.title = 'Jellyfin';
-    const logo = discover.querySelector('img');
-    if (logo) {
-      const image = logo.cloneNode(true);
-      image.removeAttribute('style');
-      brand.append(image);
-    } else {
-      brand.textContent = 'J';
+    const nativeLogo = discover.querySelector('img');
+    const nativeLogoSrc = nativeLogo?.getAttribute('src') || nativeLogo?.src || '';
+
+    function renderBrandLogo(settings = loadSettings()) {
+      const mode = settings.brandLogo || 'mistral';
+      brand.dataset.mistralLogo = mode;
+      brand.replaceChildren();
+      const img = document.createElement('img');
+      img.alt = '';
+      if (mode === 'jellyfin') {
+        brand.setAttribute('aria-label', 'Jellyfin');
+        brand.title = 'Jellyfin';
+        if (nativeLogoSrc) {
+          img.src = nativeLogoSrc;
+          brand.append(img);
+        } else {
+          brand.textContent = 'J';
+        }
+      } else if (mode === 'custom' && settings.customLogoUrl) {
+        brand.setAttribute('aria-label', 'Home');
+        brand.title = 'Home';
+        img.referrerPolicy = 'no-referrer';
+        img.src = settings.customLogoUrl;
+        img.addEventListener('error', () => {
+          img.src = MISTRAL_LOGO_URI;
+          brand.dataset.mistralLogo = 'mistral';
+        }, { once: true });
+        brand.append(img);
+      } else {
+        brand.setAttribute('aria-label', 'Mistral');
+        brand.title = 'Mistral';
+        brand.dataset.mistralLogo = 'mistral';
+        img.src = MISTRAL_LOGO_URI;
+        brand.append(img);
+      }
     }
+    renderBrandLogo();
     toolbar.append(brand, home, favorites, utilityToggle, settingsBtn);
     toolbar.setAttribute('data-mistral-navigation', '');
     toolbar.setAttribute('data-mistral-taskbar', '');
@@ -1516,13 +1501,17 @@
     window.addEventListener('resize', scheduleSelection);
     updateSelection();
 
+    const onSettingsChanged = ev => {
+      renderBrandLogo(ev?.detail || loadSettings());
+      scheduleSelection();
+    };
     window.addEventListener('hashchange', scheduleSelection);
     window.addEventListener('popstate', scheduleSelection);
-    window.addEventListener('mistral:settings-changed', scheduleSelection);
+    window.addEventListener('mistral:settings-changed', onSettingsChanged);
     function dispose() {
       window.removeEventListener('hashchange', scheduleSelection);
       window.removeEventListener('popstate', scheduleSelection);
-      window.removeEventListener('mistral:settings-changed', scheduleSelection);
+      window.removeEventListener('mistral:settings-changed', onSettingsChanged);
       toolbar.removeAttribute('data-mistral-utilities-open');
       toolbar.removeAttribute('data-mistral-navigation');
       toolbar.removeAttribute('data-mistral-taskbar');

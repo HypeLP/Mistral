@@ -79,26 +79,8 @@
     return DASHBOARD_ROUTE.test(route);
   }
 
-  let savedSurface = null;
-  let savedAccent = null;
-
   function syncDashboardBypass() {
-    const onDash = isDashboardView();
-    style.disabled = onDash;
-    const root = document.documentElement;
-    if (onDash) {
-      if (root.dataset.mistralSurface) {
-        savedSurface = root.dataset.mistralSurface;
-        delete root.dataset.mistralSurface;
-      }
-      if (root.dataset.mistralAccent) {
-        savedAccent = root.dataset.mistralAccent;
-        delete root.dataset.mistralAccent;
-      }
-    } else {
-      if (savedSurface && !root.dataset.mistralSurface) root.dataset.mistralSurface = savedSurface;
-      if (savedAccent && !root.dataset.mistralAccent) root.dataset.mistralAccent = savedAccent;
-    }
+    style.disabled = isDashboardView();
   }
 
   let frame;

@@ -1,9 +1,12 @@
 <div align="center">
 
+<img src="docs/logo-white.png" alt="Mistral Logo" width="88" />
+
 # Mistral
 
 **A refined dark cinema interface and modular feature suite for Jellyfin Web.**
 
+![Status: Early Beta (WIP)](https://img.shields.io/badge/Status-Early%20Beta%20(WIP)-f59e0b?style=for-the-badge)
 [![Jellyfin](https://img.shields.io/badge/Jellyfin-10.11%20%7C%2012-00A4DC?style=for-the-badge&logo=jellyfin&logoColor=white)](https://jellyfin.org/)
 [![License](https://img.shields.io/badge/License-MIT-171719?style=for-the-badge)](LICENSE)
 [![Plugins](https://img.shields.io/badge/Plugins-3%20in%201%20Catalog-171719?style=for-the-badge)](#-whats-included)
@@ -15,6 +18,9 @@
 ![Mistral Home & Spotlight Hero](docs/screenshots/hero-discover.png)
 
 </div>
+
+> [!WARNING]
+> **Early Beta / Work in Progress:** Mistral is still heavily under development and **not finished yet**. Expect visual rough edges, bugs, incomplete features, and breaking changes between updates. Always back up your Jellyfin plugin folder before updating.
 
 ---
 

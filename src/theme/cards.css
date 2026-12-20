@@ -90,6 +90,7 @@ html .homeSectionsContainer .card:hover :is(.cardText-first, .cardText-first a, 
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     box-shadow: 0 6px 20px rgba(0, 0, 0, .45);
+    transition: transform var(--mistral-motion-fast) var(--mistral-motion-ease), background-color var(--mistral-motion-fast) ease;
   }
 
   :where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
@@ -153,6 +154,11 @@ html .homeSectionsContainer .card:hover :is(.cardText-first, .cardText-first a, 
     .cardOverlayContainer > .cardOverlayFab-primary:is(:hover, :focus-visible) {
     background-color: var(--mistral-card-active);
     color: var(--mistral-text);
+  }
+
+  :where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+    .cardOverlayContainer > .cardOverlayFab-primary:is(:hover, :focus-visible) {
+    transform: translate(-50%, -50%) scale(1.12) !important;
   }
 }
 

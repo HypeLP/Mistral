@@ -28,6 +28,7 @@ const tokens = readFileSync(join(themeDir, 'tokens.css'), 'utf8');
 const fullTheme = readFileSync(join(root, 'dist', 'mistral.css'), 'utf8');
 const taskbarStyles = readFileSync(join(themeDir, 'navigation-taskbar.css'), 'utf8');
 const detailStyles = readFileSync(join(themeDir, 'detail-cinema.css'), 'utf8');
+const logoWhiteUri = `data:image/png;base64,${readFileSync(join(modulesDir, 'navigation', 'logo-white.png')).toString('base64')}`;
 
 mkdirSync(outDir, { recursive: true });
 
@@ -51,7 +52,11 @@ for (const mod of modules) {
   }
 
   const filename = `mistral-${mod.id}.js`;
-  const bundle = `/* Mistral ${mod.name} ${version} */\n${source.replace(marker, () => JSON.stringify(stylesheet))}`;
+  const withStyles = source.replace(marker, () => JSON.stringify(stylesheet));
+  const withAssets = mod.id === 'navigation'
+    ? withStyles.replace("'__MISTRAL_LOGO_URI__'", () => JSON.stringify(logoWhiteUri))
+    : withStyles;
+  const bundle = `/* Mistral ${mod.name} ${version} */\n${withAssets}`;
   new Script(bundle, { filename });
   writeFileSync(join(outDir, filename), bundle);
   console.log(`Built dist/modules/${filename}`);

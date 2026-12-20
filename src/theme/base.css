@@ -14,13 +14,6 @@ html { color-scheme: dark; }
 body, .backgroundContainer {
   background-color: var(--mistral-bg);
 }
-html[data-mistral-surface] body,
-html[data-mistral-surface] .backgroundContainer:not(.withBackdrop) {
-  background-color: var(--mistral-bg) !important;
-}
-html[data-mistral-accent] :is(.itemProgressBarForeground, .mdl-slider-background-lower:not(.mdl-slider-background-lower-clear)) {
-  background-color: var(--mistral-accent) !important;
-}
 
 .backgroundContainer:not(.withBackdrop) {
   background-image: none;

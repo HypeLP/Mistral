@@ -100,12 +100,12 @@ header.MuiAppBar-root:has(> [data-mistral-taskbar]) > .MuiToolbar-root:not(:firs
   margin: 2px var(--mistral-gutter) 8px calc(var(--mistral-taskbar-space) + var(--mistral-gutter));
   padding-inline: 0;
   min-height: 46px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: none;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
 }
 
 /* A shared glass surface over the content artwork. */
@@ -217,9 +217,11 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data
   inset: auto;
   transform: none;
   width: auto;
+  gap: 0 !important;
   min-height: var(--mistral-topbar-tab-height) !important;
   padding-inline: var(--mistral-topbar-tab-padding) !important;
   font-size: 0 !important;
+  line-height: 1 !important;
   letter-spacing: 0;
 }
 
@@ -229,6 +231,7 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data
   justify-content: center;
   width: 18px;
   height: 18px;
+  margin-inline-end: 7px;
   flex: none;
   color: inherit;
 }
@@ -242,8 +245,11 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data
 
 html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]:first-child .MuiStack-root[data-mistral-topbar] > a.MuiButton-root[href="#/"]::after {
   content: "Discover" !important;
+  display: inline-flex;
+  align-items: center;
   margin: 0;
   font: var(--mistral-topbar-font);
+  line-height: 1;
 }
 
 header.MuiAppBar-root > [data-mistral-taskbar] > .MuiStack-root > .MuiButton-root > .MuiButton-startIcon {
@@ -330,7 +336,7 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data
 }
 
 /* Keep the actual Jellyfin buttons and their menu anchors intact. */
-html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-taskbar]:first-child > :is(.mistral-navigation__brand, .mistral-navigation__shortcut, .mistral-collections__trigger, .MuiBox-root:has([aria-controls="app-user-menu"])),
+html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-taskbar]:first-child > :is(.mistral-navigation__brand, .mistral-navigation__shortcut, .mistral-collections__trigger, .mistral-radar__trigger, .MuiBox-root:has([aria-controls="app-user-menu"])),
 html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-taskbar]:first-child .MuiBox-root :is(a[href^="#/search"], [aria-controls="app-sync-play-menu"], [aria-controls="app-remote-play-menu"], [aria-controls="app-remote-play-active-menu"]) {
   position: fixed !important;
   left: calc(var(--mistral-taskbar-edge) + (var(--mistral-taskbar-width) - 44px) / 2) !important;
@@ -341,7 +347,7 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-taskbar]:first-c
   pointer-events: auto;
   margin: 0 !important;
 }
-html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-taskbar] :is(.mistral-navigation__brand, .mistral-navigation__shortcut, .mistral-collections__trigger, .MuiIconButton-root, [aria-controls="app-remote-play-active-menu"]) {
+html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-taskbar] :is(.mistral-navigation__brand, .mistral-navigation__shortcut, .mistral-collections__trigger, .mistral-radar__trigger, .MuiIconButton-root, [aria-controls="app-remote-play-active-menu"]) {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
@@ -368,6 +374,9 @@ header.MuiAppBar-root > [data-mistral-taskbar] .mistral-navigation__brand img {
   object-fit: contain;
   filter: grayscale(1) brightness(2);
 }
+header.MuiAppBar-root > [data-mistral-taskbar] .mistral-navigation__brand:is([data-mistral-logo="mistral"], [data-mistral-logo="custom"]) img {
+  filter: none;
+}
 /* Center the four main browsing actions while grouping utility controls at the bottom. */
 header.MuiAppBar-root > [data-mistral-navigation][data-mistral-taskbar] .mistral-navigation__home {
   top: calc(var(--mistral-taskbar-center) - 1.5 * var(--mistral-taskbar-step));
@@ -381,7 +390,7 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data
   border-radius: 12px !important;
 }
 header.MuiAppBar-root > [data-mistral-taskbar] > .mistral-collections__trigger .mistral-collections__trigger-label,
-html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-taskbar] > .mistral-radar__trigger {
+header.MuiAppBar-root > [data-mistral-taskbar] > .mistral-radar__trigger .mistral-radar__trigger-label {
   display: none !important;
 }
 header.MuiAppBar-root > [data-mistral-navigation][data-mistral-taskbar] .mistral-navigation__favorites {
@@ -398,12 +407,14 @@ header.MuiAppBar-root > [data-mistral-taskbar][data-mistral-utilities-open] .mis
   transform: rotate(180deg);
 }
 
+header.MuiAppBar-root > [data-mistral-taskbar] .mistral-radar__trigger,
 header.MuiAppBar-root > [data-mistral-taskbar] .mistral-navigation__settings,
 header.MuiAppBar-root > [data-mistral-navigation][data-mistral-taskbar] .MuiBox-root :is([aria-controls="app-remote-play-menu"], [aria-controls="app-remote-play-active-menu"]),
 header.MuiAppBar-root > [data-mistral-taskbar] .MuiBox-root [aria-controls="app-sync-play-menu"] {
   transition: opacity 160ms ease, transform 180ms var(--mistral-motion-ease), background-color 140ms ease;
 }
 
+header.MuiAppBar-root > [data-mistral-taskbar]:not([data-mistral-utilities-open]) .mistral-radar__trigger,
 header.MuiAppBar-root > [data-mistral-taskbar]:not([data-mistral-utilities-open]) .mistral-navigation__settings,
 header.MuiAppBar-root > [data-mistral-navigation][data-mistral-taskbar]:not([data-mistral-utilities-open]) .MuiBox-root :is([aria-controls="app-remote-play-menu"], [aria-controls="app-remote-play-active-menu"]),
 header.MuiAppBar-root > [data-mistral-taskbar]:not([data-mistral-utilities-open]) .MuiBox-root [aria-controls="app-sync-play-menu"] {
@@ -412,6 +423,10 @@ header.MuiAppBar-root > [data-mistral-taskbar]:not([data-mistral-utilities-open]
   transform: translateY(14px) scale(.86) !important;
 }
 
+header.MuiAppBar-root > [data-mistral-taskbar] .mistral-radar__trigger {
+  top: auto;
+  bottom: calc(var(--mistral-taskbar-edge) + 260px);
+}
 header.MuiAppBar-root > [data-mistral-taskbar] .mistral-navigation__settings {
   top: auto;
   bottom: calc(var(--mistral-taskbar-edge) + 210px);
@@ -437,6 +452,9 @@ header.MuiAppBar-root > [data-mistral-taskbar] .MuiBox-root [aria-controls="app-
   }
   header.MuiAppBar-root > [data-mistral-taskbar] .mistral-navigation__utility-toggle {
     bottom: calc(var(--mistral-taskbar-edge) + 52px);
+  }
+  header.MuiAppBar-root > [data-mistral-taskbar] .mistral-radar__trigger {
+    bottom: calc(var(--mistral-taskbar-edge) + 228px);
   }
   header.MuiAppBar-root > [data-mistral-taskbar] .mistral-navigation__settings {
     bottom: calc(var(--mistral-taskbar-edge) + 184px);
@@ -482,7 +500,7 @@ header.MuiAppBar-root > [data-mistral-taskbar] .MuiBox-root .MuiSvgIcon-root:not
   color: inherit;
   fill: currentColor;
 }
-header.MuiAppBar-root > [data-mistral-taskbar] :is(.mistral-navigation__shortcut, .mistral-collections__trigger) svg {
+header.MuiAppBar-root > [data-mistral-taskbar] :is(.mistral-navigation__shortcut, .mistral-collections__trigger, .mistral-radar__trigger) svg {
   width: 24px;
   height: 24px;
   fill: none;
@@ -497,10 +515,10 @@ header.MuiAppBar-root > [data-mistral-taskbar] .mistral-navigation__shortcut {
 header.MuiAppBar-root > [data-mistral-taskbar] .mistral-navigation__shortcut::after {
   content: none !important;
 }
-html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-taskbar] :is(.MuiIconButton-root, .mistral-collections__trigger, .mistral-navigation__shortcut, [aria-controls="app-remote-play-active-menu"]):is(:hover, .Mui-disabled) {
+html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-taskbar] :is(.MuiIconButton-root, .mistral-collections__trigger, .mistral-radar__trigger, .mistral-navigation__shortcut, [aria-controls="app-remote-play-active-menu"]):is(:hover, .Mui-disabled) {
   background: var(--mistral-hover) !important;
 }
-html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-taskbar] :is(.MuiIconButton-root, .mistral-collections__trigger, .mistral-navigation__shortcut, [aria-controls="app-remote-play-active-menu"]):is([data-mistral-shortcut-active], [aria-expanded="true"]) {
+html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-taskbar] :is(.MuiIconButton-root, .mistral-collections__trigger, .mistral-radar__trigger, .mistral-navigation__shortcut, [aria-controls="app-remote-play-active-menu"]):is([data-mistral-shortcut-active], [aria-expanded="true"]) {
   background: var(--mistral-accent-surface) !important;
   color: var(--mistral-accent) !important;
 }
