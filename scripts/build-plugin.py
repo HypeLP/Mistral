@@ -86,7 +86,7 @@ def publish(plugin: dict, version: str, target_abi: str, framework: str) -> Path
     return output / f"{plugin['assembly']}.dll"
 
 
-def package_plugin(plugin: dict, out: Path, base: str, version: str, target_abi: str, framework: str, timestamp: str):
+def package_plugin(plugin: dict, out: Path, base: str, version: str, target_abi: str, framework: str, timestamp: str, suffix: str = ""):
     assembly = publish(plugin, version, target_abi, framework)
     common = {
         "guid": plugin["guid"],
@@ -103,7 +103,7 @@ def package_plugin(plugin: dict, out: Path, base: str, version: str, target_abi:
         "changelog": f"{plugin['name']} {version} for Jellyfin Server ABI {target_abi}.",
     }
 
-    filename = f"{plugin['assembly']}.{version}.zip"
+    filename = f"{plugin['assembly']}.{version}{suffix}.zip"
     zip_path = out / filename
     with ZipFile(zip_path, "w") as archive:
         add_entry(archive, assembly.name, assembly.read_bytes())
@@ -125,6 +125,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, help="Output directory (defaults to release/<target>).")
     parser.add_argument("--jellyfin", choices=TARGETS, default="10.11", help="Target Jellyfin release line.")
     parser.add_argument("--revision", type=int, default=0, help="4th version segment (default: 0).")
+    parser.add_argument("--suffix", default="", help="Optional ZIP filename suffix (e.g. -jf12).")
     args = parser.parse_args()
 
     target_abi, framework, release_tag = TARGETS[args.jellyfin]
@@ -143,7 +144,7 @@ def main() -> None:
     entries = []
     sums = []
     for plugin in PLUGINS:
-        entry, zip_path = package_plugin(plugin, out, base, version, target_abi, framework, timestamp)
+        entry, zip_path = package_plugin(plugin, out, base, version, target_abi, framework, timestamp, args.suffix)
         entries.append(entry)
         sha256 = hashlib.sha256(zip_path.read_bytes()).hexdigest()
         sums.append(f"{sha256}  {zip_path.name}")

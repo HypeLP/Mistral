@@ -41,10 +41,12 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Setup .NET 9
+      - name: Setup .NET 9 & 10
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 9.0.x
+          dotnet-version: |
+            9.0.x
+            10.0.x
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -78,12 +80,19 @@ jobs:
       - name: Build CSS, web modules & run tests
         run: npm run check
 
-      - name: Package Jellyfin 10.11 plugins
+      - name: Package Jellyfin 10.11 & 12 plugins
         run: |
+          BASE="https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}"
           python scripts/build-plugin.py \
             --jellyfin 10.11 \
             --revision "${{ steps.meta.outputs.revision }}" \
-            --asset-base "https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}"
+            --asset-base "$BASE"
+          python scripts/build-plugin.py \
+            --jellyfin 12 \
+            --suffix -jf12 \
+            --revision "${{ steps.meta.outputs.revision }}" \
+            --asset-base "$BASE"
+          cat release/10.11/SHA256SUMS release/12/SHA256SUMS > release/SHA256SUMS
 
       - name: Publish GitHub Release
         env:
@@ -98,25 +107,25 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" \
               release/10.11/*.zip \
-              release/10.11/SHA256SUMS \
-              release/10.11/manifest.json \
+              release/12/*.zip \
+              release/SHA256SUMS \
               --clobber
           else
             gh release create "$TAG" \
               release/10.11/*.zip \
-              release/10.11/SHA256SUMS \
-              release/10.11/manifest.json \
+              release/12/*.zip \
+              release/SHA256SUMS \
               "${FLAGS[@]}"
           fi
 
-      - name: Update release/10.11/manifest.json on main
+      - name: Update release manifests on main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main
           git checkout -B main origin/main
-          git add -f release/10.11/manifest.json
+          git add -f release/10.11/manifest.json release/12/manifest.json
           if ! git diff --cached --quiet; then
-            git commit -m "chore(release): update 10.11 manifest for ${{ steps.meta.outputs.tag }}"
+            git commit -m "chore(release): update 10.11 & 12 manifests for ${{ steps.meta.outputs.tag }}"
             git push origin main
           fi
