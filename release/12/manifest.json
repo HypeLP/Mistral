@@ -1,0 +1,56 @@
+[
+  {
+    "guid": "d9b771cf-5c78-41f0-94e3-8cb83b48305a",
+    "name": "Mistral",
+    "description": "Dark cinema experience and UI feature suite for Jellyfin Web.",
+    "overview": "Dark cinema experience and UI feature suite for Jellyfin Web.",
+    "owner": "Mistral",
+    "category": "General",
+    "versions": [
+      {
+        "version": "2.0.0.0",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-12-20T20:35:36Z",
+        "changelog": "Mistral 2.0.0.0 for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/v2.0.0-beta.1/Mistral.2.0.0.0-jf12.zip",
+        "checksum": "1299f7a2cfabaf2b7814d5c32c3a6d53"
+      }
+    ]
+  },
+  {
+    "guid": "545ab4be-806c-44fc-a2ab-cd7755ca685a",
+    "name": "Mistral Release Radar",
+    "description": "Discover major cinema, streaming and anime releases by country.",
+    "overview": "Discover major cinema, streaming and anime releases by country.",
+    "owner": "Mistral",
+    "category": "General",
+    "versions": [
+      {
+        "version": "2.0.0.0",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-12-20T20:35:36Z",
+        "changelog": "Mistral Release Radar 2.0.0.0 for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/v2.0.0-beta.1/Mistral.Radar.2.0.0.0-jf12.zip",
+        "checksum": "40a5e7cf59cc1ac8fd36bc5973e6f88b"
+      }
+    ]
+  },
+  {
+    "guid": "b8ac8981-cfc8-4fea-a96f-f060a49b2237",
+    "name": "Mistral Requests",
+    "description": "Connect Jellyseerr or Seerr to search and request missing titles directly inside Mistral Search.",
+    "overview": "Connect Jellyseerr or Seerr to search and request missing titles directly inside Mistral Search.",
+    "owner": "Mistral",
+    "category": "General",
+    "versions": [
+      {
+        "version": "2.0.0.0",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-12-20T20:35:36Z",
+        "changelog": "Mistral Requests 2.0.0.0 for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/v2.0.0-beta.1/Mistral.Requests.2.0.0.0-jf12.zip",
+        "checksum": "eecfb1ae9acc773c8c9e7495c89762c7"
+      }
+    ]
+  }
+]
