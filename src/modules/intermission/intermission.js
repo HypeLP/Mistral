@@ -222,7 +222,19 @@
     }
   }
 
+  function isIntermissionEnabled() {
+    try {
+      const api = window.ApiClient;
+      const key = `mistral:settings:${api?.serverId?.() || 'default'}:${api?.getCurrentUserId?.() || 'anon'}`;
+      const raw = JSON.parse(localStorage.getItem(key) || 'null');
+      return raw && typeof raw.intermissionEnabled === 'boolean' ? raw.intermissionEnabled : true;
+    } catch {
+      return true;
+    }
+  }
+
   function onPause(event) {
+    if (!isIntermissionEnabled()) { remove(); return; }
     const video = event.target;
     if (!(video instanceof HTMLVideoElement) || video.ended || !Number.isFinite(video.duration) || !video.currentTime) return;
     if (!video.closest('.videoPlayerContainer')) return;

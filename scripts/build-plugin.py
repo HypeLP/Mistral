@@ -21,6 +21,7 @@ PLUGINS = [
         "guid": "d9b771cf-5c78-41f0-94e3-8cb83b48305a",
         "name": "Mistral",
         "description": "Dark cinema experience and UI feature suite for Jellyfin Web.",
+        "image": ROOT / "docs" / "plugins" / "mistral.png",
     },
     {
         "id": "radar",
@@ -29,6 +30,7 @@ PLUGINS = [
         "guid": "545ab4be-806c-44fc-a2ab-cd7755ca685a",
         "name": "Mistral Release Radar",
         "description": "Discover major cinema, streaming and anime releases by country.",
+        "image": ROOT / "docs" / "plugins" / "radar.png",
     },
     {
         "id": "requests",
@@ -37,6 +39,7 @@ PLUGINS = [
         "guid": "b8ac8981-cfc8-4fea-a96f-f060a49b2237",
         "name": "Mistral Requests",
         "description": "Connect Jellyseerr or Seerr to search and request missing titles directly inside Mistral Search.",
+        "image": ROOT / "docs" / "plugins" / "requests.png",
     },
 ]
 
@@ -88,6 +91,10 @@ def publish(plugin: dict, version: str, target_abi: str, framework: str) -> Path
 
 def package_plugin(plugin: dict, out: Path, base: str, version: str, target_abi: str, framework: str, timestamp: str, suffix: str = ""):
     assembly = publish(plugin, version, target_abi, framework)
+    image_file: Path | None = plugin.get("image")
+    has_image = image_file is not None and image_file.is_file()
+    image_url = f"https://raw.githubusercontent.com/HypeLP/Mistral/main/docs/plugins/{plugin['id']}.png"
+
     common = {
         "guid": plugin["guid"],
         "name": plugin["name"],
@@ -96,6 +103,8 @@ def package_plugin(plugin: dict, out: Path, base: str, version: str, target_abi:
         "owner": "Mistral",
         "category": "General",
     }
+    if has_image:
+        common["imageUrl"] = image_url
     release = {
         "version": version,
         "targetAbi": target_abi,
@@ -105,11 +114,14 @@ def package_plugin(plugin: dict, out: Path, base: str, version: str, target_abi:
 
     filename = f"{plugin['assembly']}.{version}{suffix}.zip"
     zip_path = out / filename
+    meta = {**common, **release, "status": "Active", "autoUpdate": True}
+    if has_image:
+        meta["imagePath"] = "logo.png"
     with ZipFile(zip_path, "w") as archive:
         add_entry(archive, assembly.name, assembly.read_bytes())
-        add_entry(archive, "meta.json", json.dumps({
-            **common, **release, "status": "Active", "autoUpdate": True
-        }, indent=2).encode("utf-8"))
+        if has_image:
+            add_entry(archive, "logo.png", image_file.read_bytes())
+        add_entry(archive, "meta.json", json.dumps(meta, indent=2).encode("utf-8"))
 
     checksum = hashlib.md5(zip_path.read_bytes(), usedforsecurity=False).hexdigest()
     manifest_entry = {

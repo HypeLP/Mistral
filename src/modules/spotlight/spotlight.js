@@ -390,15 +390,37 @@
       }
     }
 
+    function userSettings() {
+      try {
+        const key = `mistral:settings:${api?.serverId?.() || 'default'}:${api?.getCurrentUserId?.() || 'anon'}`;
+        return JSON.parse(localStorage.getItem(key) || 'null') || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function effectiveInterval() {
+      const saved = userSettings().spotlightInterval;
+      if (saved === 0) return 0;
+      if (typeof saved === 'number' && saved >= 3000) return saved;
+      return interval;
+    }
+
+    function trailersAllowed() {
+      const saved = userSettings().spotlightTrailers;
+      return typeof saved === 'boolean' ? saved : true;
+    }
+
     function rotateAfter(delay) {
       clearTimeout(rotation);
-      if (inView && !document.hidden && !paused && items.length > 1) {
-        rotation = setTimeout(() => change(1), delay);
+      const ms = delay ?? effectiveInterval();
+      if (ms > 0 && inView && !document.hidden && !paused && items.length > 1) {
+        rotation = setTimeout(() => change(1), ms);
       }
     }
 
     async function startTrailer() {
-      if (config.mode === 'image' || trailerAttempted || typeof api.getLocalTrailers !== 'function') return;
+      if (config.mode === 'image' || !trailersAllowed() || trailerAttempted || typeof api.getLocalTrailers !== 'function') return;
       trailerAttempted = true;
       const request = ++trailerRequest;
       const item = items[index];
@@ -453,7 +475,7 @@
         trailerAttempted = false;
         return;
       }
-      rotateAfter(interval);
+      rotateAfter(effectiveInterval());
       startTrailer();
     }
 
@@ -620,10 +642,16 @@
       }
     }
 
+    function onSpotlightSettings() {
+      if (!trailersAllowed()) stopVideo();
+      refresh();
+    }
+
     hero.addEventListener('focusin', onFocusIn);
     hero.addEventListener('focusout', onFocusOut);
     hero.addEventListener('touchstart', onTouchStart, { passive: true });
     hero.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('mistral:settings-changed', onSpotlightSettings);
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('resize', resize);
     const visibility = new IntersectionObserver(([entry]) => {
@@ -649,6 +677,7 @@
       hero.removeEventListener('focusout', onFocusOut);
       hero.removeEventListener('touchstart', onTouchStart);
       hero.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('mistral:settings-changed', onSpotlightSettings);
       body.remove();
       controls.remove();
       media.replaceChildren();

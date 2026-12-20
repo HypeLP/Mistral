@@ -68,3 +68,11 @@
     --mistral-menu-motion: 1ms;
   }
 }
+
+:root[data-mistral-density="compact"] {
+  --mistral-poster-width: clamp(132px, 10.5vw, 184px);
+}
+
+:root[data-mistral-density="large"] {
+  --mistral-poster-width: clamp(184px, 15vw, 260px);
+}

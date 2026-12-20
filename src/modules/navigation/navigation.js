@@ -11,9 +11,16 @@
 
   const SETTINGS_DEFAULTS = {
     libraryBackground: 'backdrop',
+    posterDensity: 'default',
+    reducedBlur: false,
     detailParallax: true,
     hideMyMedia: true,
+    spotlightInterval: 10500,
+    spotlightTrailers: true,
     autoSkipIntro: false,
+    upNextEnabled: true,
+    intermissionEnabled: true,
+    showFillerBadges: true,
     brandLogo: 'mistral',
     customLogoUrl: '',
     libraryIcons: {}
@@ -102,15 +109,26 @@
       if (raw && typeof raw === 'object') {
         const bg = ['backdrop', 'glow', 'studio'].includes(raw.libraryBackground)
           ? raw.libraryBackground : SETTINGS_DEFAULTS.libraryBackground;
+        const posterDensity = ['compact', 'default', 'large'].includes(raw.posterDensity)
+          ? raw.posterDensity : SETTINGS_DEFAULTS.posterDensity;
+        const spotlightInterval = [0, 8000, 10500, 18000].includes(Number(raw.spotlightInterval))
+          ? Number(raw.spotlightInterval) : SETTINGS_DEFAULTS.spotlightInterval;
         const brandLogo = ['mistral', 'jellyfin', 'custom'].includes(raw.brandLogo)
           ? raw.brandLogo : SETTINGS_DEFAULTS.brandLogo;
         const customLogoUrl = safeLogoUrl(raw.customLogoUrl);
         const libraryIcons = raw.libraryIcons && typeof raw.libraryIcons === 'object' ? { ...raw.libraryIcons } : {};
         return {
           libraryBackground: bg,
+          posterDensity,
+          reducedBlur: typeof raw.reducedBlur === 'boolean' ? raw.reducedBlur : SETTINGS_DEFAULTS.reducedBlur,
           detailParallax: typeof raw.detailParallax === 'boolean' ? raw.detailParallax : SETTINGS_DEFAULTS.detailParallax,
           hideMyMedia: typeof raw.hideMyMedia === 'boolean' ? raw.hideMyMedia : SETTINGS_DEFAULTS.hideMyMedia,
+          spotlightInterval,
+          spotlightTrailers: typeof raw.spotlightTrailers === 'boolean' ? raw.spotlightTrailers : SETTINGS_DEFAULTS.spotlightTrailers,
           autoSkipIntro: typeof raw.autoSkipIntro === 'boolean' ? raw.autoSkipIntro : SETTINGS_DEFAULTS.autoSkipIntro,
+          upNextEnabled: typeof raw.upNextEnabled === 'boolean' ? raw.upNextEnabled : SETTINGS_DEFAULTS.upNextEnabled,
+          intermissionEnabled: typeof raw.intermissionEnabled === 'boolean' ? raw.intermissionEnabled : SETTINGS_DEFAULTS.intermissionEnabled,
+          showFillerBadges: typeof raw.showFillerBadges === 'boolean' ? raw.showFillerBadges : SETTINGS_DEFAULTS.showFillerBadges,
           brandLogo,
           customLogoUrl,
           libraryIcons
@@ -124,9 +142,17 @@
     delete document.documentElement.dataset.mistralSurface;
     delete document.documentElement.dataset.mistralAccent;
     if (document.body?.classList.contains('dashboardDocument')) {
+      delete document.documentElement.dataset.mistralDensity;
+      document.documentElement.removeAttribute('data-mistral-reduced-blur');
       return;
     }
     document.body.toggleAttribute('data-mistral-hide-my-media', Boolean(settings.hideMyMedia));
+    if (settings.posterDensity && settings.posterDensity !== 'default') {
+      document.documentElement.dataset.mistralDensity = settings.posterDensity;
+    } else {
+      delete document.documentElement.dataset.mistralDensity;
+    }
+    document.documentElement.toggleAttribute('data-mistral-reduced-blur', Boolean(settings.reducedBlur));
   }
 
   function saveSettings(next) {
@@ -413,7 +439,96 @@
     headActions.append(statsBtn, closeBtn);
     header.append(title, headActions);
 
-    // Section 1: Library background
+    // Tab navigation
+    const tabBar = el('div', 'tabs');
+    tabBar.setAttribute('role', 'tablist');
+    tabBar.setAttribute('aria-label', t.title);
+    const tabDefs = [
+      ['appearance', german ? 'Darstellung' : 'Appearance'],
+      ['home', german ? 'Startseite' : 'Home'],
+      ['playback', german ? 'Wiedergabe' : 'Playback'],
+      ['libraries', german ? 'Bibliotheken' : 'Libraries'],
+      ['server', 'Server']
+    ];
+    const tabButtons = new Map();
+    const tabPanels = new Map();
+    let activeTabKey = 'appearance';
+
+    function selectTab(key) {
+      activeTabKey = key;
+      for (const [k, btn] of tabButtons) {
+        btn.setAttribute('aria-selected', String(k === key));
+        btn.tabIndex = k === key ? 0 : -1;
+      }
+      for (const [k, panel] of tabPanels) {
+        panel.hidden = k !== key;
+      }
+    }
+
+    for (const [key, label] of tabDefs) {
+      const btn = el('button', 'tab', label);
+      btn.type = 'button';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', 'false');
+      if (key === 'server') btn.hidden = true;
+      btn.addEventListener('click', () => selectTab(key));
+      tabButtons.set(key, btn);
+      tabBar.append(btn);
+
+      const panel = el('div', 'panel');
+      panel.setAttribute('role', 'tabpanel');
+      panel.hidden = true;
+      tabPanels.set(key, panel);
+    }
+
+    const toggles = new Map();
+    function makeToggle(key, title, desc) {
+      const row = el('button', 'toggle-row');
+      row.type = 'button';
+      row.setAttribute('role', 'switch');
+      row.setAttribute('aria-checked', 'false');
+      const textWrap = el('span', 'toggle-text');
+      textWrap.append(el('span', 'choice-title', title), el('span', 'choice-desc', desc));
+      const sw = el('span', 'switch');
+      sw.setAttribute('aria-hidden', 'true');
+      row.append(textWrap, sw);
+      row.addEventListener('click', () => {
+        const current = loadSettings();
+        const next = { ...current, [key]: !current[key] };
+        saveSettings(next);
+        syncControls(next);
+      });
+      toggles.set(key, row);
+      return row;
+    }
+
+    const pillGroups = new Map();
+    function makePillRow(label, key, items) {
+      const row = el('div', 'preset-row');
+      if (label) row.append(el('span', 'preset-label', label));
+      const pills = el('div', 'pills');
+      pills.setAttribute('role', 'radiogroup');
+      pills.setAttribute('aria-label', label || key);
+      const map = new Map();
+      for (const [val, text] of items) {
+        const btn = el('button', 'pill', text);
+        btn.type = 'button';
+        btn.setAttribute('role', 'radio');
+        btn.setAttribute('aria-checked', 'false');
+        btn.addEventListener('click', () => {
+          const next = { ...loadSettings(), [key]: val };
+          saveSettings(next);
+          syncControls(next);
+        });
+        map.set(val, btn);
+        pills.append(btn);
+      }
+      row.append(pills);
+      pillGroups.set(key, map);
+      return row;
+    }
+
+    // --- Tab 1: Appearance ---
     const bgSection = el('section', 'section');
     bgSection.append(el('h3', 'heading', t.bgHeading), el('p', 'sub', t.bgSub));
     const choicesWrap = el('div', 'choices');
@@ -447,92 +562,16 @@
     }
     bgSection.append(choicesWrap);
 
-    // Section 2: Appearance & motion
-    const motionSection = el('section', 'section');
-    motionSection.append(el('h3', 'heading', t.motionHeading));
-    const parallaxRow = el('button', 'toggle-row');
-    parallaxRow.type = 'button';
-    parallaxRow.setAttribute('role', 'switch');
-    parallaxRow.setAttribute('aria-checked', 'true');
-    const pText = el('span', 'toggle-text');
-    pText.append(el('span', 'choice-title', t.parallaxTitle), el('span', 'choice-desc', t.parallaxDesc));
-    const pSwitch = el('span', 'switch');
-    pSwitch.setAttribute('aria-hidden', 'true');
-    parallaxRow.append(pText, pSwitch);
-    parallaxRow.addEventListener('click', () => {
-      const current = loadSettings();
-      const next = { ...current, detailParallax: !current.detailParallax };
-      saveSettings(next);
-      syncControls(next);
-    });
-    motionSection.append(parallaxRow);
-
-    const hideMediaRow = el('button', 'toggle-row');
-    hideMediaRow.type = 'button';
-    hideMediaRow.setAttribute('role', 'switch');
-    hideMediaRow.setAttribute('aria-checked', 'false');
-    const hmText = el('span', 'toggle-text');
-    hmText.append(el('span', 'choice-title', t.hideMyMediaTitle), el('span', 'choice-desc', t.hideMyMediaDesc));
-    const hmSwitch = el('span', 'switch');
-    hmSwitch.setAttribute('aria-hidden', 'true');
-    hideMediaRow.append(hmText, hmSwitch);
-    hideMediaRow.addEventListener('click', () => {
-      const current = loadSettings();
-      const next = { ...current, hideMyMedia: !current.hideMyMedia };
-      saveSettings(next);
-      syncControls(next);
-    });
-    motionSection.append(hideMediaRow);
-
-    const autoSkipRow = el('button', 'toggle-row');
-    autoSkipRow.type = 'button';
-    autoSkipRow.setAttribute('role', 'switch');
-    autoSkipRow.setAttribute('aria-checked', 'false');
-    const asText = el('span', 'toggle-text');
-    asText.append(
-      el('span', 'choice-title', german ? 'Intro & Recap automatisch überspringen' : 'Auto-skip intro & recap'),
-      el('span', 'choice-desc', german ? 'Überspringt erkannte Intros und Recaps direkt mit kurzer Rückgängig-Option.' : 'Automatically skips detected intros and recaps with a brief undo option.')
-    );
-    const asSwitch = el('span', 'switch');
-    asSwitch.setAttribute('aria-hidden', 'true');
-    autoSkipRow.append(asText, asSwitch);
-    autoSkipRow.addEventListener('click', () => {
-      const current = loadSettings();
-      const next = { ...current, autoSkipIntro: !current.autoSkipIntro };
-      saveSettings(next);
-      syncControls(next);
-    });
-    motionSection.append(autoSkipRow);
-
-    // Section 2b: Sidebar Logo
     const logoSection = el('section', 'section');
     logoSection.append(
       el('h3', 'heading', german ? 'Logo in der Seitenleiste' : 'Sidebar logo'),
       el('p', 'sub', german ? 'Wähle das Mistral-Logo, das Jellyfin-Logo oder eine eigene Bild-URL.' : 'Choose the Mistral logo, the Jellyfin logo, or your own image URL.')
     );
-    const logoRow = el('div', 'preset-row');
-    const logoPills = el('div', 'pills');
-    logoPills.setAttribute('role', 'radiogroup');
-    logoPills.setAttribute('aria-label', german ? 'Logo' : 'Logo');
-    const logoButtons = new Map();
-    for (const [val, label] of [
+    const logoRow = makePillRow('', 'brandLogo', [
       ['mistral', german ? 'Mistral (Standard)' : 'Mistral (Default)'],
       ['jellyfin', 'Jellyfin'],
       ['custom', german ? 'Eigenes Logo' : 'Custom logo']
-    ]) {
-      const btn = el('button', 'pill', label);
-      btn.type = 'button';
-      btn.setAttribute('role', 'radio');
-      btn.setAttribute('aria-checked', 'false');
-      btn.addEventListener('click', () => {
-        const next = { ...loadSettings(), brandLogo: val };
-        saveSettings(next);
-        syncControls(next);
-      });
-      logoButtons.set(val, btn);
-      logoPills.append(btn);
-    }
-    logoRow.append(logoPills);
+    ]);
     const customLogoInput = document.createElement('input');
     customLogoInput.type = 'url';
     customLogoInput.className = 'mistral-settings__url-input';
@@ -547,14 +586,80 @@
     });
     logoSection.append(logoRow, customLogoInput);
 
-    // Section 3: Server plugin settings (admins)
-    const pluginsSection = el('section', 'section');
-    pluginsSection.hidden = true;
-    pluginsSection.append(el('h3', 'heading', t.pluginsHeading));
-    const linksWrap = el('div', 'links');
-    pluginsSection.append(linksWrap);
+    const layoutSection = el('section', 'section');
+    layoutSection.append(
+      el('h3', 'heading', german ? 'Karten & Performance' : 'Cards & performance'),
+      makePillRow(german ? 'Poster-Größe' : 'Poster size', 'posterDensity', [
+        ['compact', german ? 'Kompakt' : 'Compact'],
+        ['default', german ? 'Standard' : 'Default'],
+        ['large', german ? 'Groß' : 'Large']
+      ]),
+      makeToggle(
+        'reducedBlur',
+        german ? 'Performance-Modus (ohne Blur)' : 'Performance mode (no blur)',
+        german ? 'Deaktiviert Glas-Weichzeichner für flüssigere Darstellung auf schwächeren Geräten.' : 'Disables glass backdrop blur for smoother rendering on lower-power devices.'
+      )
+    );
+    tabPanels.get('appearance').append(bgSection, logoSection, layoutSection);
 
-    // Section 3b: Per-user Library Icons
+    // --- Tab 2: Home & Spotlight ---
+    const spotlightSection = el('section', 'section');
+    spotlightSection.append(
+      el('h3', 'heading', 'Spotlight'),
+      makePillRow(german ? 'Automatisch wechseln' : 'Auto-advance', 'spotlightInterval', [
+        [0, german ? 'Aus' : 'Off'],
+        [8000, '8 s'],
+        [10500, '10 s'],
+        [18000, '18 s']
+      ]),
+      makeToggle(
+        'spotlightTrailers',
+        german ? 'Lokale Trailer im Spotlight' : 'Local trailers in Spotlight',
+        german ? 'Spielt vorhandene lokale Trailer stumm im Hintergrund des Hero-Banners ab.' : 'Plays available local trailers muted in the hero banner background.'
+      )
+    );
+
+    const homeSection = el('section', 'section');
+    homeSection.append(
+      el('h3', 'heading', t.motionHeading),
+      makeToggle('detailParallax', t.parallaxTitle, t.parallaxDesc),
+      makeToggle('hideMyMedia', t.hideMyMediaTitle, t.hideMyMediaDesc)
+    );
+    tabPanels.get('home').append(spotlightSection, homeSection);
+
+    // --- Tab 3: Playback & Series ---
+    const playbackSection = el('section', 'section');
+    playbackSection.append(
+      el('h3', 'heading', german ? 'Player & Wiedergabe' : 'Player & playback'),
+      makeToggle(
+        'autoSkipIntro',
+        german ? 'Intro & Recap automatisch überspringen' : 'Auto-skip intro & recap',
+        german ? 'Überspringt erkannte Intros und Recaps direkt mit kurzer Rückgängig-Option.' : 'Automatically skips detected intros and recaps with a brief undo option.'
+      ),
+      makeToggle(
+        'upNextEnabled',
+        german ? 'Up-Next-Karte im Abspann' : 'Up Next credits card',
+        german ? 'Zeigt am Ende einer Folge oder eines Films eine Karte für den nächsten Titel.' : 'Shows a compact card near the end to jump to the next episode or sequel.'
+      ),
+      makeToggle(
+        'intermissionEnabled',
+        german ? 'Pausenbildschirm (Intermission)' : 'Pause overlay (Intermission)',
+        german ? 'Zeigt beim Pausieren ein ruhiges Overlay mit Restlaufzeit und Endzeit.' : 'Displays a calm pause screen with remaining runtime and estimated finish time.'
+      )
+    );
+
+    const seriesSection = el('section', 'section');
+    seriesSection.append(
+      el('h3', 'heading', german ? 'Serien & Anime' : 'Series & anime'),
+      makeToggle(
+        'showFillerBadges',
+        german ? 'Anime Filler- & Recap-Badges' : 'Anime filler & recap badges',
+        german ? 'Markiert Filler- und Recap-Episoden auf Serienseiten (via AniList / Jikan).' : 'Labels filler and recap episodes on anime series pages (via AniList / Jikan).'
+      )
+    );
+    tabPanels.get('playback').append(playbackSection, seriesSection);
+
+    // --- Tab 4: Libraries ---
     const iconsSection = el('section', 'section');
     iconsSection.append(
       el('h3', 'heading', german ? 'Bibliotheks-Icons' : 'Library icons'),
@@ -562,9 +667,33 @@
     );
     const iconsList = el('div', 'lib-icons');
     iconsSection.append(iconsList);
+    tabPanels.get('libraries').append(iconsSection);
 
-    dialog.append(header, bgSection, logoSection, iconsSection, motionSection, pluginsSection);
+    // --- Tab 5: Server (Admins only) ---
+    const pluginsSection = el('section', 'section');
+    pluginsSection.hidden = true;
+    pluginsSection.append(el('h3', 'heading', t.pluginsHeading));
+    const linksWrap = el('div', 'links');
+    pluginsSection.append(linksWrap);
+    tabPanels.get('server').append(pluginsSection);
+
+    // Footer with Reset button
+    const footer = el('footer', 'footer');
+    const resetBtn = el('button', 'reset', german ? 'Auf Standard zurücksetzen' : 'Reset to defaults');
+    resetBtn.type = 'button';
+    resetBtn.addEventListener('click', () => {
+      const defaults = { ...SETTINGS_DEFAULTS, libraryIcons: {} };
+      saveSettings(defaults);
+      syncControls(defaults);
+      syncLibraryIconPicker();
+    });
+    footer.append(resetBtn);
+
+    const panelsWrap = el('div', 'panels');
+    panelsWrap.append(...tabPanels.values());
+    dialog.append(header, tabBar, panelsWrap, footer);
     document.body.append(dialog);
+    selectTab(activeTabKey);
 
     let activeTrigger = null;
 
@@ -572,18 +701,24 @@
       for (const [val, btn] of choiceButtons) {
         btn.setAttribute('aria-checked', String(settings.libraryBackground === val));
       }
-      for (const [val, btn] of logoButtons) {
-        btn.setAttribute('aria-checked', String(settings.brandLogo === val));
+      for (const [key, map] of pillGroups) {
+        for (const [val, btn] of map) {
+          btn.setAttribute('aria-checked', String(settings[key] === val));
+        }
       }
       customLogoInput.hidden = settings.brandLogo !== 'custom';
       if (document.activeElement !== customLogoInput) {
         customLogoInput.value = settings.customLogoUrl || '';
       }
-      parallaxRow.setAttribute('aria-checked', String(settings.detailParallax));
-      parallaxRow.hidden = !document.getElementById('mistral-seasons-styles') && !document.getElementById('mistral-spotlight-styles');
-      hideMediaRow.setAttribute('aria-checked', String(Boolean(settings.hideMyMedia)));
-      autoSkipRow.setAttribute('aria-checked', String(Boolean(settings.autoSkipIntro)));
-      autoSkipRow.hidden = !document.getElementById('mistral-upnext-styles');
+      for (const [key, row] of toggles) {
+        row.setAttribute('aria-checked', String(Boolean(settings[key])));
+      }
+      toggles.get('detailParallax').hidden = !document.getElementById('mistral-seasons-styles') && !document.getElementById('mistral-spotlight-styles');
+      toggles.get('autoSkipIntro').hidden = !document.getElementById('mistral-upnext-styles');
+      toggles.get('upNextEnabled').hidden = !document.getElementById('mistral-upnext-styles');
+      toggles.get('intermissionEnabled').hidden = !document.getElementById('mistral-intermission-styles');
+      toggles.get('showFillerBadges').hidden = !document.getElementById('mistral-seasons-styles');
+      spotlightSection.hidden = !document.getElementById('mistral-spotlight-styles');
     }
 
     function syncLibraryIconPicker() {
@@ -699,15 +834,20 @@
     }
 
     function syncModulesAndAdmin() {
+      const serverTabBtn = tabButtons.get('server');
       const api = window.ApiClient;
       const userId = api?.getCurrentUserId?.();
       if (!api || !userId || typeof api.getUser !== 'function') {
         pluginsSection.hidden = true;
+        serverTabBtn.hidden = true;
+        if (activeTabKey === 'server') selectTab('appearance');
         return;
       }
       api.getUser(userId).then(user => {
         if (!user?.Policy?.IsAdministrator) {
           pluginsSection.hidden = true;
+          serverTabBtn.hidden = true;
+          if (activeTabKey === 'server') selectTab('appearance');
           return;
         }
         linksWrap.replaceChildren();
@@ -718,9 +858,7 @@
           a.addEventListener('click', () => close(false));
           linksWrap.append(a);
         };
-        if (document.getElementById('mistral-specs-styles')) {
-          addLink('Mistral Specs & Ratings', t.specsSub, '#/configurationpage?name=Mistral%20Specs%20%26%20Ratings');
-        }
+        addLink('Mistral', german ? 'Module & MDBList-/OMDb-Keys verwalten' : 'Toggle modules & MDBList / OMDb keys', '#/configurationpage?name=Mistral');
         if (document.getElementById('mistral-requests-styles')) {
           addLink('Mistral Requests', 'Jellyseerr / Seerr URL & API-Key', '#/configurationpage?name=Mistral%20Requests');
         }
@@ -729,8 +867,11 @@
         }
         addLink(t.allPlugins, t.allPluginsSub, '#/dashboard/plugins');
         pluginsSection.hidden = false;
+        serverTabBtn.hidden = false;
       }).catch(() => {
         pluginsSection.hidden = true;
+        serverTabBtn.hidden = true;
+        if (activeTabKey === 'server') selectTab('appearance');
       });
     }
 

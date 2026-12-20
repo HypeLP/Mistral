@@ -185,16 +185,20 @@ body[data-mistral-ambient-active] main {
   position: fixed;
   inset: 0;
   margin: auto;
-  width: min(760px, calc(100vw - 32px));
+  width: min(780px, calc(100vw - 32px));
   max-width: none;
   height: fit-content;
-  max-height: calc(100vh - 32px);
+  max-height: calc(100vh - 36px);
   overflow: auto;
   overscroll-behavior: contain;
-  padding: clamp(18px, 3vw, 32px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--mistral-line) transparent;
+  padding: clamp(20px, 3vw, 30px);
   border: 1px solid var(--mistral-line);
-  border-radius: var(--mistral-panel-radius);
-  background: var(--mistral-bg);
+  border-radius: 20px;
+  background: var(--mistral-glass);
+  -webkit-backdrop-filter: blur(22px) saturate(1.18);
+  backdrop-filter: blur(22px) saturate(1.18);
   color: var(--mistral-text);
   box-shadow: var(--mistral-shadow);
   font-family: var(--mistral-font);
@@ -207,9 +211,9 @@ body[data-mistral-ambient-active] main {
 }
 
 .mistral-settings::backdrop {
-  background: #080809cc;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: rgba(8, 8, 9, .78);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
 .mistral-settings__header {
@@ -217,7 +221,79 @@ body[data-mistral-ambient-active] main {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin-block-end: 16px;
+}
+
+.mistral-settings__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
   margin-block-end: 22px;
+  border: 1px solid var(--mistral-line);
+  border-radius: 999px;
+  background: var(--mistral-card-surface);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.mistral-settings__tab {
+  min-height: 34px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mistral-muted);
+  font: 550 .86rem/1 var(--mistral-font);
+  cursor: pointer;
+  transition: background-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease;
+}
+
+.mistral-settings__tab:hover:not([aria-selected="true"]) {
+  background: var(--mistral-hover);
+  color: var(--mistral-text);
+}
+
+.mistral-settings__tab[aria-selected="true"] {
+  background: var(--mistral-accent);
+  color: var(--mistral-bg);
+  font-weight: 600;
+}
+
+.mistral-settings__panels {
+  min-height: 240px;
+}
+
+.mistral-settings__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.mistral-settings__footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--mistral-line);
+}
+
+.mistral-settings__reset {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--mistral-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mistral-muted);
+  font: 500 .82rem/1 var(--mistral-font);
+  cursor: pointer;
+  transition: border-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease, background-color var(--mistral-motion-fast) ease;
+}
+
+.mistral-settings__reset:hover {
+  background: var(--mistral-hover);
+  border-color: var(--mistral-focus);
+  color: var(--mistral-text);
 }
 
 .mistral-settings__title {

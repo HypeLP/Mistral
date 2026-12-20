@@ -93,15 +93,23 @@
     undoToast = null;
   }
 
-  function isAutoSkipEnabled() {
+  function readUserSettings() {
     try {
       const api = window.ApiClient;
       const key = `mistral:settings:${api?.serverId?.() || 'default'}:${api?.getCurrentUserId?.() || 'anon'}`;
-      const raw = JSON.parse(localStorage.getItem(key) || 'null');
-      return Boolean(raw?.autoSkipIntro);
+      return JSON.parse(localStorage.getItem(key) || 'null') || {};
     } catch {
-      return false;
+      return {};
     }
+  }
+
+  function isAutoSkipEnabled() {
+    return Boolean(readUserSettings().autoSkipIntro);
+  }
+
+  function isUpNextEnabled() {
+    const raw = readUserSettings().upNextEnabled;
+    return typeof raw === 'boolean' ? raw : true;
   }
 
   function reset() {
@@ -251,7 +259,7 @@
   }
 
   function showCard(api, candidate, remaining) {
-    if (card) return;
+    if (card || !isUpNextEnabled()) return;
     const { item, kind } = candidate;
     const isMovie = kind !== 'episode';
     card = el('aside');

@@ -404,6 +404,11 @@
   }
 
   async function fetchFiller(active, seriesItem) {
+    try {
+      const key = `mistral:settings:${active.api.serverId()}:${active.user}`;
+      const saved = JSON.parse(localStorage.getItem(key) || 'null');
+      if (saved && saved.showFillerBadges === false) return null;
+    } catch {}
     if (!looksLikeAnime(seriesItem)) return null;
     const ids = seriesItem.ProviderIds || {};
     const mal = String(ids.MyAnimeList ?? ids.Mal ?? ids.mal ?? '').trim();

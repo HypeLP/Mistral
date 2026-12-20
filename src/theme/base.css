@@ -11,6 +11,11 @@
 
 html { color-scheme: dark; }
 
+html[data-mistral-reduced-blur] * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
 body, .backgroundContainer {
   background-color: var(--mistral-bg);
 }
