@@ -6,14 +6,15 @@
     "overview": "Dark cinema experience and UI feature suite for Jellyfin Web.",
     "owner": "Mistral",
     "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/HypeLP/Mistral/main/docs/plugins/mistral.png",
     "versions": [
       {
-        "version": "2.0.0.0",
+        "version": "2.0.1.0",
         "targetAbi": "12.0.0.0",
-        "timestamp": "2026-12-20T20:35:36Z",
-        "changelog": "Mistral 2.0.0.0 for Jellyfin Server ABI 12.0.0.0.",
-        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/v2.0.0-beta.1/Mistral.2.0.0.0-jf12.zip",
-        "checksum": "1299f7a2cfabaf2b7814d5c32c3a6d53"
+        "timestamp": "2026-12-20T21:48:57Z",
+        "changelog": "Mistral 2.0.1.0 for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/v2.0.1-beta.1/Mistral.2.0.1.0-jf12.zip",
+        "checksum": "a8161712f5a33aa4642f42ad34d25f36"
       }
     ]
   },
@@ -24,14 +25,15 @@
     "overview": "Discover major cinema, streaming and anime releases by country.",
     "owner": "Mistral",
     "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/HypeLP/Mistral/main/docs/plugins/radar.png",
     "versions": [
       {
-        "version": "2.0.0.0",
+        "version": "2.0.1.0",
         "targetAbi": "12.0.0.0",
-        "timestamp": "2026-12-20T20:35:36Z",
-        "changelog": "Mistral Release Radar 2.0.0.0 for Jellyfin Server ABI 12.0.0.0.",
-        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/v2.0.0-beta.1/Mistral.Radar.2.0.0.0-jf12.zip",
-        "checksum": "40a5e7cf59cc1ac8fd36bc5973e6f88b"
+        "timestamp": "2026-12-20T21:48:57Z",
+        "changelog": "Mistral Release Radar 2.0.1.0 for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/v2.0.1-beta.1/Mistral.Radar.2.0.1.0-jf12.zip",
+        "checksum": "1401e4ade436f6092f559c437b1a918a"
       }
     ]
   },
@@ -42,14 +44,15 @@
     "overview": "Connect Jellyseerr or Seerr to search and request missing titles directly inside Mistral Search.",
     "owner": "Mistral",
     "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/HypeLP/Mistral/main/docs/plugins/requests.png",
     "versions": [
       {
-        "version": "2.0.0.0",
+        "version": "2.0.1.0",
         "targetAbi": "12.0.0.0",
-        "timestamp": "2026-12-20T20:35:36Z",
-        "changelog": "Mistral Requests 2.0.0.0 for Jellyfin Server ABI 12.0.0.0.",
-        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/v2.0.0-beta.1/Mistral.Requests.2.0.0.0-jf12.zip",
-        "checksum": "eecfb1ae9acc773c8c9e7495c89762c7"
+        "timestamp": "2026-12-20T21:48:57Z",
+        "changelog": "Mistral Requests 2.0.1.0 for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/v2.0.1-beta.1/Mistral.Requests.2.0.1.0-jf12.zip",
+        "checksum": "052e7ca9949f4a123e125113f48f1cfa"
       }
     ]
   }
