@@ -12,7 +12,7 @@
 
 <br />
 
-![Mistral Home & Spotlight Hero](docs/screenshots/hero-discover.png)
+![Mistral Home & Spotlight Hero](docs/screenshots/hero-discover.svg)
 
 </div>
 
@@ -35,31 +35,31 @@ Everything ships as a clean **3-plugin catalog** from a single repository:
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/discover-spotlight.png" alt="Discover & Spotlight Hero" />
+      <img src="docs/screenshots/discover-spotlight.svg" alt="Discover & Spotlight Hero" />
       <p align="center"><strong>Discover &amp; Spotlight Hero</strong><br />Full-bleed unwatched showcase with trailer preview &amp; quick actions</p>
     </td>
     <td width="50%">
-      <img src="docs/screenshots/detail-cinema.png" alt="Cinematic Detail Page" />
+      <img src="docs/screenshots/detail-cinema.svg" alt="Cinematic Detail Page" />
       <p align="center"><strong>Cinematic Detail Pages</strong><br />Redesigned movie &amp; series pages, season browser, specs &amp; ratings</p>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/library-navigation.png" alt="Library & Floating Navigation" />
+      <img src="docs/screenshots/library-navigation.svg" alt="Library & Floating Navigation" />
       <p align="center"><strong>Library &amp; Floating Navigation</strong><br />Segmented top bar, left taskbar, frosted library toolbar &amp; ambient backdrop</p>
     </td>
     <td width="50%">
-      <img src="docs/screenshots/live-search-requests.png" alt="Live Search & Requests" />
+      <img src="docs/screenshots/live-search-requests.svg" alt="Live Search & Requests" />
       <p align="center"><strong>Live Search &amp; Seerr Requests</strong><br />Instant categorized search with optional one-click Jellyseerr / Seerr requests</p>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/collections-cinema-profile.png" alt="Collections & Cinema Profile" />
+      <img src="docs/screenshots/collections-cinema-profile.svg" alt="Collections & Cinema Profile" />
       <p align="center"><strong>Collections &amp; Cinema Profile</strong><br />Franchise view with watch progress and personal viewing stats</p>
     </td>
     <td width="50%">
-      <img src="docs/screenshots/player-intermission-upnext.png" alt="Intermission & Up Next" />
+      <img src="docs/screenshots/player-intermission-upnext.svg" alt="Intermission & Up Next" />
       <p align="center"><strong>Intermission &amp; Up Next</strong><br />Calm pause screen with finish time and compact credits Up Next card</p>
     </td>
   </tr>
@@ -109,8 +109,8 @@ Install **one** plugin and toggle any module on or off in **Dashboard → Plugin
 2. Add the repository:
    - **Repository Name:** `Mistral`
    - **Repository URL:**
-     - **Jellyfin 10.11:** `https://raw.githubusercontent.com/<OWNER>/Mistral/main/release/10.11/manifest.json`
-     - **Jellyfin 12:** `https://raw.githubusercontent.com/<OWNER>/Mistral/main/release/12/manifest.json`
+     - **Jellyfin 10.11:** `https://raw.githubusercontent.com/HypeLP/Mistral/main/release/10.11/manifest.json`
+     - **Jellyfin 12:** `https://raw.githubusercontent.com/HypeLP/Mistral/main/release/12/manifest.json`
 3. Go to **Plugins → Catalog**, find **Mistral** (and optionally **Mistral Release Radar** / **Mistral Requests**), and click **Install**.
 4. **Restart Jellyfin** and hard-reload the web client (`Ctrl + F5`).
 

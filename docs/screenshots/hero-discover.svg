@@ -1,0 +1,15 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="15%" r="75%">
+      <stop offset="0%" stop-color="#22242c"/>
+      <stop offset="100%" stop-color="#080809"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="720" rx="24" fill="url(#g)"/>
+  <rect x="24" y="24" width="1232" height="672" rx="18" fill="none" stroke="#ffffff1f" stroke-width="2"/>
+  <rect x="490" y="236" width="300" height="36" rx="18" fill="#ffffff12" stroke="#ffffff24" stroke-width="1"/>
+  <text x="640" y="260" text-anchor="middle" fill="#bdb8bc" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="14" font-weight="600" letter-spacing="1.5">SCREENSHOT PLACEHOLDER</text>
+  <text x="640" y="352" text-anchor="middle" fill="#f5f3f2" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="44" font-weight="700">Mistral</text>
+  <text x="640" y="404" text-anchor="middle" fill="#bdb8bc" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="22" font-weight="400">Discover &amp; Spotlight Hero — Drop real screenshot here (1920x1080)</text>
+  <text x="640" y="472" text-anchor="middle" fill="#7c7a82" font-family="ui-monospace, Consolas, monospace" font-size="16">docs/screenshots/hero-discover.svg</text>
+</svg>
