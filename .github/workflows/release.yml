@@ -89,7 +89,7 @@ jobs:
             --asset-base "$BASE"
           python scripts/build-plugin.py \
             --jellyfin 12 \
-            --suffix -jf12 \
+            --suffix=-jf12 \
             --revision "${{ steps.meta.outputs.revision }}" \
             --asset-base "$BASE"
           cat release/10.11/SHA256SUMS release/12/SHA256SUMS > release/SHA256SUMS

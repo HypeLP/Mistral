@@ -51,7 +51,7 @@ jobs:
         run: python scripts/build-plugin.py --jellyfin 10.11
 
       - name: Build & package Jellyfin 12 plugins
-        run: python scripts/build-plugin.py --jellyfin 12 --suffix -jf12
+        run: python scripts/build-plugin.py --jellyfin 12 --suffix=-jf12
 
       - name: Upload plugin build artifacts
         uses: actions/upload-artifact@v4
