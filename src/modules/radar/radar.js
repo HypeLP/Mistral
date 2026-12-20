@@ -19,7 +19,8 @@
     available: 'Im Abo bei', releases: 'Veröffentlichungen am', about: 'Datenquellen',
     previous: 'Vorherige Woche', next: 'Nächste Woche', noDay: 'Für diesen Tag sind keine Termine eingetragen.',
     original: 'Originalsendetermin', episode: 'Folge', providerDate: 'Filmstart laut TMDB',
-    partial: 'Eine Datenquelle ist gerade nicht erreichbar.', details: 'Details bei', candidates: 'Termine'
+    partial: 'Eine Datenquelle ist gerade nicht erreichbar.', details: 'Details bei', candidates: 'Termine',
+    request: 'Anfragen', searching: 'Suche …', notFound: 'Nicht gefunden'
   };
   const en = {
     launch: 'New & upcoming', title: 'Release Radar', country: 'Country', provider: 'Provider', all: 'All providers',
@@ -30,7 +31,8 @@
     available: 'Included with', releases: 'Releases on', about: 'Data sources',
     previous: 'Previous week', next: 'Next week', noDay: 'There are no releases listed for this day.',
     original: 'Original air date', episode: 'Episode', providerDate: 'Film release per TMDB',
-    partial: 'One data source is currently unavailable.', details: 'Details on', candidates: 'releases'
+    partial: 'One data source is currently unavailable.', details: 'Details on', candidates: 'releases',
+    request: 'Request', searching: 'Searching…', notFound: 'Not found'
   };
 
   function element(tag, name, text) {
@@ -123,6 +125,21 @@
     let activeDate = dateKey(today);
     let entries = [];
     let ready = false;
+    let seerrCanRequest = null;
+    async function checkSeerr() {
+      if (seerrCanRequest !== null) return seerrCanRequest;
+      if (typeof window.MistralSeerr?.openRequest !== 'function') return false;
+      try {
+        const res = await fetch(api.getUrl('Mistral/Seerr/Status'), {
+          headers: { Authorization: `MediaBrowser Token="${api.accessToken()}"` }
+        });
+        const data = res.ok ? await res.json() : null;
+        seerrCanRequest = Boolean(data?.configured && data?.canRequest);
+      } catch {
+        seerrCanRequest = false;
+      }
+      return seerrCanRequest;
+    }
     const shortDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
     const fullDate = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' });
     const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
@@ -308,8 +325,51 @@
       detail.rel = 'noopener noreferrer';
       content.append(element('p', 'meta', meta(entry)), element('h3', 'hero-title', entry.name));
       if (entry.overview) content.append(element('p', 'overview', entry.overview));
-      content.append(detail);
+      const actions = element('div', 'hero-actions');
+      actions.append(detail);
+      content.append(actions);
       hero.append(content);
+
+      let reqBtn = null;
+      checkSeerr().then(canReq => {
+        if (!canReq || selected !== entry || !dialog.hasAttribute('open') || detail.textContent === t.local) return;
+        reqBtn = button('request', t.request);
+        reqBtn.addEventListener('click', async () => {
+          if (typeof window.MistralSeerr?.openRequest !== 'function') return;
+          if (!entry.source || entry.source === 'tmdb') {
+            window.MistralSeerr.openRequest({
+              id: entry.id,
+              mediaType: entry.type === 'tv' ? 'tv' : 'movie',
+              title: entry.name,
+              year: entry.date ? String(entry.date).slice(0, 4) : '',
+              poster: entry.poster || ''
+            }, reqBtn);
+            return;
+          }
+          reqBtn.disabled = true;
+          reqBtn.textContent = t.searching;
+          try {
+            const res = await fetch(api.getUrl('Mistral/Seerr/Search', { query: entry.name, language: locale }), {
+              headers: { Authorization: `MediaBrowser Token="${api.accessToken()}"` }
+            });
+            const list = res.ok ? await res.json() : [];
+            const wantType = entry.type === 'movie' ? 'movie' : 'tv';
+            const match = (Array.isArray(list) ? list : []).find(i => i.mediaType === wantType && i.id)
+              || (Array.isArray(list) ? list[0] : null);
+            if (match && match.id) {
+              reqBtn.disabled = false;
+              reqBtn.textContent = t.request;
+              window.MistralSeerr.openRequest(match, reqBtn);
+            } else {
+              reqBtn.textContent = t.notFound;
+            }
+          } catch {
+            reqBtn.disabled = false;
+            reqBtn.textContent = t.request;
+          }
+        });
+        actions.append(reqBtn);
+      });
 
       if (entry.source && entry.source !== 'tmdb') return;
       api.getItems(user, {
@@ -323,6 +383,7 @@
         detail.href = '#/details?' + new URLSearchParams({ id: item.Id, serverId: api.serverId() });
         detail.removeAttribute('target');
         detail.addEventListener('click', dismiss, { once: true });
+        if (reqBtn) reqBtn.remove();
       }).catch(() => {});
     }
 

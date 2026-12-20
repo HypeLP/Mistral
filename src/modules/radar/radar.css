@@ -332,12 +332,45 @@
   overflow: hidden;
 }
 
+.mistral-radar__hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 .mistral-radar .mistral-radar__detail {
   display: inline-flex;
   align-items: center;
   min-height: 40px;
   padding-inline: 18px;
   text-decoration: none;
+}
+
+.mistral-radar .mistral-radar__request {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding-inline: 18px;
+  border: 1px solid var(--mistral-line);
+  border-radius: 999px;
+  background: var(--mistral-glass-soft);
+  color: var(--mistral-text);
+  font-weight: 600;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.mistral-radar .mistral-radar__request:hover:not(:disabled) {
+  background: var(--mistral-hover);
+  border-color: var(--mistral-focus);
+  color: var(--mistral-accent);
+  transform: translateY(-1px);
+}
+
+.mistral-radar .mistral-radar__request:disabled {
+  opacity: .65;
+  cursor: default;
 }
 
 /* Poster Grid */
