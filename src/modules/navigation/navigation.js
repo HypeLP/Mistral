@@ -1547,12 +1547,80 @@
     return { dispose, refresh: scheduleSelection };
   }
 
+  function createMobileNav() {
+    const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang || navigator.language);
+    const nav = document.createElement('nav');
+    nav.className = 'mistral-mobile-nav';
+    nav.setAttribute('aria-label', 'Navigation');
+
+    function navLink(href, label, paths, onClick) {
+      const node = document.createElement(onClick ? 'button' : 'a');
+      if (onClick) {
+        node.type = 'button';
+        node.addEventListener('click', () => onClick(node));
+      } else {
+        node.href = href;
+      }
+      node.className = 'mistral-mobile-nav__item';
+      node.setAttribute('aria-label', label);
+      node.append(icon(paths));
+      const text = document.createElement('span');
+      text.className = 'mistral-mobile-nav__label';
+      text.textContent = label;
+      node.append(text);
+      return node;
+    }
+
+    const homeItem = navLink('#/', 'Discover', ['M3.5 10 12 3l8.5 7v9a2 2 0 0 1-2 2h-4v-7h-5v7h-4a2 2 0 0 1-2-2z']);
+    const searchItem = navLink('#/search', german ? 'Suche' : 'Search', ['M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z', 'm20 20-3.5-3.5']);
+    const favItem = navLink('#/home?tab=1', german ? 'Favoriten' : 'Favorites', ['m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z']);
+    const settingsItem = navLink('', german ? 'Mistral' : 'Settings', [
+      'M12 8.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Z',
+      'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z'
+    ], btn => settingsDialog.open(btn));
+
+    nav.append(homeItem, searchItem, favItem, settingsItem);
+
+    function syncMobile() {
+      const userId = window.ApiClient?.getCurrentUserId?.();
+      const hidden = wideHeader.matches
+        || !userId
+        || document.documentElement.classList.contains('layout-tv')
+        || document.body.classList.contains('dashboardDocument')
+        || Boolean(document.querySelector(':is(#loginPage, #selectServerPage, #forgotPasswordPage, #videoOsdPage):not(.hide)'));
+
+      if (hidden) {
+        if (nav.isConnected) nav.remove();
+        document.body.removeAttribute('data-mistral-mobile-nav');
+        return;
+      }
+
+      if (!nav.isConnected) document.body.append(nav);
+      document.body.setAttribute('data-mistral-mobile-nav', '');
+
+      const hash = location.hash || '#/';
+      const [route, query] = hash.replace(/^#!?/, '').split('?');
+      const params = new URLSearchParams(query || '');
+      const isFav = route === '/home' && params.get('tab') === '1';
+      const isHome = route === '' || route === '/' || (route === '/home' && !isFav);
+      const isSearch = route.startsWith('/search');
+
+      homeItem.setAttribute('aria-current', isHome ? 'page' : 'false');
+      searchItem.setAttribute('aria-current', isSearch ? 'page' : 'false');
+      favItem.setAttribute('aria-current', isFav ? 'page' : 'false');
+    }
+
+    return { sync: syncMobile };
+  }
+
   let attached;
   let frame;
   const wideHeader = matchMedia('(min-width: 720px) and (min-height: 460px)');
+  const mobileNav = createMobileNav();
   function sync() {
     ambient.sync();
     favoritesEmpty.sync();
+    mobileNav.sync();
     const canUseTaskbar = wideHeader.matches && !document.documentElement.classList.contains('layout-tv') &&
       !document.body.classList.contains('dashboardDocument');
     const rail = canUseTaskbar ? document.querySelector('header.MuiAppBar-root > .MuiToolbar-root:first-child > .MuiStack-root:has(> a[href="#/"]):has(> a[href^="#/"]:not([href="#/"]))') : null;

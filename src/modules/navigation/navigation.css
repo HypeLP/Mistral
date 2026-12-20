@@ -1100,3 +1100,87 @@ body[data-mistral-ambient-active] main {
   outline: 2px solid var(--mistral-focus);
   outline-offset: 3px;
 }
+
+/* Mobile & narrow-tablet floating bottom navigation bar */
+.mistral-mobile-nav {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 1050;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(64px, 1fr);
+  gap: 4px;
+  width: min(400px, calc(100vw - 24px));
+  padding: 6px;
+  box-sizing: border-box;
+  border: 1px solid var(--mistral-line);
+  border-radius: 999px;
+  background: var(--mistral-glass);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  backdrop-filter: blur(22px) saturate(1.2);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .58), inset 0 1px rgba(255, 255, 255, .08);
+  font-family: var(--mistral-font);
+}
+
+.mistral-mobile-nav__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mistral-muted);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease;
+}
+
+.mistral-mobile-nav__item svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.mistral-mobile-nav__label {
+  font: 550 .66rem/1 var(--mistral-font);
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+
+.mistral-mobile-nav__item[aria-current="page"] {
+  background: var(--mistral-accent-surface);
+  color: var(--mistral-accent);
+}
+
+.mistral-mobile-nav__item:active {
+  background: var(--mistral-hover);
+  color: var(--mistral-text);
+}
+
+body[data-mistral-mobile-nav] .skinBody {
+  padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+@media (max-width: 640px) {
+  .mistral-settings__tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    width: 100%;
+  }
+  .mistral-settings__tab {
+    flex: 0 0 auto;
+  }
+}
