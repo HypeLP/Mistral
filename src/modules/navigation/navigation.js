@@ -1,0 +1,1592 @@
+(() => {
+  const styles = '__MISTRAL_NAVIGATION_STYLES__';
+  const styleId = 'mistral-navigation-styles';
+  if (document.getElementById(styleId)) return;
+  const style = document.createElement('style');
+  style.id = styleId;
+  style.textContent = styles;
+  document.head.append(style);
+
+  const SETTINGS_DEFAULTS = {
+    libraryBackground: 'backdrop',
+    detailParallax: true,
+    hideMyMedia: true,
+    autoSkipIntro: false,
+    themeSurface: 'oled',
+    themeAccent: 'white',
+    libraryIcons: {}
+  };
+  const LIBRARY_ICONS = [
+    ['default', 'Auto', 'Auto', ''],
+    ['none', 'Kein Icon', 'No icon', ''],
+    ['movie', 'Film', 'Movie', 'movie'],
+    ['theaters', 'Kino', 'Cinema', 'theaters'],
+    ['local_movies', 'Filmstreifen', 'Filmstrip', 'local_movies'],
+    ['tv', 'Serien', 'TV', 'tv'],
+    ['live_tv', 'Live TV', 'Live TV', 'live_tv'],
+    ['ondemand_video', 'Streaming', 'Video', 'ondemand_video'],
+    ['auto_awesome', 'Anime', 'Anime', 'auto_awesome'],
+    ['animation', 'Animation', 'Animation', 'animation'],
+    ['cruelty_free', 'Cute / Slice of Life', 'Anime cute', 'cruelty_free'],
+    ['bolt', 'Action / Shonen', 'Action', 'bolt'],
+    ['local_fire_department', 'Trending / Hype', 'Fire', 'local_fire_department'],
+    ['rocket_launch', 'Sci-Fi', 'Sci-Fi', 'rocket_launch'],
+    ['castle', 'Fantasy', 'Fantasy', 'castle'],
+    ['psychology', 'Thriller / Mystery', 'Thriller', 'psychology'],
+    ['mood_bad', 'Horror', 'Horror', 'mood_bad'],
+    ['sentiment_very_satisfied', 'Komödie', 'Comedy', 'sentiment_very_satisfied'],
+    ['favorite', 'Romantik / Favoriten', 'Romance', 'favorite'],
+    ['family_restroom', 'Familie', 'Family', 'family_restroom'],
+    ['child_care', 'Kinder', 'Kids', 'child_care'],
+    ['sports_esports', 'Gaming', 'Gaming', 'sports_esports'],
+    ['sports_soccer', 'Sport', 'Sports', 'sports_soccer'],
+    ['music_note', 'Musik', 'Music', 'music_note'],
+    ['album', 'Alben', 'Albums', 'album'],
+    ['podcasts', 'Podcasts', 'Podcasts', 'podcasts'],
+    ['headphones', 'Hörbücher', 'Audiobooks', 'headphones'],
+    ['menu_book', 'Bücher / Manga', 'Books', 'menu_book'],
+    ['school', 'Doku / Wissen', 'Documentary', 'school'],
+    ['public', 'Welt / International', 'World', 'public'],
+    ['explore', 'Abenteuer', 'Adventure', 'explore'],
+    ['history_edu', 'Historie', 'History', 'history_edu'],
+    ['science', 'Wissenschaft', 'Science', 'science'],
+    ['forest', 'Natur', 'Nature', 'forest'],
+    ['pets', 'Tiere', 'Animals', 'pets'],
+    ['directions_car', 'Motorsport', 'Cars', 'directions_car'],
+    ['military_tech', 'Krieg / Militär', 'Military', 'military_tech'],
+    ['gavel', 'Krimi / Justiz', 'Crime', 'gavel'],
+    ['emoji_events', 'Awards / Top', 'Awards', 'emoji_events'],
+    ['star', 'Highlights', 'Star', 'star'],
+    ['diamond', 'Klassiker / 4K', 'Premium', 'diamond'],
+    ['hd', 'HD', 'HD', 'hd'],
+    ['4k', '4K UHD', '4K UHD', '4k'],
+    ['subtitles', 'OmU / Sub', 'Subtitled', 'subtitles'],
+    ['translate', 'Sprachen', 'Languages', 'translate'],
+    ['videocam', 'Heimvideos', 'Home videos', 'videocam'],
+    ['photo_library', 'Fotos', 'Photos', 'photo_library'],
+    ['folder_special', 'Spezial', 'Special', 'folder_special'],
+    ['collections_bookmark', 'Sammlung', 'Collection', 'collections_bookmark'],
+    ['new_releases', 'Neuheiten', 'New', 'new_releases'],
+    ['schedule', 'Watchlist', 'Watchlist', 'schedule'],
+    ['nightlight', 'Late Night', 'Night', 'nightlight'],
+    ['wb_sunny', 'Sommer', 'Summer', 'wb_sunny'],
+    ['ac_unit', 'Winter / Weihnachten', 'Winter', 'ac_unit'],
+    ['theater_comedy', 'Stand-Up / Bühne', 'Comedy', 'theater_comedy'],
+    ['smart_toy', 'Mecha / Roboter', 'Mecha', 'smart_toy']
+  ];
+  const LIBRARY_ICON_MAP = new Map(LIBRARY_ICONS.map(([key, , , glyph]) => [key, glyph]));
+  const KNOWN_MODULES = [
+    ['theme', 'Theme'],
+    ['spotlight', 'Spotlight'],
+    ['seasons', 'Seasons'],
+    ['specs', 'Specs & Ratings'],
+    ['collections', 'Collections'],
+    ['upnext', 'Up Next'],
+    ['requests', 'Requests'],
+    ['extras', 'Extras'],
+    ['search', 'Search'],
+    ['navigation', 'Navigation'],
+    ['intermission', 'Intermission'],
+    ['preview', 'Preview'],
+    ['radar', 'Release Radar']
+  ];
+
+  function settingsKey() {
+    const api = window.ApiClient;
+    const server = api?.serverId?.() || 'default';
+    const user = api?.getCurrentUserId?.() || 'anon';
+    return `mistral:settings:${server}:${user}`;
+  }
+
+  function loadSettings() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(settingsKey()) || 'null');
+      if (raw && typeof raw === 'object') {
+        const bg = ['backdrop', 'glow', 'studio'].includes(raw.libraryBackground)
+          ? raw.libraryBackground : SETTINGS_DEFAULTS.libraryBackground;
+        const surface = ['oled', 'graphite', 'midnight'].includes(raw.themeSurface)
+          ? raw.themeSurface : SETTINGS_DEFAULTS.themeSurface;
+        const accent = ['white', 'gold', 'ice'].includes(raw.themeAccent)
+          ? raw.themeAccent : SETTINGS_DEFAULTS.themeAccent;
+        const libraryIcons = raw.libraryIcons && typeof raw.libraryIcons === 'object' ? { ...raw.libraryIcons } : {};
+        return {
+          libraryBackground: bg,
+          detailParallax: typeof raw.detailParallax === 'boolean' ? raw.detailParallax : SETTINGS_DEFAULTS.detailParallax,
+          hideMyMedia: typeof raw.hideMyMedia === 'boolean' ? raw.hideMyMedia : SETTINGS_DEFAULTS.hideMyMedia,
+          autoSkipIntro: typeof raw.autoSkipIntro === 'boolean' ? raw.autoSkipIntro : SETTINGS_DEFAULTS.autoSkipIntro,
+          themeSurface: surface,
+          themeAccent: accent,
+          libraryIcons
+        };
+      }
+    } catch {}
+    return { ...SETTINGS_DEFAULTS };
+  }
+
+  function applyThemeSettings(settings) {
+    if (document.body?.classList.contains('dashboardDocument')) {
+      delete document.documentElement.dataset.mistralSurface;
+      delete document.documentElement.dataset.mistralAccent;
+      return;
+    }
+    document.body.toggleAttribute('data-mistral-hide-my-media', Boolean(settings.hideMyMedia));
+    if (settings.themeSurface && settings.themeSurface !== 'oled') {
+      document.documentElement.dataset.mistralSurface = settings.themeSurface;
+    } else {
+      delete document.documentElement.dataset.mistralSurface;
+    }
+    if (settings.themeAccent && settings.themeAccent !== 'white') {
+      document.documentElement.dataset.mistralAccent = settings.themeAccent;
+    } else {
+      delete document.documentElement.dataset.mistralAccent;
+    }
+  }
+
+  function saveSettings(next) {
+    try { localStorage.setItem(settingsKey(), JSON.stringify(next)); } catch {}
+    applyThemeSettings(next);
+    window.dispatchEvent(new CustomEvent('mistral:settings-changed', { detail: { ...next } }));
+  }
+
+  function createAmbient() {
+    const host = document.createElement('div');
+    host.className = 'mistral-ambient';
+    host.setAttribute('aria-hidden', 'true');
+    const studio = document.createElement('div');
+    studio.className = 'mistral-ambient__studio';
+    const layerA = document.createElement('img');
+    const layerB = document.createElement('img');
+    for (const img of [layerA, layerB]) {
+      img.className = 'mistral-ambient__layer';
+      img.alt = '';
+      img.decoding = 'async';
+    }
+    const vignette = document.createElement('div');
+    vignette.className = 'mistral-ambient__vignette';
+    const grain = document.createElement('div');
+    grain.className = 'mistral-ambient__grain';
+    host.append(studio, layerA, layerB, vignette, grain);
+    document.body.prepend(host);
+
+    let lastSettingsKey = settingsKey();
+    let mode = loadSettings().libraryBackground;
+    host.dataset.mode = mode;
+    let activeLayer = 0;
+    let currentId = '';
+    let currentUrl = '';
+    let lastRoute = location.hash;
+    let staleFirstId = '';
+    let staleUntil = 0;
+    let hoverTimer;
+    let seedTimer;
+    let loadSeq = 0;
+    const failedBackdrops = new Set();
+
+    const LIBRARY_SELECTOR = ':is(#moviesPage, #tvshowsPage, #tvRecommendedPage, #musicPage, #listPage, #livetvPage, #searchPage):not(.hide)';
+    const CARD_SELECTOR = '.card[data-id], .mistral-search__result[data-id]';
+
+    function activeLibraryPage() {
+      if (document.body.classList.contains('dashboardDocument')) return null;
+      const [route, query] = location.hash.replace(/^#!?/, '').split('?');
+      if (route === '/video' || route === '/details' || route.startsWith('/dashboard') || route.startsWith('/configurationpage')) return null;
+      if (document.querySelector('#itemDetailPage:not(.hide), .videoPlayerContainer')) return null;
+      if (route === '/home' && new URLSearchParams(query).get('tab') === '1') {
+        return document.querySelector('#favoritesTab.is-active') || document.querySelector('#homePage:not(.hide)');
+      }
+      return document.querySelector(LIBRARY_SELECTOR);
+    }
+
+    function imageUrlFor(itemId, fallbackPrimary) {
+      const api = window.ApiClient;
+      if (!api || !itemId || !/^[A-Za-z0-9-]{1,64}$/.test(itemId)) return '';
+      if (!fallbackPrimary && !failedBackdrops.has(itemId)) {
+        return api.getImageUrl(itemId, { type: 'Backdrop', index: 0, maxWidth: 1920, quality: 80 });
+      }
+      return api.getImageUrl(itemId, { type: 'Primary', maxWidth: 640, quality: 80 });
+    }
+
+    function clearLayers() {
+      clearTimeout(hoverTimer);
+      clearTimeout(seedTimer);
+      loadSeq++;
+      currentId = '';
+      currentUrl = '';
+      layerA.classList.remove('mistral-ambient__layer--visible');
+      layerB.classList.remove('mistral-ambient__layer--visible');
+    }
+
+    function showItem(itemId, fallbackPrimary = false) {
+      if (!itemId || mode === 'studio') return;
+      if (itemId === currentId && !fallbackPrimary) return;
+      const url = imageUrlFor(itemId, fallbackPrimary);
+      if (!url || url === currentUrl) return;
+      currentId = itemId;
+      const seq = ++loadSeq;
+      const next = activeLayer === 0 ? layerB : layerA;
+      const prev = activeLayer === 0 ? layerA : layerB;
+      const probe = new Image();
+      probe.decoding = 'async';
+      probe.onload = () => {
+        if (seq !== loadSeq || mode === 'studio' || !activeLibraryPage()) return;
+        currentUrl = url;
+        next.src = url;
+        next.classList.add('mistral-ambient__layer--visible');
+        prev.classList.remove('mistral-ambient__layer--visible');
+        activeLayer = activeLayer === 0 ? 1 : 0;
+      };
+      probe.onerror = () => {
+        if (seq !== loadSeq) return;
+        if (!fallbackPrimary) {
+          failedBackdrops.add(itemId);
+          showItem(itemId, true);
+        }
+      };
+      probe.src = url;
+    }
+
+    function seedFirstCard(page) {
+      if (mode === 'studio' || !page) return;
+      const card = page.querySelector(CARD_SELECTOR);
+      const firstId = card?.dataset.id || '';
+      if (!firstId) return;
+      // When Jellyfin reuses the same page node (e.g. Movies -> Anime Movies),
+      // skip the previous library's first card briefly until new items render.
+      if (staleFirstId && firstId === staleFirstId && Date.now() < staleUntil) {
+        clearTimeout(seedTimer);
+        seedTimer = setTimeout(() => {
+          staleFirstId = '';
+          const nowPage = activeLibraryPage();
+          if (nowPage && !currentId) seedFirstCard(nowPage);
+        }, Math.max(40, staleUntil - Date.now()));
+        return;
+      }
+      staleFirstId = '';
+      showItem(firstId);
+    }
+
+    function onRouteChange() {
+      if (location.hash === lastRoute) return;
+      const prevPage = document.querySelector(LIBRARY_SELECTOR) || document.querySelector('#favoritesTab.is-active');
+      staleFirstId = currentId || prevPage?.querySelector(CARD_SELECTOR)?.dataset.id || '';
+      staleUntil = Date.now() + 320;
+      lastRoute = location.hash;
+      clearLayers();
+      syncState();
+    }
+
+    function syncState() {
+      if (location.hash !== lastRoute) {
+        onRouteChange();
+        return;
+      }
+      const currentKey = settingsKey();
+      if (currentKey !== lastSettingsKey) {
+        lastSettingsKey = currentKey;
+        const loaded = loadSettings();
+        mode = loaded.libraryBackground;
+        applyThemeSettings(loaded);
+      }
+      const page = activeLibraryPage();
+      const active = Boolean(page);
+      document.body.toggleAttribute('data-mistral-ambient-active', active);
+      host.dataset.mode = mode;
+      if (active && mode !== 'studio') {
+        const escaped = currentId ? CSS.escape(currentId) : '';
+        const stillInPage = currentId && Boolean(page.querySelector(`.card[data-id="${escaped}"], .mistral-search__result[data-id="${escaped}"]`));
+        if (!stillInPage) {
+          if (currentId) clearLayers();
+          seedFirstCard(page);
+        }
+      } else if (!active) {
+        clearLayers();
+      }
+    }
+
+    function onInteract(event) {
+      if (mode === 'studio') return;
+      const page = activeLibraryPage();
+      if (!page) return;
+      const card = event.target?.closest?.(CARD_SELECTOR);
+      if (!card || !card.dataset.id || !page.contains(card)) return;
+      const id = card.dataset.id;
+      if (id === currentId) return;
+      staleFirstId = '';
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => showItem(id), 100);
+    }
+
+    function onPointerDown(event) {
+      const card = event.target?.closest?.(CARD_SELECTOR);
+      const id = card?.dataset?.id;
+      if (!id || failedBackdrops.has(id)) return;
+      const url = imageUrlFor(id, false);
+      if (url) {
+        const warm = new Image();
+        warm.decoding = 'async';
+        warm.src = url;
+      }
+    }
+
+    document.addEventListener('pointerover', onInteract, { passive: true });
+    document.addEventListener('focusin', onInteract, { passive: true });
+    document.addEventListener('pointerdown', onPointerDown, { passive: true });
+
+    const onSettings = event => {
+      const nextMode = event.detail?.libraryBackground || loadSettings().libraryBackground;
+      if (nextMode === mode) return;
+      mode = nextMode;
+      host.dataset.mode = mode;
+      if (mode === 'studio') {
+        clearLayers();
+      } else {
+        clearLayers();
+        staleFirstId = '';
+        syncState();
+      }
+    };
+    window.addEventListener('mistral:settings-changed', onSettings);
+    window.addEventListener('hashchange', onRouteChange);
+
+    return { sync: syncState };
+  }
+
+  function createSettingsDialog() {
+    const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang || navigator.language);
+    const t = german ? {
+      title: 'Mistral Einstellungen',
+      close: 'Schließen',
+      bgHeading: 'Bibliotheks-Hintergrund',
+      bgSub: 'Gilt für Einzelansichten wie Filme, Serien, Anime und Favoriten.',
+      defaultBadge: 'Standard',
+      bgBackdrop: 'Dynamic Hover-Ambient Backdrop',
+      bgBackdropDesc: 'Abgedunkelter Backdrop des gewählten Titels mit sanftem Crossfade.',
+      bgGlow: 'Reiner Ambient-Color-Glow',
+      bgGlowDesc: 'Stark weichgezeichneter Farbschimmer ohne erkennbares Bild.',
+      bgStudio: 'Subtiler Studio-Glow + Film-Grain',
+      bgStudioDesc: 'Ruhiger radialer Lichtschein mit feiner Filmkorn-Textur, ohne Bilder.',
+      motionHeading: 'Darstellung & Bewegung',
+      parallaxTitle: 'Detailseiten-Parallax',
+      parallaxDesc: 'Bewegt das Hintergrundbild auf Detailseiten und im Spotlight beim Scrollen sanft mit.',
+      hideMyMediaTitle: '„Meine Medien“ auf Discover ausblenden',
+      hideMyMediaDesc: 'Blendet die Bibliotheks-Kacheln auf der Startseite aus, da sie oben in der Leiste stehen.',
+      themeHeading: 'Theme & Farben',
+      surfaceLabel: 'Hintergrund',
+      accentLabel: 'Akzentfarbe',
+      surfaceOled: 'OLED Schwarz',
+      surfaceGraphite: 'Warmes Graphit',
+      surfaceMidnight: 'Mitternachtsblau',
+      accentWhite: 'Weiß',
+      accentGold: 'Kino-Gold',
+      accentIce: 'Eisblau',
+      pluginsHeading: 'Server-Plugin-Einstellungen',
+      specsSub: 'MDBList- & OMDb-API-Keys für Plattform-Ratings',
+      radarSub: 'TMDB API Read Access Token',
+      allPlugins: 'Alle Jellyfin-Plugins',
+      allPluginsSub: 'Installierte Plugins verwalten',
+      modulesHeading: 'Mistral-Module in dieser Sitzung'
+    } : {
+      title: 'Mistral Settings',
+      close: 'Close',
+      bgHeading: 'Library background',
+      bgSub: 'Applies to library views such as Movies, Shows, Anime and Favorites.',
+      defaultBadge: 'Default',
+      bgBackdrop: 'Dynamic Hover-Ambient Backdrop',
+      bgBackdropDesc: 'Dimmed backdrop of the hovered title with a smooth crossfade.',
+      bgGlow: 'Pure Ambient Color Glow',
+      bgGlowDesc: 'Soft blurred color wash with no recognizable image.',
+      bgStudio: 'Subtle Studio Glow + Film Grain',
+      bgStudioDesc: 'Calm radial lighting with fine film-grain texture, no images.',
+      motionHeading: 'Appearance & motion',
+      parallaxTitle: 'Backdrop parallax',
+      parallaxDesc: 'Gently shifts the backdrop while scrolling detail pages and Spotlight.',
+      hideMyMediaTitle: 'Hide “My Media” on Discover',
+      hideMyMediaDesc: 'Hides the library tile row on Home since libraries are already in the top bar.',
+      themeHeading: 'Theme & colors',
+      surfaceLabel: 'Surface',
+      accentLabel: 'Accent',
+      surfaceOled: 'OLED Black',
+      surfaceGraphite: 'Warm Graphite',
+      surfaceMidnight: 'Midnight Blue',
+      accentWhite: 'White',
+      accentGold: 'Cinema Gold',
+      accentIce: 'Ice Blue',
+      pluginsHeading: 'Server plugin settings',
+      specsSub: 'MDBList & OMDb API keys for platform ratings',
+      radarSub: 'TMDB API Read Access Token',
+      allPlugins: 'All Jellyfin plugins',
+      allPluginsSub: 'Manage installed plugins',
+      modulesHeading: 'Mistral modules in this session'
+    };
+
+    const el = (tag, cls, text = '') => {
+      const node = document.createElement(tag);
+      if (cls) node.className = `mistral-settings__${cls}`;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const dialog = document.createElement('dialog');
+    dialog.className = 'mistral-settings';
+    dialog.id = 'mistral-settings-dialog';
+    dialog.setAttribute('aria-labelledby', 'mistral-settings-title');
+
+    const header = el('header', 'header');
+    const title = el('h2', 'title', t.title);
+    title.id = 'mistral-settings-title';
+    const headActions = el('div', 'head-actions');
+    const statsBtn = el('button', 'stats-launch', german ? 'Dein Kino-Profil' : 'Cinema profile');
+    statsBtn.type = 'button';
+    statsBtn.addEventListener('click', () => {
+      close(false);
+      statsDialog.open(activeTrigger);
+    });
+    const closeBtn = el('button', 'close');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', t.close);
+    headActions.append(statsBtn, closeBtn);
+    header.append(title, headActions);
+
+    // Section 1: Library background
+    const bgSection = el('section', 'section');
+    bgSection.append(el('h3', 'heading', t.bgHeading), el('p', 'sub', t.bgSub));
+    const choicesWrap = el('div', 'choices');
+    choicesWrap.setAttribute('role', 'radiogroup');
+    choicesWrap.setAttribute('aria-label', t.bgHeading);
+
+    const choiceButtons = new Map();
+    const options = [
+      ['backdrop', t.bgBackdrop, t.bgBackdropDesc, true],
+      ['glow', t.bgGlow, t.bgGlowDesc, false],
+      ['studio', t.bgStudio, t.bgStudioDesc, false]
+    ];
+    for (const [value, label, desc, isDefault] of options) {
+      const btn = el('button', 'choice');
+      btn.type = 'button';
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', 'false');
+      const swatch = el('span', `swatch mistral-settings__swatch--${value}`);
+      swatch.setAttribute('aria-hidden', 'true');
+      const cTitle = el('span', 'choice-title');
+      cTitle.append(document.createTextNode(label));
+      if (isDefault) cTitle.append(el('span', 'badge', t.defaultBadge));
+      btn.append(swatch, cTitle, el('span', 'choice-desc', desc));
+      btn.addEventListener('click', () => {
+        const next = { ...loadSettings(), libraryBackground: value };
+        saveSettings(next);
+        syncControls(next);
+      });
+      choiceButtons.set(value, btn);
+      choicesWrap.append(btn);
+    }
+    bgSection.append(choicesWrap);
+
+    // Section 2: Appearance & motion
+    const motionSection = el('section', 'section');
+    motionSection.append(el('h3', 'heading', t.motionHeading));
+    const parallaxRow = el('button', 'toggle-row');
+    parallaxRow.type = 'button';
+    parallaxRow.setAttribute('role', 'switch');
+    parallaxRow.setAttribute('aria-checked', 'true');
+    const pText = el('span', 'toggle-text');
+    pText.append(el('span', 'choice-title', t.parallaxTitle), el('span', 'choice-desc', t.parallaxDesc));
+    const pSwitch = el('span', 'switch');
+    pSwitch.setAttribute('aria-hidden', 'true');
+    parallaxRow.append(pText, pSwitch);
+    parallaxRow.addEventListener('click', () => {
+      const current = loadSettings();
+      const next = { ...current, detailParallax: !current.detailParallax };
+      saveSettings(next);
+      syncControls(next);
+    });
+    motionSection.append(parallaxRow);
+
+    const hideMediaRow = el('button', 'toggle-row');
+    hideMediaRow.type = 'button';
+    hideMediaRow.setAttribute('role', 'switch');
+    hideMediaRow.setAttribute('aria-checked', 'false');
+    const hmText = el('span', 'toggle-text');
+    hmText.append(el('span', 'choice-title', t.hideMyMediaTitle), el('span', 'choice-desc', t.hideMyMediaDesc));
+    const hmSwitch = el('span', 'switch');
+    hmSwitch.setAttribute('aria-hidden', 'true');
+    hideMediaRow.append(hmText, hmSwitch);
+    hideMediaRow.addEventListener('click', () => {
+      const current = loadSettings();
+      const next = { ...current, hideMyMedia: !current.hideMyMedia };
+      saveSettings(next);
+      syncControls(next);
+    });
+    motionSection.append(hideMediaRow);
+
+    const autoSkipRow = el('button', 'toggle-row');
+    autoSkipRow.type = 'button';
+    autoSkipRow.setAttribute('role', 'switch');
+    autoSkipRow.setAttribute('aria-checked', 'false');
+    const asText = el('span', 'toggle-text');
+    asText.append(
+      el('span', 'choice-title', german ? 'Intro & Recap automatisch überspringen' : 'Auto-skip intro & recap'),
+      el('span', 'choice-desc', german ? 'Überspringt erkannte Intros und Recaps direkt mit kurzer Rückgängig-Option.' : 'Automatically skips detected intros and recaps with a brief undo option.')
+    );
+    const asSwitch = el('span', 'switch');
+    asSwitch.setAttribute('aria-hidden', 'true');
+    autoSkipRow.append(asText, asSwitch);
+    autoSkipRow.addEventListener('click', () => {
+      const current = loadSettings();
+      const next = { ...current, autoSkipIntro: !current.autoSkipIntro };
+      saveSettings(next);
+      syncControls(next);
+    });
+    motionSection.append(autoSkipRow);
+
+    // Theme & colors section
+    const themeSection = el('section', 'section');
+    themeSection.append(el('h3', 'heading', t.themeHeading));
+
+    function makePresetGroup(label, key, items) {
+      const row = el('div', 'preset-row');
+      row.append(el('span', 'preset-label', label));
+      const pills = el('div', 'pills');
+      pills.setAttribute('role', 'radiogroup');
+      pills.setAttribute('aria-label', label);
+      const map = new Map();
+      for (const [value, text, color] of items) {
+        const btn = el('button', 'pill');
+        btn.type = 'button';
+        btn.setAttribute('role', 'radio');
+        btn.setAttribute('aria-checked', 'false');
+        const dot = el('span', 'dot');
+        dot.style.background = color;
+        dot.setAttribute('aria-hidden', 'true');
+        btn.append(dot, document.createTextNode(text));
+        btn.addEventListener('click', () => {
+          const next = { ...loadSettings(), [key]: value };
+          saveSettings(next);
+          syncControls(next);
+        });
+        map.set(value, btn);
+        pills.append(btn);
+      }
+      row.append(pills);
+      themeSection.append(row);
+      return map;
+    }
+
+    const surfaceButtons = makePresetGroup(t.surfaceLabel, 'themeSurface', [
+      ['oled', t.surfaceOled, '#080809'],
+      ['graphite', t.surfaceGraphite, '#222024'],
+      ['midnight', t.surfaceMidnight, '#0f182a']
+    ]);
+    const accentButtons = makePresetGroup(t.accentLabel, 'themeAccent', [
+      ['white', t.accentWhite, '#ffffff'],
+      ['gold', t.accentGold, '#f0b94a'],
+      ['ice', t.accentIce, '#6ec1ff']
+    ]);
+
+    // Section 3: Server plugin settings (admins)
+    const pluginsSection = el('section', 'section');
+    pluginsSection.hidden = true;
+    pluginsSection.append(el('h3', 'heading', t.pluginsHeading));
+    const linksWrap = el('div', 'links');
+    pluginsSection.append(linksWrap);
+
+    // Section 3b: Per-user Library Icons
+    const iconsSection = el('section', 'section');
+    iconsSection.append(
+      el('h3', 'heading', german ? 'Bibliotheks-Icons' : 'Library icons'),
+      el('p', 'sub', german ? 'Wähle für jede Bibliothek dein eigenes Symbol in der oberen Leiste.' : 'Pick a custom icon for each library in your top bar.')
+    );
+    const iconsList = el('div', 'lib-icons');
+    iconsSection.append(iconsList);
+
+    // Section 4: Loaded modules
+    const modulesSection = el('section', 'section');
+    modulesSection.append(el('h3', 'heading', t.modulesHeading));
+    const modulesWrap = el('div', 'modules');
+    modulesSection.append(modulesWrap);
+
+    dialog.append(header, bgSection, themeSection, iconsSection, motionSection, pluginsSection, modulesSection);
+    document.body.append(dialog);
+
+    let activeTrigger = null;
+
+    function syncControls(settings = loadSettings()) {
+      for (const [val, btn] of choiceButtons) {
+        btn.setAttribute('aria-checked', String(settings.libraryBackground === val));
+      }
+      parallaxRow.setAttribute('aria-checked', String(settings.detailParallax));
+      parallaxRow.hidden = !document.getElementById('mistral-seasons-styles') && !document.getElementById('mistral-spotlight-styles');
+      hideMediaRow.setAttribute('aria-checked', String(Boolean(settings.hideMyMedia)));
+      autoSkipRow.setAttribute('aria-checked', String(Boolean(settings.autoSkipIntro)));
+      autoSkipRow.hidden = !document.getElementById('mistral-upnext-styles');
+      for (const [val, btn] of surfaceButtons) btn.setAttribute('aria-checked', String(settings.themeSurface === val));
+      for (const [val, btn] of accentButtons) btn.setAttribute('aria-checked', String(settings.themeAccent === val));
+    }
+
+    function syncLibraryIconPicker() {
+      const api = window.ApiClient;
+      const userId = api?.getCurrentUserId?.();
+      if (!api || !userId || typeof api.getUserViews !== 'function') {
+        iconsSection.hidden = true;
+        return;
+      }
+      api.getUserViews({}, userId).then(res => {
+        const views = (res?.Items || []).filter(v => {
+          const ct = String(v.CollectionType || '').toLowerCase();
+          return ct !== 'boxsets' && v.Type !== 'BoxSet' && v.Id && v.Name;
+        });
+        if (!views.length) {
+          iconsSection.hidden = true;
+          return;
+        }
+        iconsSection.hidden = false;
+        const currentIcons = loadSettings().libraryIcons || {};
+        iconsList.replaceChildren();
+        let openPanel = null;
+        for (const view of views) {
+          const vid = String(view.Id).toLowerCase();
+          const card = el('div', 'lib-card');
+          const row = el('div', 'lib-row');
+          row.append(el('span', 'lib-name', view.Name));
+
+          const chosenKey = currentIcons[vid] || 'default';
+          const trigger = el('button', 'lib-trigger');
+          trigger.type = 'button';
+          trigger.setAttribute('aria-expanded', 'false');
+
+          function renderTrigger(key) {
+            trigger.replaceChildren();
+            const entry = LIBRARY_ICONS.find(i => i[0] === key);
+            if (key === 'default') {
+              trigger.append(el('span', 'lib-trigger-text', 'Auto'));
+            } else if (key === 'none') {
+              trigger.append(el('span', 'lib-trigger-text', german ? 'Kein Icon' : 'No icon'));
+            } else {
+              const glyph = entry ? entry[3] : key;
+              const ic = document.createElement('span');
+              ic.className = 'material-icons mistral-settings__lib-glyph';
+              ic.textContent = glyph;
+              trigger.append(ic, el('span', 'lib-trigger-text', entry ? (german ? entry[1] : entry[2]) : key));
+            }
+          }
+          renderTrigger(chosenKey);
+
+          const drawer = el('div', 'lib-drawer');
+          drawer.hidden = true;
+          const searchInput = el('input', 'lib-search');
+          searchInput.type = 'search';
+          searchInput.placeholder = german ? 'Icon suchen (z. B. anime, kino, 4k) …' : 'Search icon (e.g. anime, movie, 4k)…';
+
+          const picker = el('div', 'lib-picker');
+          const btnRefs = [];
+          for (const [key, deLabel, enLabel, glyph] of LIBRARY_ICONS) {
+            const btn = el('button', 'lib-icon-btn');
+            btn.type = 'button';
+            const label = german ? deLabel : enLabel;
+            btn.title = label;
+            btn.setAttribute('aria-label', `${view.Name}: ${label}`);
+            btn.setAttribute('aria-pressed', String(chosenKey === key));
+            btn.dataset.search = `${key} ${deLabel} ${enLabel} ${glyph}`.toLowerCase();
+            if (key === 'default') btn.textContent = 'Auto';
+            else if (key === 'none') btn.textContent = '∅';
+            else {
+              const ic = document.createElement('span');
+              ic.className = 'material-icons';
+              ic.textContent = glyph;
+              btn.append(ic);
+            }
+            btn.addEventListener('click', () => {
+              const cur = loadSettings();
+              const nextMap = { ...(cur.libraryIcons || {}) };
+              if (key === 'default') delete nextMap[vid];
+              else nextMap[vid] = key;
+              saveSettings({ ...cur, libraryIcons: nextMap });
+              renderTrigger(key);
+              for (const b of btnRefs) b.setAttribute('aria-pressed', String(b === btn));
+            });
+            btnRefs.push(btn);
+            picker.append(btn);
+          }
+
+          searchInput.addEventListener('input', () => {
+            const q = searchInput.value.trim().toLowerCase();
+            for (const b of btnRefs) {
+              b.hidden = Boolean(q) && !b.dataset.search.includes(q);
+            }
+          });
+
+          trigger.addEventListener('click', () => {
+            const willOpen = drawer.hidden;
+            if (openPanel && openPanel !== drawer) {
+              openPanel.hidden = true;
+              openPanel.previousElementSibling?.querySelector('.mistral-settings__lib-trigger')?.setAttribute('aria-expanded', 'false');
+            }
+            drawer.hidden = !willOpen;
+            trigger.setAttribute('aria-expanded', String(willOpen));
+            openPanel = willOpen ? drawer : null;
+            if (willOpen) searchInput.focus();
+          });
+
+          drawer.append(searchInput, picker);
+          row.append(trigger);
+          card.append(row, drawer);
+          iconsList.append(card);
+        }
+      }).catch(() => { iconsSection.hidden = true; });
+    }
+
+    function syncModulesAndAdmin() {
+      modulesWrap.replaceChildren();
+      for (const [id, name] of KNOWN_MODULES) {
+        const loaded = Boolean(document.getElementById(`mistral-${id}-styles`));
+        const pill = el('span', `module${loaded ? '' : ' mistral-settings__module--off'}`, name);
+        modulesWrap.append(pill);
+      }
+
+      const api = window.ApiClient;
+      const userId = api?.getCurrentUserId?.();
+      if (!api || !userId || typeof api.getUser !== 'function') {
+        pluginsSection.hidden = true;
+        return;
+      }
+      api.getUser(userId).then(user => {
+        if (!user?.Policy?.IsAdministrator) {
+          pluginsSection.hidden = true;
+          return;
+        }
+        linksWrap.replaceChildren();
+        const addLink = (label, sub, hash) => {
+          const a = el('a', 'link');
+          a.href = hash;
+          a.append(el('span', 'link-title', label), el('span', 'link-sub', sub));
+          a.addEventListener('click', () => close(false));
+          linksWrap.append(a);
+        };
+        if (document.getElementById('mistral-specs-styles')) {
+          addLink('Mistral Specs & Ratings', t.specsSub, '#/configurationpage?name=Mistral%20Specs%20%26%20Ratings');
+        }
+        if (document.getElementById('mistral-requests-styles')) {
+          addLink('Mistral Requests', 'Jellyseerr / Seerr URL & API-Key', '#/configurationpage?name=Mistral%20Requests');
+        }
+        if (document.getElementById('mistral-radar-styles')) {
+          addLink('Mistral Release Radar', t.radarSub, '#/configurationpage?name=Mistral%20Release%20Radar');
+        }
+        addLink(t.allPlugins, t.allPluginsSub, '#/dashboard/plugins');
+        pluginsSection.hidden = false;
+      }).catch(() => {
+        pluginsSection.hidden = true;
+      });
+    }
+
+    function close(restoreFocus = true) {
+      if (!dialog.hasAttribute('open')) return;
+      if (typeof dialog.close === 'function') dialog.close();
+      else dialog.removeAttribute('open');
+      activeTrigger?.setAttribute('aria-expanded', 'false');
+      if (restoreFocus && activeTrigger?.isConnected) activeTrigger.focus();
+    }
+
+    function open(trigger) {
+      if (dialog.hasAttribute('open')) return;
+      activeTrigger = trigger || null;
+      syncControls();
+      syncLibraryIconPicker();
+      syncModulesAndAdmin();
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+      activeTrigger?.setAttribute('aria-expanded', 'true');
+      closeBtn.focus();
+      dialog.scrollTop = 0;
+    }
+
+    closeBtn.addEventListener('click', () => close());
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) close();
+    });
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      close();
+    });
+    window.addEventListener('keydown', event => {
+      if (!dialog.hasAttribute('open')
+        || (!['Escape', 'BrowserBack', 'GoBack'].includes(event.key) && event.keyCode !== 10009)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      close();
+    }, true);
+    window.addEventListener('hashchange', () => close(false));
+
+    return { open, close, id: dialog.id };
+  }
+
+  function createStatsDialog() {
+    const german = /^de(?:-|$)/i.test(document.documentElement.lang || navigator.language);
+    const t = german ? {
+      title: 'Dein Kino-Profil',
+      close: 'Schließen',
+      refresh: 'Aktualisieren',
+      loading: 'Statistiken werden berechnet …',
+      error: 'Statistiken konnten nicht geladen werden.',
+      empty: 'Noch keine gesehenen Titel vorhanden.',
+      watchTime: 'Geschaute Zeit',
+      movies: 'Filme gesehen',
+      episodes: 'Episoden gesehen',
+      thisMonth: 'Diesen Monat',
+      topGenres: 'Top-Genres',
+      topStudios: 'Top-Studios',
+      recentlyWatched: 'Zuletzt gesehen',
+      hours: h => `${h} Std.`,
+      days: d => `${d} Tage`,
+      rank: h => h >= 500 ? 'Heimkino-Legende' : h >= 200 ? 'Kino-Kenner' : h >= 60 ? 'Film-Enthusiast' : h >= 15 ? 'Stammgast' : 'Einsteiger'
+    } : {
+      title: 'Your Cinema Profile',
+      close: 'Close',
+      refresh: 'Refresh',
+      loading: 'Calculating stats…',
+      error: 'Could not load statistics.',
+      empty: 'No watched items yet.',
+      watchTime: 'Watch time',
+      movies: 'Movies watched',
+      episodes: 'Episodes watched',
+      thisMonth: 'This month',
+      topGenres: 'Top genres',
+      topStudios: 'Top studios',
+      recentlyWatched: 'Recently watched',
+      hours: h => `${h} h`,
+      days: d => `${d} days`,
+      rank: h => h >= 500 ? 'Cinema Legend' : h >= 200 ? 'Cinephile' : h >= 60 ? 'Film Enthusiast' : h >= 15 ? 'Regular' : 'Newcomer'
+    };
+
+    const el = (tag, cls, text) => {
+      const n = document.createElement(tag);
+      if (cls) n.className = `mistral-stats__${cls}`;
+      if (text) n.textContent = text;
+      return n;
+    };
+
+    const dialog = document.createElement('dialog');
+    dialog.className = 'mistral-settings mistral-stats';
+    dialog.id = 'mistral-stats-dialog';
+    dialog.setAttribute('aria-label', t.title);
+
+    const header = document.createElement('header');
+    header.className = 'mistral-settings__header';
+    const titleEl = document.createElement('h2');
+    titleEl.className = 'mistral-settings__title';
+    titleEl.textContent = t.title;
+    const headActions = document.createElement('div');
+    headActions.className = 'mistral-settings__head-actions';
+    const refreshBtn = el('button', 'refresh', t.refresh);
+    refreshBtn.type = 'button';
+    refreshBtn.addEventListener('click', () => load(true));
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'mistral-settings__close';
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', t.close);
+    headActions.append(refreshBtn, closeBtn);
+    header.append(titleEl, headActions);
+
+    const body = el('div', 'body');
+    dialog.append(header, body);
+
+    let cache = null;
+    let activeTrigger = null;
+
+    function close(restoreFocus = true) {
+      if (dialog.open) dialog.close();
+      else dialog.removeAttribute('open');
+      if (restoreFocus) activeTrigger?.focus?.();
+    }
+
+    function render(data, api) {
+      body.replaceChildren();
+      if (!data.movies && !data.episodes) {
+        body.append(el('p', 'note', t.empty));
+        return;
+      }
+      const locale = german ? 'de-DE' : 'en-US';
+      const totalHours = Math.round(data.totalTicks / 36_000_000_000);
+      const totalDays = (totalHours / 24).toLocaleString(locale, { maximumFractionDigits: 1 });
+
+      const hero = el('div', 'hero');
+      const avatar = el('div', 'avatar');
+      if (data.userImage) {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.src = data.userImage;
+        img.addEventListener('error', () => { img.remove(); avatar.textContent = (data.userName || '?')[0].toUpperCase(); }, { once: true });
+        avatar.append(img);
+      } else {
+        avatar.textContent = (data.userName || '?')[0].toUpperCase();
+      }
+      const heroInfo = el('div', 'hero-info');
+      const heroTop = el('div', 'hero-top');
+      heroTop.append(el('strong', 'user', data.userName || t.title), el('span', 'rank', t.rank(totalHours)));
+      const favGenre = data.genres[0]?.[0];
+      heroInfo.append(heroTop);
+      if (favGenre) {
+        heroInfo.append(el('span', 'hero-sub', `${t.hours(totalHours.toLocaleString(locale))} · #1 ${favGenre}`));
+      }
+      hero.append(avatar, heroInfo);
+      body.append(hero);
+
+      const kpis = el('div', 'kpis');
+      const cards = [
+        [t.watchTime, t.hours(totalHours.toLocaleString(locale)), totalHours >= 48 ? t.days(totalDays) : ''],
+        [t.movies, data.movies.toLocaleString(locale), ''],
+        [t.episodes, data.episodes.toLocaleString(locale), ''],
+        [t.thisMonth, data.thisMonth.toLocaleString(locale), '']
+      ];
+      for (const [label, value, sub] of cards) {
+        const card = el('div', 'kpi');
+        card.append(el('span', 'kpi-val', value), el('span', 'kpi-label', label));
+        if (sub) card.append(el('span', 'kpi-sub', sub));
+        kpis.append(card);
+      }
+      body.append(kpis);
+
+      const cols = el('div', 'cols');
+      if (data.genres.length) {
+        const sec = el('div', 'section');
+        sec.append(el('h3', 'heading', t.topGenres));
+        const max = data.genres[0][1] || 1;
+        const bars = el('div', 'bars');
+        for (const [name, count] of data.genres) {
+          const row = el('div', 'bar-row');
+          const top = el('div', 'bar-top');
+          top.append(el('span', 'bar-name', name), el('span', 'bar-count', String(count)));
+          const track = el('div', 'bar-track');
+          const fill = el('div', 'bar-fill');
+          fill.style.width = `${Math.max(8, Math.round((count / max) * 100))}%`;
+          track.append(fill);
+          row.append(top, track);
+          bars.append(row);
+        }
+        sec.append(bars);
+        cols.append(sec);
+      }
+
+      if (data.studios.length) {
+        const sec = el('div', 'section');
+        sec.append(el('h3', 'heading', t.topStudios));
+        const chips = el('div', 'chips');
+        data.studios.forEach(([name, count], idx) => {
+          const chip = el('span', 'chip');
+          chip.append(el('span', 'chip-rank', `#${idx + 1}`), document.createTextNode(` ${name}`), el('span', 'chip-count', String(count)));
+          chips.append(chip);
+        });
+        sec.append(chips);
+        cols.append(sec);
+      }
+      if (cols.childNodes.length) body.append(cols);
+
+      if (data.recent.length && api) {
+        const sec = el('div', 'section');
+        sec.append(el('h3', 'heading', t.recentlyWatched));
+        const strip = el('div', 'recent');
+        for (const it of data.recent) {
+          const a = el('a', 'recent-card');
+          a.href = '#/details?' + new URLSearchParams({ id: it.id, serverId: api.serverId() });
+          a.addEventListener('click', () => close(false));
+          const art = el('span', 'recent-art');
+          if (it.tag) {
+            const img = document.createElement('img');
+            img.alt = '';
+            img.loading = 'lazy';
+            img.src = api.getImageUrl(it.imgId, { type: 'Primary', tag: it.tag, maxWidth: 180, quality: 82 });
+            img.addEventListener('error', () => img.remove(), { once: true });
+            art.append(img);
+          }
+          a.append(art, el('span', 'recent-title', it.title));
+          strip.append(a);
+        }
+        sec.append(strip);
+        body.append(sec);
+      }
+    }
+
+    async function load(force) {
+      const api = window.ApiClient;
+      const userId = api?.getCurrentUserId?.();
+      if (!api || !userId) return;
+
+      if (!force && cache && cache.userId === userId && Date.now() - cache.ts < 120_000) {
+        render(cache.data, api);
+        return;
+      }
+
+      body.replaceChildren(el('p', 'note', t.loading));
+      try {
+        const [userObj, movRes, epRes] = await Promise.all([
+          api.getCurrentUser?.().catch(() => null),
+          api.getItems(userId, {
+            IncludeItemTypes: 'Movie',
+            Filters: 'IsPlayed',
+            Recursive: true,
+            Fields: 'Genres,Studios,RunTimeTicks',
+            Limit: 1000,
+            EnableUserData: true,
+            EnableTotalRecordCount: true
+          }),
+          api.getItems(userId, {
+            IncludeItemTypes: 'Episode',
+            Filters: 'IsPlayed',
+            Recursive: true,
+            Fields: 'Genres,Studios,RunTimeTicks',
+            Limit: 1500,
+            EnableUserData: true,
+            EnableTotalRecordCount: true
+          })
+        ]);
+
+        const moviesList = movRes.Items || [];
+        const episodesList = epRes.Items || [];
+        const now = new Date();
+        const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+        let totalTicks = 0;
+        let thisMonth = 0;
+        const genreCounts = new Map();
+        const studioCounts = new Map();
+        const combined = [...moviesList, ...episodesList];
+
+        for (const it of combined) {
+          totalTicks += Number(it.RunTimeTicks) || 0;
+          const lp = it.UserData?.LastPlayedDate || '';
+          if (lp.startsWith(ym)) thisMonth++;
+          for (const g of it.Genres || []) {
+            genreCounts.set(g, (genreCounts.get(g) || 0) + 1);
+          }
+          for (const s of it.Studios || []) {
+            const name = typeof s === 'string' ? s : s?.Name;
+            if (name) studioCounts.set(name, (studioCounts.get(name) || 0) + 1);
+          }
+        }
+
+        const seenRecent = new Set();
+        const recent = combined
+          .filter(it => it.UserData?.LastPlayedDate)
+          .sort((a, b) => String(b.UserData.LastPlayedDate).localeCompare(String(a.UserData.LastPlayedDate)))
+          .map(it => ({
+            id: it.Type === 'Episode' && it.SeriesId ? it.SeriesId : it.Id,
+            imgId: it.Type === 'Episode' && it.SeriesId ? it.SeriesId : it.Id,
+            tag: it.Type === 'Episode' ? (it.SeriesPrimaryImageTag || it.ImageTags?.Primary) : it.ImageTags?.Primary,
+            title: it.Type === 'Episode' && it.SeriesName ? it.SeriesName : (it.Name || '')
+          }))
+          .filter(it => {
+            if (!it.id || seenRecent.has(it.id)) return false;
+            seenRecent.add(it.id);
+            return true;
+          })
+          .slice(0, 5);
+
+        const userImage = userObj?.PrimaryImageTag && typeof api.getUserImageUrl === 'function'
+          ? api.getUserImageUrl(userId, { tag: userObj.PrimaryImageTag, maxWidth: 120, quality: 85 })
+          : '';
+
+        const data = {
+          userName: userObj?.Name || '',
+          userImage,
+          movies: Number(movRes.TotalRecordCount) || moviesList.length,
+          episodes: Number(epRes.TotalRecordCount) || episodesList.length,
+          totalTicks,
+          thisMonth,
+          genres: [...genreCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5),
+          studios: [...studioCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6),
+          recent
+        };
+        cache = { userId, ts: Date.now(), data };
+        render(data, api);
+      } catch {
+        body.replaceChildren(el('p', 'note', t.error));
+      }
+    }
+
+    function open(trigger) {
+      activeTrigger = trigger || null;
+      if (!dialog.isConnected) document.body.append(dialog);
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+      load(false);
+    }
+
+    closeBtn.addEventListener('click', () => close());
+    dialog.addEventListener('click', ev => { if (ev.target === dialog) close(); });
+    dialog.addEventListener('cancel', ev => { ev.preventDefault(); close(); });
+    window.addEventListener('hashchange', () => close(false));
+
+    // Also add "Dein Kino-Profil" entry into Jellyfin's user profile popover menu.
+    const menuObserver = new MutationObserver(() => {
+      const list = document.querySelector('#app-user-menu .MuiList-root');
+      if (!list || list.querySelector('[data-mistral-stats-entry]')) return;
+      const item = document.createElement('li');
+      item.className = 'MuiButtonBase-root MuiMenuItem-root MuiMenuItem-gutters mistral-stats__menu-item';
+      item.setAttribute('role', 'menuitem');
+      item.setAttribute('tabindex', '-1');
+      item.setAttribute('data-mistral-stats-entry', '');
+
+      const iconWrap = document.createElement('div');
+      iconWrap.className = 'MuiListItemIcon-root';
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'MuiSvgIcon-root MuiSvgIcon-fontSizeMedium');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('aria-hidden', 'true');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', 'M4 9h4v11H4zm6-5h4v16h-4zm6 8h4v8h-4z');
+      path.setAttribute('fill', 'currentColor');
+      svg.append(path);
+      iconWrap.append(svg);
+
+      const textWrap = document.createElement('div');
+      textWrap.className = 'MuiListItemText-root';
+      const labelSpan = document.createElement('span');
+      labelSpan.className = 'MuiTypography-root MuiTypography-body1 MuiListItemText-primary';
+      labelSpan.textContent = t.title;
+      textWrap.append(labelSpan);
+
+      item.append(iconWrap, textWrap);
+      item.addEventListener('click', () => {
+        document.body.click();
+        open();
+      });
+      const firstItem = list.querySelector(':scope > .MuiMenuItem-root');
+      if (firstItem) firstItem.after(item);
+      else list.prepend(item);
+      const paper = list.closest('.MuiMenu-paper');
+      if (paper) requestAnimationFrame(() => { paper.scrollTop = 0; });
+    });
+    menuObserver.observe(document.body, { childList: true, subtree: true });
+
+    return { open, close, id: dialog.id };
+  }
+
+  applyThemeSettings(loadSettings());
+  const ambient = createAmbient();
+  const statsDialog = createStatsDialog();
+  const settingsDialog = createSettingsDialog();
+
+  let scrollFrame;
+  function updateScrolled() {
+    scrollFrame = undefined;
+    const y = Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0);
+    document.body.toggleAttribute('data-mistral-scrolled', y > 24);
+  }
+  function scheduleScrolled() {
+    if (scrollFrame === undefined) scrollFrame = requestAnimationFrame(updateScrolled);
+  }
+  window.addEventListener('scroll', scheduleScrolled, { passive: true });
+  window.addEventListener('hashchange', scheduleScrolled);
+  updateScrolled();
+
+  function icon(paths, viewBox = '0 0 24 24') {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', viewBox);
+    svg.setAttribute('aria-hidden', 'true');
+    for (const data of paths) {
+      const path = document.createElementNS(svg.namespaceURI, 'path');
+      path.setAttribute('d', data);
+      svg.append(path);
+    }
+    return svg;
+  }
+
+  function shortcut(className, href, label, paths) {
+    const node = document.createElement('a');
+    node.className = 'mistral-navigation__shortcut ' + className;
+    node.href = href;
+    node.setAttribute('aria-label', label);
+    node.title = label;
+    node.append(icon(paths));
+    return node;
+  }
+
+  function isUserSettingsRoute(hash) {
+    const route = hash.replace(/^#!?/, '').split('?')[0];
+    return /^\/?(mypreferences|userprofile|userpreferences|quickconnect)/i.test(route);
+  }
+
+  function isFavoritesRoute(hash) {
+    const [route, query] = hash.replace(/^#!?/, '').split('?');
+    return route === '/home' && new URLSearchParams(query).get('tab') === '1';
+  }
+
+  function createFavoritesEmptyMonitor() {
+    let timer;
+    let checkToken = 0;
+
+    function buildEmptyState() {
+      const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang || navigator.language);
+      const wrap = document.createElement('div');
+      wrap.className = 'mistral-favorites-empty';
+      wrap.setAttribute('role', 'status');
+
+      const badge = document.createElement('div');
+      badge.className = 'mistral-favorites-empty__icon';
+      badge.append(icon(['m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z']));
+
+      const title = document.createElement('h2');
+      title.className = 'mistral-favorites-empty__title';
+      title.textContent = german ? 'Noch keine Favoriten' : 'No favorites yet';
+
+      const desc = document.createElement('p');
+      desc.className = 'mistral-favorites-empty__desc';
+      desc.textContent = german
+        ? 'Markiere Filme, Serien oder Episoden mit dem Herz-Symbol, um sie hier schnell wiederzufinden.'
+        : 'Mark movies, shows, or episodes with the heart icon to find them quickly here.';
+
+      const cta = document.createElement('a');
+      cta.className = 'mistral-favorites-empty__cta';
+      cta.href = '#/';
+      cta.textContent = german ? 'Discover entdecken' : 'Explore Discover';
+
+      wrap.append(badge, title, desc, cta);
+      return wrap;
+    }
+
+    function hasFavoriteContent(tab) {
+      return Boolean(tab.querySelector('.card, .listItem, .verticalSection:not(.hide) .itemsContainer > *'));
+    }
+
+    function clearPending() {
+      checkToken++;
+      if (timer) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
+    }
+
+    function showIfStillEmpty(tab, token) {
+      if (token !== checkToken || !tab.isConnected || !tab.classList.contains('is-active')) return;
+      if (hasFavoriteContent(tab)) {
+        tab.querySelector('.mistral-favorites-empty')?.remove();
+        return;
+      }
+      if (!tab.querySelector('.mistral-favorites-empty')) {
+        tab.append(buildEmptyState());
+      }
+    }
+
+    function sync() {
+      const tab = document.querySelector('#favoritesTab.is-active');
+      if (!tab || !isFavoritesRoute(location.hash)) {
+        clearPending();
+        document.querySelector('#favoritesTab .mistral-favorites-empty')?.remove();
+        return;
+      }
+      if (hasFavoriteContent(tab)) {
+        clearPending();
+        tab.querySelector('.mistral-favorites-empty')?.remove();
+        return;
+      }
+      if (tab.querySelector('.mistral-favorites-empty') || timer) return;
+
+      const token = ++checkToken;
+      const api = window.ApiClient;
+      const uid = api?.getCurrentUserId?.();
+      if (api && uid && typeof api.getItems === 'function') {
+        api.getItems(uid, { Filters: 'IsFavorite', Recursive: true, Limit: 1 })
+          .then(res => {
+            if (token !== checkToken) return;
+            const total = Number(res?.TotalRecordCount ?? res?.Items?.length ?? 0);
+            if (total === 0) showIfStillEmpty(tab, token);
+          })
+          .catch(() => {
+            if (token !== checkToken) return;
+            timer = setTimeout(() => { timer = undefined; showIfStillEmpty(tab, token); }, 700);
+          });
+      } else {
+        timer = setTimeout(() => { timer = undefined; showIfStillEmpty(tab, token); }, 700);
+      }
+    }
+
+    return { sync };
+  }
+  const favoritesEmpty = createFavoritesEmptyMonitor();
+
+  const boxsetViewIds = new Set();
+  let boxsetViewsUser = '';
+  let boxsetViewsPending = false;
+
+  function ensureBoxsetViews(onLoaded) {
+    const api = window.ApiClient;
+    const uid = api?.getCurrentUserId?.();
+    if (!api || !uid || typeof api.getUserViews !== 'function') return;
+    if (boxsetViewsUser === uid || boxsetViewsPending) return;
+    boxsetViewsPending = true;
+    api.getUserViews({}, uid).then(res => {
+      boxsetViewIds.clear();
+      boxsetViewsUser = uid;
+      for (const view of res?.Items || []) {
+        const ct = String(view.CollectionType || '').toLowerCase();
+        if (ct === 'boxsets' || view.Type === 'BoxSet') {
+          if (view.Id) boxsetViewIds.add(String(view.Id).toLowerCase());
+        }
+      }
+      onLoaded?.();
+    }).catch(() => {}).finally(() => { boxsetViewsPending = false; });
+  }
+
+  function isCollectionsTab(link) {
+    const hash = link.hash || '';
+    const [route, query] = hash.replace(/^#!?/, '').split('?');
+    if (/\/collections\b/i.test(route)) return true;
+    const params = new URLSearchParams(query);
+    if ((params.get('collectionType') || '').toLowerCase() === 'boxsets') return true;
+    const pid = (params.get('parentId') || params.get('topParentId') || '').toLowerCase();
+    if (pid && boxsetViewIds.has(pid)) return true;
+    const label = (link.textContent || '').trim().toLowerCase();
+    return label === 'collections' || label === 'sammlungen';
+  }
+
+  function mount(toolbar, rail) {
+    const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang || navigator.language);
+    const discover = rail.querySelector('a[href="#/"]');
+    const discoverLabel = discover.getAttribute('aria-label');
+    discover.setAttribute('aria-label', 'Discover');
+    discover.querySelector('.mistral-nav-discover-icon')?.remove();
+    const discoverIcon = document.createElement('span');
+    discoverIcon.className = 'mistral-nav-discover-icon';
+    discoverIcon.setAttribute('aria-hidden', 'true');
+    const discoverSvg = icon([
+      'M12 10.9c-.61 0-1.1.49-1.1 1.1s.49 1.1 1.1 1.1c.61 0 1.1-.49 1.1-1.1s-.49-1.1-1.1-1.1zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm2.19 12.19L6 18l3.81-8.19L18 6l-3.81 8.19z'
+    ]);
+    discoverSvg.setAttribute('fill', 'currentColor');
+    discoverIcon.append(discoverSvg);
+    discover.prepend(discoverIcon);
+    const home = shortcut('mistral-navigation__home', '#/', german ? 'Startseite' : 'Home',
+      ['M3.5 10 12 3l8.5 7v9a2 2 0 0 1-2 2h-4v-7h-5v7h-4a2 2 0 0 1-2-2z']);
+    const favorites = shortcut('mistral-navigation__favorites', '#/home?tab=1', german ? 'Favoriten' : 'Favorites',
+      ['m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z']);
+    const utilityToggle = document.createElement('button');
+    utilityToggle.type = 'button';
+    utilityToggle.className = 'mistral-navigation__shortcut mistral-navigation__utility-toggle show-focus';
+    const utilityLabel = german ? 'Werkzeuge ein-/ausklappen' : 'Toggle tools';
+    utilityToggle.setAttribute('aria-label', utilityLabel);
+    utilityToggle.title = utilityLabel;
+    utilityToggle.setAttribute('aria-expanded', 'false');
+    utilityToggle.append(icon(['m6 15 6-6 6 6']));
+    const setUtilitiesOpen = open => {
+      toolbar.toggleAttribute('data-mistral-utilities-open', open);
+      utilityToggle.setAttribute('aria-expanded', String(open));
+      try { sessionStorage.setItem('mistral:utilities-open', open ? '1' : '0'); } catch {}
+    };
+    try {
+      if (sessionStorage.getItem('mistral:utilities-open') === '1') setUtilitiesOpen(true);
+    } catch {}
+    utilityToggle.addEventListener('click', ev => {
+      ev.stopPropagation();
+      setUtilitiesOpen(!toolbar.hasAttribute('data-mistral-utilities-open'));
+    });
+    const settingsBtn = document.createElement('button');
+    settingsBtn.type = 'button';
+    settingsBtn.className = 'mistral-navigation__shortcut mistral-navigation__settings';
+    const settingsLabel = german ? 'Mistral Einstellungen' : 'Mistral Settings';
+    settingsBtn.setAttribute('aria-label', settingsLabel);
+    settingsBtn.title = settingsLabel;
+    settingsBtn.setAttribute('aria-haspopup', 'dialog');
+    settingsBtn.setAttribute('aria-controls', settingsDialog.id);
+    settingsBtn.setAttribute('aria-expanded', 'false');
+    settingsBtn.append(icon([
+      'M12 8.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Z',
+      'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z'
+    ]));
+    settingsBtn.addEventListener('click', () => settingsDialog.open(settingsBtn));
+    const brand = document.createElement('a');
+    brand.href = '#/';
+    brand.className = 'mistral-navigation__brand';
+    brand.setAttribute('aria-label', 'Jellyfin');
+    brand.title = 'Jellyfin';
+    const logo = discover.querySelector('img');
+    if (logo) {
+      const image = logo.cloneNode(true);
+      image.removeAttribute('style');
+      brand.append(image);
+    } else {
+      brand.textContent = 'J';
+    }
+    toolbar.append(brand, home, favorites, utilityToggle, settingsBtn);
+    toolbar.setAttribute('data-mistral-navigation', '');
+    toolbar.setAttribute('data-mistral-taskbar', '');
+    rail.setAttribute('data-mistral-topbar', '');
+
+    let activeTab;
+    let selectionFrame;
+
+    function showSelection(tab, shortcut) {
+      home.toggleAttribute('data-mistral-shortcut-active', shortcut === 'home');
+      favorites.toggleAttribute('data-mistral-shortcut-active', shortcut === 'favorites');
+      toolbar.querySelector('.MuiBox-root a[href^="#/search"]')?.toggleAttribute('data-mistral-shortcut-active', shortcut === 'search');
+      if (activeTab !== tab) {
+        activeTab?.removeAttribute('data-mistral-selected');
+        activeTab = tab;
+        if (activeTab) activeTab.setAttribute('data-mistral-selected', '');
+      }
+      if (!tab) {
+        rail.removeAttribute('data-mistral-slider-visible');
+        return;
+      }
+      const bounds = rail.getBoundingClientRect();
+      const target = tab.getBoundingClientRect();
+      rail.style.setProperty('--mistral-slider-x', `${target.left - bounds.left - rail.clientLeft + rail.scrollLeft}px`);
+      rail.style.setProperty('--mistral-slider-y', `${target.top - bounds.top - rail.clientTop + rail.scrollTop}px`);
+      rail.style.setProperty('--mistral-slider-width', `${target.width}px`);
+      rail.style.setProperty('--mistral-slider-height', `${target.height}px`);
+      rail.setAttribute('data-mistral-slider-visible', '');
+      if (!rail.hasAttribute('data-mistral-slider-ready')) {
+        // Establish the initial marker position before enabling transitions.
+        rail.getBoundingClientRect();
+        rail.setAttribute('data-mistral-slider-ready', '');
+      }
+    }
+
+    function updateSelection() {
+      document.body.toggleAttribute('data-mistral-hide-topbar', isUserSettingsRoute(location.hash));
+      const [route, query] = location.hash.replace(/^#!?/, '').split('?');
+      const tab = new URLSearchParams(query).get('tab');
+      const homeActive = (!route || route === '/' || route === '/home') && (!tab || tab === '0');
+      const links = [...rail.querySelectorAll(':scope > a[href]')];
+      ensureBoxsetViews(scheduleSelection);
+      const customIcons = loadSettings().libraryIcons || {};
+      for (const link of links) {
+        link.toggleAttribute('data-mistral-favorites-tab', isFavoritesRoute(link.hash));
+        link.toggleAttribute('data-mistral-collections-tab', isCollectionsTab(link));
+        const q = (link.hash || '').split('?')[1] || '';
+        const qp = new URLSearchParams(q);
+        const viewId = (qp.get('topParentId') || qp.get('parentId') || '').toLowerCase();
+        const iconKey = viewId ? customIcons[viewId] : '';
+        const existing = link.querySelector('.mistral-nav-custom-icon');
+        if (iconKey && (LIBRARY_ICON_MAP.has(iconKey) || /^[a-z0-9_]{2,32}$/.test(iconKey))) {
+          link.setAttribute('data-mistral-custom-icon', iconKey);
+          const glyph = LIBRARY_ICON_MAP.has(iconKey) ? LIBRARY_ICON_MAP.get(iconKey) : iconKey;
+          if (glyph) {
+            if (!existing || existing.dataset.key !== iconKey) {
+              existing?.remove();
+              const wrap = document.createElement('span');
+              wrap.className = 'mistral-nav-custom-icon material-icons';
+              wrap.dataset.key = iconKey;
+              wrap.setAttribute('aria-hidden', 'true');
+              wrap.textContent = glyph;
+              link.prepend(wrap);
+            }
+          } else {
+            existing?.remove();
+          }
+        } else {
+          link.removeAttribute('data-mistral-custom-icon');
+          existing?.remove();
+        }
+      }
+      if (homeActive) {
+        showSelection(links.find(link => link.getAttribute('href') === '#/'), 'home');
+        return;
+      }
+      if (isFavoritesRoute(location.hash)) {
+        showSelection(undefined, 'favorites');
+        return;
+      }
+      if (route === '/search' || route === '/search/') {
+        showSelection(undefined, 'search');
+        return;
+      }
+      const candidates = links.filter(link => link.hash.startsWith('#/') && link.hash !== '#/' && !link.hasAttribute('data-mistral-favorites-tab') && !link.hasAttribute('data-mistral-collections-tab'));
+      const current = candidates.find(link => link.hash === location.hash) ||
+        candidates.find(link => link.matches('.MuiButton-colorPrimary, [aria-current="page"]'));
+      showSelection(current);
+    }
+    function scheduleSelection() {
+      if (selectionFrame !== undefined) return;
+      selectionFrame = requestAnimationFrame(() => { selectionFrame = undefined; updateSelection(); });
+    }
+    function selectOnClick(event) {
+      const tab = event.target.closest('a[href^="#/"]');
+      if (!tab || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (tab === home || tab === brand || tab.getAttribute('href') === '#/') {
+        showSelection(rail.querySelector('a[href="#/"]'), 'home');
+      } else if (tab === favorites || isFavoritesRoute(tab.hash)) {
+        showSelection(undefined, 'favorites');
+      } else if (tab.matches('a[href^="#/search"]')) {
+        showSelection(undefined, 'search');
+      } else if (tab.parentElement === rail) {
+        showSelection(tab);
+      }
+    }
+    toolbar.addEventListener('click', selectOnClick);
+    const selectionObserver = new MutationObserver(scheduleSelection);
+    selectionObserver.observe(toolbar, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-current', 'href'] });
+    const selectionLayout = typeof ResizeObserver === 'function' ? new ResizeObserver(scheduleSelection) : null;
+    selectionLayout?.observe(rail);
+    window.addEventListener('resize', scheduleSelection);
+    updateSelection();
+
+    window.addEventListener('hashchange', scheduleSelection);
+    window.addEventListener('popstate', scheduleSelection);
+    window.addEventListener('mistral:settings-changed', scheduleSelection);
+    function dispose() {
+      window.removeEventListener('hashchange', scheduleSelection);
+      window.removeEventListener('popstate', scheduleSelection);
+      window.removeEventListener('mistral:settings-changed', scheduleSelection);
+      toolbar.removeAttribute('data-mistral-utilities-open');
+      toolbar.removeAttribute('data-mistral-navigation');
+      toolbar.removeAttribute('data-mistral-taskbar');
+      toolbar.removeEventListener('click', selectOnClick);
+      window.removeEventListener('resize', scheduleSelection);
+      selectionObserver.disconnect();
+      selectionLayout?.disconnect();
+      if (selectionFrame !== undefined) cancelAnimationFrame(selectionFrame);
+      activeTab?.removeAttribute('data-mistral-selected');
+      toolbar.querySelector('.MuiBox-root a[href^="#/search"]')?.removeAttribute('data-mistral-shortcut-active');
+      for (const link of rail.querySelectorAll('[data-mistral-favorites-tab], [data-mistral-collections-tab]')) {
+        link.removeAttribute('data-mistral-favorites-tab');
+        link.removeAttribute('data-mistral-collections-tab');
+      }
+      if (discoverLabel === null) discover.removeAttribute('aria-label');
+      else discover.setAttribute('aria-label', discoverLabel);
+      discoverIcon.remove();
+      rail.removeAttribute('data-mistral-slider-visible');
+      rail.removeAttribute('data-mistral-slider-ready');
+      rail.removeAttribute('data-mistral-topbar');
+      for (const property of ['x', 'y', 'width', 'height']) rail.style.removeProperty(`--mistral-slider-${property}`);
+      for (const link of rail.querySelectorAll('[data-mistral-custom-icon]')) {
+        link.removeAttribute('data-mistral-custom-icon');
+        link.querySelector('.mistral-nav-custom-icon')?.remove();
+      }
+      document.body.removeAttribute('data-mistral-hide-topbar');
+      brand.remove();
+      home.remove();
+      favorites.remove();
+      utilityToggle.remove();
+      settingsBtn.remove();
+    }
+    return { dispose, refresh: scheduleSelection };
+  }
+
+  let attached;
+  let frame;
+  const wideHeader = matchMedia('(min-width: 720px) and (min-height: 460px)');
+  function sync() {
+    ambient.sync();
+    favoritesEmpty.sync();
+    const canUseTaskbar = wideHeader.matches && !document.documentElement.classList.contains('layout-tv') &&
+      !document.body.classList.contains('dashboardDocument');
+    const rail = canUseTaskbar ? document.querySelector('header.MuiAppBar-root > .MuiToolbar-root:first-child > .MuiStack-root:has(> a[href="#/"]):has(> a[href^="#/"]:not([href="#/"]))') : null;
+    if (attached?.rail === rail) {
+      if (attached.hash !== location.hash) {
+        attached.hash = location.hash;
+        attached.refresh();
+      }
+      return;
+    }
+    if (attached) attached.dispose();
+    attached = rail ? { rail, hash: location.hash, ...mount(rail.parentElement, rail) } : null;
+  }
+  const observer = new MutationObserver(records => {
+    if (attached?.hash === location.hash && !records.some(record => record.type === 'childList')) return;
+    if (frame) return;
+    frame = requestAnimationFrame(() => { frame = undefined; sync(); });
+  });
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  const layoutObserver = new MutationObserver(sync);
+  layoutObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  layoutObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  if (wideHeader.addEventListener) wideHeader.addEventListener('change', sync);
+  else wideHeader.addListener(sync);
+  sync();
+})();

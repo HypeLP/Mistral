@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework Condition="'$(MistralTargetFramework)' == ''">net10.0</TargetFramework>
+    <TargetFramework Condition="'$(MistralTargetFramework)' != ''">$(MistralTargetFramework)</TargetFramework>
+    <JellyfinVersion Condition="'$(JellyfinVersion)' == ''">10.11.5</JellyfinVersion>
+    <AssemblyName>Mistral.Requests</AssemblyName>
+    <RootNamespace>Mistral.Plugin</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/WebModuleStartupFilter.cs" Link="WebModuleStartupFilter.cs" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Jellyfin.Controller" Version="$(JellyfinVersion)" ExcludeAssets="runtime" />
+    <EmbeddedResource Include="../../../dist/modules/mistral-requests.js" LogicalName="Mistral.Modules.mistral-requests.js" />
+    <EmbeddedResource Include="Settings/configPage.html" LogicalName="Mistral.RequestsSettings.html" />
+  </ItemGroup>
+</Project>

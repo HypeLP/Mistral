@@ -1,0 +1,17 @@
+{
+  "name": "mistral",
+  "version": "2.0.0",
+  "private": true,
+  "description": "All-in-one dark cinema experience and feature suite plugin for Jellyfin Web",
+  "scripts": {
+    "build": "npm run build:css && npm run build:modules",
+    "build:css": "node scripts/build-css.cjs",
+    "build:modules": "node scripts/build-modules.cjs",
+    "build:plugin": "python scripts/build-plugin.py",
+    "test": "node --test tests/*.test.cjs",
+    "check": "npm run build && npm test"
+  },
+  "devDependencies": {
+    "postcss": "^8.5.6"
+  }
+}

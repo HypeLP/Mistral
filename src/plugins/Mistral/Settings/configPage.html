@@ -1,0 +1,159 @@
+<div id="mistralConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2>Mistral</h2>
+            <p data-intro></p>
+            <form>
+                <div class="verticalSection">
+                    <h3 class="sectionTitle" data-modules-heading></h3>
+                    <div class="fieldDescription" data-modules-desc style="margin-bottom: 1em;"></div>
+                    <div id="mistralModulesList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.45em 1.2em; margin-bottom: 1.5em;"></div>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle" data-integrations-heading></h3>
+
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="mistralMdblistKey">MDBList API Key (Specs &amp; Ratings)</label>
+                        <input id="mistralMdblistKey" is="emby-input" type="password" maxlength="512" autocomplete="new-password" spellcheck="false">
+                        <div class="fieldDescription" data-mdblist-status></div>
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="mistralOmdbKey">OMDb API Key (Specs &amp; Ratings Fallback)</label>
+                        <input id="mistralOmdbKey" is="emby-input" type="password" maxlength="512" autocomplete="new-password" spellcheck="false">
+                        <div class="fieldDescription" data-omdb-status></div>
+                    </div>
+                </div>
+
+                <p role="status" aria-live="polite" style="margin: 1em 0;"></p>
+                <button is="emby-button" class="raised button-submit" type="submit" data-save></button>
+            </form>
+        </div>
+    </div>
+    <script>
+        (() => {
+            const page = document.querySelector('#mistralConfigPage');
+            if (!page || page.dataset.mistralReady) return;
+            page.dataset.mistralReady = 'true';
+
+            const form = page.querySelector('form');
+            const modulesList = page.querySelector('#mistralModulesList');
+            const mdblistInput = page.querySelector('#mistralMdblistKey');
+            const omdbInput = page.querySelector('#mistralOmdbKey');
+            const statusEl = form.querySelector('[role="status"]');
+            const saveBtn = form.querySelector('[data-save]');
+            const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang || navigator.language);
+
+            const copy = german ? {
+                intro: 'Konfiguriere Mistral, aktiviere oder deaktiviere einzelne Module und hinterlege optionale API-Schlüssel für Bewertungen.',
+                modulesHeading: 'Module',
+                modulesDesc: 'Änderungen werden nach dem Speichern beim nächsten Neuladen der Jellyfin-Weboberfläche aktiv.',
+                integrationsHeading: 'Bewertungen (Optional)',
+                save: 'Speichern',
+                saved: 'Gespeichert.',
+                env: 'Aktiv über Server-Umgebungsvariable.',
+                empty: 'Nicht konfiguriert.',
+                secretSaved: 'Gespeichert. Leer lassen zum Behalten oder neuen Schlüssel eingeben.',
+                failure: 'Einstellungen konnten nicht geladen oder gespeichert werden.'
+            } : {
+                intro: 'Configure Mistral, toggle individual web modules, and set optional API keys for external ratings.',
+                modulesHeading: 'Modules',
+                modulesDesc: 'Changes apply on the next reload of Jellyfin Web after saving.',
+                integrationsHeading: 'Ratings Integrations (Optional)',
+                save: 'Save',
+                saved: 'Saved.',
+                env: 'Active via server environment variable.',
+                empty: 'Not configured.',
+                secretSaved: 'Saved. Leave blank to keep or enter a new key to replace.',
+                failure: 'Settings could not be loaded or saved.'
+            };
+
+            const moduleMeta = [
+                ['theme', 'Theme (Base CSS)'],
+                ['navigation', 'Navigation & Sidebar'],
+                ['spotlight', 'Spotlight Hero'],
+                ['seasons', 'Seasons & Detail Pages'],
+                ['extras', 'Extras & Trailers'],
+                ['search', 'Live Search'],
+                ['intermission', 'Intermission Pause Screen'],
+                ['preview', 'Hover Preview'],
+                ['specs', 'Specs & Ratings'],
+                ['collections', 'Collections'],
+                ['upnext', 'Up Next']
+            ];
+
+            const checkboxes = new Map();
+            for (const [key, labelText] of moduleMeta) {
+                const label = document.createElement('label');
+                label.className = 'emby-checkbox-label';
+                const input = document.createElement('input');
+                input.type = 'checkbox';
+                input.setAttribute('is', 'emby-checkbox');
+                input.dataset.module = key;
+                const span = document.createElement('span');
+                span.textContent = labelText;
+                label.append(input, span);
+                modulesList.append(label);
+                checkboxes.set(key, input);
+            }
+
+            page.querySelector('[data-intro]').textContent = copy.intro;
+            page.querySelector('[data-modules-heading]').textContent = copy.modulesHeading;
+            page.querySelector('[data-modules-desc]').textContent = copy.modulesDesc;
+            page.querySelector('[data-integrations-heading]').textContent = copy.integrationsHeading;
+            saveBtn.textContent = copy.save;
+
+            async function call(path, method, body) {
+                const api = window.ApiClient;
+                const headers = { Authorization: 'MediaBrowser Token="' + api.accessToken() + '"' };
+                const options = { method, headers, cache: 'no-store' };
+                if (body !== undefined) {
+                    headers['Content-Type'] = 'application/json';
+                    options.body = JSON.stringify(body);
+                }
+                const response = await fetch(api.getUrl(path), options);
+                if (!response.ok) throw new Error('Request failed');
+                return response.status === 204 ? undefined : response.json();
+            }
+
+            async function refresh(payload) {
+                saveBtn.disabled = true;
+                try {
+                    if (payload !== undefined) {
+                        await call('Mistral/Settings', 'PUT', payload);
+                        mdblistInput.value = '';
+                        omdbInput.value = '';
+                        statusEl.textContent = copy.saved;
+                    }
+                    const res = await call('Mistral/Settings', 'GET');
+                    for (const [key, input] of checkboxes) {
+                        input.checked = Boolean(res.modules?.[key]);
+                    }
+                    const i = res.integrations || {};
+                    page.querySelector('[data-mdblist-status]').textContent = i.mdblistSaved ? copy.secretSaved : i.mdblistConfigured ? copy.env : copy.empty;
+                    page.querySelector('[data-omdb-status]').textContent = i.omdbSaved ? copy.secretSaved : i.omdbConfigured ? copy.env : copy.empty;
+                } catch {
+                    statusEl.textContent = copy.failure;
+                } finally {
+                    saveBtn.disabled = false;
+                }
+            }
+
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                const modules = {};
+                for (const [key, input] of checkboxes) {
+                    modules[key] = Boolean(input.checked);
+                }
+                const payload = { modules };
+                if (mdblistInput.value.trim()) payload.mdblistKey = mdblistInput.value.trim();
+                if (omdbInput.value.trim()) payload.omdbKey = omdbInput.value.trim();
+                refresh(payload);
+            });
+
+            page.addEventListener('viewshow', () => { statusEl.textContent = ''; refresh(); });
+            refresh();
+        })();
+    </script>
+</div>

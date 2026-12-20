@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework Condition="'$(MistralTargetFramework)' == ''">net10.0</TargetFramework>
+    <TargetFramework Condition="'$(MistralTargetFramework)' != ''">$(MistralTargetFramework)</TargetFramework>
+    <JellyfinVersion Condition="'$(JellyfinVersion)' == ''">10.11.5</JellyfinVersion>
+    <AssemblyName>Mistral</AssemblyName>
+    <RootNamespace>Mistral.Plugin</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/WebModuleStartupFilter.cs" Link="WebModuleStartupFilter.cs" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Jellyfin.Controller" Version="$(JellyfinVersion)" ExcludeAssets="runtime" />
+    <EmbeddedResource Include="../../../dist/modules/mistral-theme.js" LogicalName="Mistral.Modules.mistral-theme.js" />
+    <EmbeddedResource Include="../../../dist/modules/mistral-navigation.js" LogicalName="Mistral.Modules.mistral-navigation.js" />
+    <EmbeddedResource Include="../../../dist/modules/mistral-spotlight.js" LogicalName="Mistral.Modules.mistral-spotlight.js" />
+    <EmbeddedResource Include="../../../dist/modules/mistral-seasons.js" LogicalName="Mistral.Modules.mistral-seasons.js" />
+    <EmbeddedResource Include="../../../dist/modules/mistral-extras.js" LogicalName="Mistral.Modules.mistral-extras.js" />
+    <EmbeddedResource Include="../../../dist/modules/mistral-search.js" LogicalName="Mistral.Modules.mistral-search.js" />
+    <EmbeddedResource Include="../../../dist/modules/mistral-intermission.js" LogicalName="Mistral.Modules.mistral-intermission.js" />
+    <EmbeddedResource Include="../../../dist/modules/mistral-preview.js" LogicalName="Mistral.Modules.mistral-preview.js" />
+    <EmbeddedResource Include="../../../dist/modules/mistral-specs.js" LogicalName="Mistral.Modules.mistral-specs.js" />
+    <EmbeddedResource Include="../../../dist/modules/mistral-collections.js" LogicalName="Mistral.Modules.mistral-collections.js" />
+    <EmbeddedResource Include="../../../dist/modules/mistral-upnext.js" LogicalName="Mistral.Modules.mistral-upnext.js" />
+    <EmbeddedResource Include="Settings/configPage.html" LogicalName="Mistral.Settings.configPage.html" />
+  </ItemGroup>
+</Project>

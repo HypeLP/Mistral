@@ -1,0 +1,179 @@
+/* The movie and show library toolbar is rendered outside the page container. */
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) {
+  padding-inline: var(--mistral-gutter);
+  gap: var(--mistral-space-2);
+  background: var(--mistral-glass);
+  border-bottom: 1px solid var(--mistral-line);
+  -webkit-backdrop-filter: blur(20px) saturate(125%);
+  backdrop-filter: blur(20px) saturate(125%);
+}
+
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) > .MuiButton-root {
+  min-width: 0;
+  text-align: start;
+  color: var(--mistral-text);
+  font: 650 clamp(1.05rem, 2vw, 1.55rem)/1.2 var(--mistral-font);
+  letter-spacing: var(--mistral-title-tracking);
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  text-transform: none;
+  transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease;
+}
+
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) > .MuiButton-root:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: var(--mistral-glass-soft) !important;
+  border-color: var(--mistral-line);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiChip-root {
+  border: 1px solid var(--mistral-line);
+  background: var(--mistral-glass-soft);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--mistral-muted);
+  font: 600 .8rem/1 var(--mistral-font);
+  font-variant-numeric: tabular-nums;
+}
+
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-root {
+  align-items: center;
+  gap: 6px;
+  box-shadow: none;
+}
+
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-contained {
+  position: relative;
+  gap: 2px;
+  background: var(--mistral-glass-soft);
+  border: 1px solid var(--mistral-line);
+  border-radius: 999px;
+  padding: 3px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped {
+  border: 0 !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  min-height: 32px;
+  padding-inline: 12px;
+  color: var(--mistral-text);
+  background: transparent;
+  text-transform: none;
+  font: 550 .86rem/1.15 var(--mistral-font);
+  transition: background-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease;
+}
+
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped.MuiButton-containedPrimary {
+  color: var(--mistral-text);
+}
+
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiIconButton-root {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--mistral-line);
+  border-radius: 999px;
+  background: var(--mistral-glass-soft);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--mistral-text);
+  transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease, transform var(--mistral-motion-fast) ease;
+}
+
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiIconButton-root:not(.Mui-disabled):is(:hover, .Mui-focusVisible, [aria-expanded="true"]) {
+  background: var(--mistral-hover) !important;
+  border-color: var(--mistral-focus);
+  color: var(--mistral-accent);
+  transform: scale(1.05);
+}
+
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiIconButton-root.Mui-disabled {
+  opacity: .28;
+  border-color: transparent;
+  background: transparent;
+}
+
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) :is(.MuiButtonGroup-grouped, .MuiIconButton-root) .MuiSvgIcon-root {
+  font-size: 1.15rem;
+}
+
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) :is(.MuiButtonGroup-grouped, .MuiIconButton-root, .MuiButton-root) .MuiTouchRipple-root {
+  display: none;
+}
+
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped:not(.Mui-disabled):is(:hover, .Mui-focusVisible, [aria-expanded="true"]) {
+  color: var(--mistral-accent);
+  background: var(--mistral-hover);
+}
+
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped.Mui-disabled { color: var(--mistral-muted); opacity: .35; }
+
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) :is(button:focus-visible, .Mui-focusVisible) {
+  outline: 2px solid var(--mistral-focus);
+  outline-offset: -2px;
+}
+
+/* Native grid density and view options continue to control the card widths. */
+:is(#moviesPage, #tvshowsPage, #tvRecommendedPage) .itemsContainer.vertical-wrap:has(> .portraitCard) {
+  padding-inline-start: var(--mistral-gutter);
+  padding-inline-end: calc(var(--mistral-gutter) + 10px);
+  padding-block-start: 10px;
+}
+
+@media (max-width: 680px) {
+  body:not(.dashboardDocument)
+    header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) { padding-inline: .6rem; gap: .2rem; }
+
+  :is(#moviesPage, #tvshowsPage, #tvRecommendedPage) .itemsContainer.vertical-wrap:has(> .portraitCard) {
+    padding-inline-start: .75rem;
+    padding-inline-end: .75rem;
+  }
+}
+
+/* Subtle shimmering skeleton placeholder while library grids populate. */
+@keyframes mistral-skeleton-fade {
+  0%, 72% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes mistral-skeleton-pulse {
+  0%, 100% { opacity: .45; }
+  50% { opacity: .85; }
+}
+:is(#moviesPage, #tvshowsPage, #tvRecommendedPage, #musicPage, #listPage):not(.hide) .itemsContainer.vertical-wrap:empty {
+  position: relative;
+  min-height: 52vh;
+  margin-inline: var(--mistral-gutter);
+  margin-top: 12px;
+  border-radius: var(--mistral-card-radius);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, .045) 0 180px,
+      transparent 180px 198px
+    );
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+  animation: mistral-skeleton-pulse 1.5s ease-in-out infinite, mistral-skeleton-fade 3s ease forwards;
+  pointer-events: none;
+}

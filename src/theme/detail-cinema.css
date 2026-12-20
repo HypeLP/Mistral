@@ -1,0 +1,778 @@
+/* Prevent a brief flash of Jellyfin's legacy detail layout while item metadata loads. */
+html:has(#itemDetailPage[data-mistral-detail-pending]:not(.hide)),
+body:has(#itemDetailPage[data-mistral-detail-pending]:not(.hide)) {
+  background-color: var(--mistral-bg) !important;
+}
+#itemDetailPage[data-mistral-detail-pending]:not(.hide) {
+  background: transparent !important;
+}
+#itemDetailPage[data-mistral-detail-pending]:not(.hide) > .detailPageWrapperContainer {
+  opacity: 0 !important;
+}
+#itemDetailPage[data-mistral-detail-type]:not(.hide) > .detailPageWrapperContainer {
+  transition: opacity 160ms ease;
+}
+
+/* Cinematic presentation for the movie, series, season and episode views. */
+#itemDetailPage[data-mistral-detail-type] {
+  --mistral-cinema-black: #000;
+  --mistral-cinema-white: #f5f5f5;
+  --mistral-cinema-muted: #b6b6b8;
+  --mistral-cinema-width: clamp(1440px, 82vw, 2200px);
+  --mistral-cinema-gutter: clamp(24px, 3.2vw, 80px);
+  --mistral-cinema-title: clamp(2.4rem, 3.8vw, 5.25rem);
+  --mistral-cinema-copy: clamp(.95rem, 1.05vw, 1.12rem);
+  color: var(--mistral-cinema-white);
+  background: transparent !important;
+  min-height: 100vh;
+  contain: style !important;
+  height: auto !important;
+  bottom: auto !important;
+}
+
+html:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) {
+  background-color: var(--mistral-bg) !important;
+}
+body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) {
+  background-color: transparent !important;
+}
+body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backgroundContainer {
+  background: var(--mistral-bg) !important;
+}
+body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backgroundContainer.withBackdrop {
+  background: transparent !important;
+}
+body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContainer {
+  width: 100vw;
+  height: clamp(600px, 80vh, 1500px) !important;
+  overflow: hidden !important;
+  background: var(--mistral-bg);
+}
+body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContainer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, .2) 0%, transparent 20%, rgba(0, 0, 0, .14) 38%, rgba(0, 0, 0, .62) 66%, var(--mistral-bg) 94%),
+    linear-gradient(90deg, var(--mistral-bg) 0%, rgba(0, 0, 0, .74) 34%, rgba(0, 0, 0, .42) 60%, rgba(0, 0, 0, .12) 100%);
+}
+body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
+  filter: brightness(.9) saturate(.96) !important;
+  -webkit-filter: brightness(.9) saturate(.96) !important;
+}
+.backdropContainer > .mistral-detail__fast-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+.backdropContainer > .mistral-detail__fast-backdrop--ready {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.layout-tv) body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) {
+    --mistral-backdrop-shift: 0px;
+    --mistral-backdrop-scale: 1.16;
+  }
+  html:not(.layout-tv) body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
+    transform: translate3d(0, var(--mistral-backdrop-shift, 0px), 0) scale(var(--mistral-backdrop-scale, 1.16)) !important;
+    transform-origin: center top;
+    will-change: transform;
+  }
+}
+
+#itemDetailPage[data-mistral-detail-type] .itemBackdrop {
+  height: clamp(94px, 11vh, 160px) !important;
+  background: none !important;
+}
+#itemDetailPage[data-mistral-detail-type] .itemBackdrop::before,
+#itemDetailPage[data-mistral-detail-type] .itemBackdrop::after {
+  content: none !important;
+}
+#itemDetailPage[data-mistral-detail-type] > .detailLogo { display: none !important; }
+#itemDetailPage[data-mistral-detail-type] .detailPageWrapperContainer {
+  width: 100%;
+  box-sizing: border-box;
+  margin: -8px 0 0 !important;
+  background: transparent !important;
+  min-height: 0;
+}
+#itemDetailPage[data-mistral-detail-type] .detailPagePrimaryContainer,
+#itemDetailPage[data-mistral-detail-type] .detailPageSecondaryContainer {
+  width: 100%;
+  max-width: var(--mistral-cinema-width);
+  box-sizing: border-box;
+  margin-inline: auto !important;
+  padding-inline: var(--mistral-cinema-gutter) !important;
+  background: transparent !important;
+}
+#itemDetailPage[data-mistral-detail-type] .detailPageSecondaryContainer {
+  padding-block-start: clamp(36px, 5vh, 72px) !important;
+}
+
+/* Preserve the native component tree while the grid arranges its visible parts. */
+@supports (display: contents) and (display: grid) {
+  #itemDetailPage[data-mistral-detail-type] .detailPagePrimaryContainer {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: "heading" "description" "actions" "tracks" !important;
+    grid-template-rows: auto auto auto auto !important;
+    align-items: start !important;
+    column-gap: clamp(30px, 5vw, 88px);
+    row-gap: clamp(12px, 1.4vw, 22px);
+    padding-block: 0 !important;
+  }
+  #itemDetailPage[data-mistral-detail-type][data-mistral-detail-art] .detailPagePrimaryContainer {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr) !important;
+    grid-template-areas: "heading art" "description art" "actions art" "tracks art" ". art" !important;
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) !important;
+  }
+  #itemDetailPage[data-mistral-detail-type="episode"][data-mistral-detail-art] .detailPagePrimaryContainer {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr) !important;
+  }
+  #itemDetailPage[data-mistral-detail-type] .detailPagePrimaryContainer > .detailRibbon:not(.hide),
+  #itemDetailPage[data-mistral-detail-type] .detailPagePrimaryContainer > .detailPagePrimaryContent:not(.hide),
+  #itemDetailPage[data-mistral-detail-type] .detailPagePrimaryContent > .detailSection:not(.hide) {
+    display: contents !important;
+    animation: none !important;
+  }
+  #itemDetailPage[data-mistral-detail-type] .infoWrapper { grid-area: heading !important; }
+  #itemDetailPage[data-mistral-detail-type] .detailSectionContent { grid-area: description !important; }
+  #itemDetailPage[data-mistral-detail-type] .mainDetailButtons { grid-area: actions !important; }
+  #itemDetailPage[data-mistral-detail-type] .trackSelections { grid-area: tracks !important; }
+  #itemDetailPage[data-mistral-detail-type] .detailPagePrimaryContent > :not(.detailSection, .trackSelections, .detailSectionContent),
+  #itemDetailPage[data-mistral-detail-type] .detailSection > :not(.trackSelections, .detailSectionContent) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    min-width: 0;
+  }
+  #itemDetailPage[data-mistral-detail-type] .detailPagePrimaryContainer > .detailImageContainer {
+    display: none !important;
+  }
+  #itemDetailPage[data-mistral-detail-type][data-mistral-detail-art] .detailPagePrimaryContainer > .detailImageContainer:not(.hide) {
+    display: block !important;
+    grid-area: art !important;
+    align-self: center;
+    justify-self: end;
+    width: 100%;
+    max-width: clamp(200px, 20vw, 340px);
+  }
+  #itemDetailPage[data-mistral-detail-type="episode"][data-mistral-detail-art] .detailPagePrimaryContainer > .detailImageContainer:not(.hide) {
+    max-width: 100%;
+  }
+}
+
+#itemDetailPage[data-mistral-detail-type] .detailImageContainer .card {
+  float: none !important;
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+}
+#itemDetailPage[data-mistral-detail-type] .detailImageContainer .cardBox {
+  margin: 0 !important;
+}
+#itemDetailPage[data-mistral-detail-type] .detailImageContainer .cardScalable {
+  border: 0 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  background: #111;
+}
+#itemDetailPage[data-mistral-detail-type] .infoWrapper > .detailImageContainer {
+  display: none !important;
+}
+
+#itemDetailPage[data-mistral-detail-type] .infoWrapper {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+#itemDetailPage[data-mistral-detail-type] .nameContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  margin: 0 0 12px !important;
+}
+#itemDetailPage[data-mistral-detail-type] .nameContainer :is(.itemName, .parentName, bdi) {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  text-align: start !important;
+  text-overflow: clip !important;
+}
+#itemDetailPage[data-mistral-detail-type] .nameContainer .itemName:not(.originalTitle),
+#itemDetailPage[data-mistral-detail-type] .mistral-detail__episode-title {
+  color: var(--mistral-cinema-white);
+  margin: 0 !important;
+  padding: 0 !important;
+  font: 660 var(--mistral-cinema-title)/1.04 var(--mistral-font) !important;
+  letter-spacing: -.042em;
+  text-wrap: balance;
+}
+#itemDetailPage[data-mistral-detail-type="episode"] .nameContainer .itemName.subtitle,
+#itemDetailPage[data-mistral-detail-type="episode"] .mistral-detail__episode-title {
+  font-size: clamp(2.1rem, 3.15vw, 4.25rem) !important;
+}
+#itemDetailPage[data-mistral-detail-type] .nameContainer .parentName {
+  color: #d3d3d5;
+  font: 550 clamp(.93rem, 1.1vw, 1.18rem)/1.35 var(--mistral-font) !important;
+  letter-spacing: .01em;
+  text-transform: none;
+  margin: 0 !important;
+}
+#itemDetailPage[data-mistral-detail-type] .nameContainer .parentName a,
+#itemDetailPage[data-mistral-detail-type] .mistral-detail__episode-context a {
+  color: inherit;
+  text-decoration: none;
+}
+#itemDetailPage[data-mistral-detail-type] .nameContainer .parentName a:hover,
+#itemDetailPage[data-mistral-detail-type] .mistral-detail__episode-context a:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#itemDetailPage[data-mistral-detail-type] .mistral-detail__episode-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--mistral-cinema-muted);
+  font: var(--mistral-meta-font);
+}
+#itemDetailPage[data-mistral-detail-type] .mistral-detail__episode-context > :nth-child(2)::before {
+  content: "·";
+  margin-inline-end: 8px;
+}
+#itemDetailPage[data-mistral-detail-type] .mistral-detail__episode-context:empty { display: none; }
+#itemDetailPage[data-mistral-detail-type] .nameContainer[data-mistral-episode-title] > .itemName.subtitle,
+#itemDetailPage[data-mistral-detail-type] .nameContainer[data-mistral-detail-logo] > .itemName:not(.originalTitle) {
+  display: none !important;
+}
+@supports selector(:has(*)) {
+  #itemDetailPage[data-mistral-detail-type] .nameContainer[data-mistral-episode-title]:not(:has(> .mistral-detail__episode-title)) > .itemName.subtitle,
+  #itemDetailPage[data-mistral-detail-type] .nameContainer[data-mistral-detail-logo]:not(:has(> .mistral-detail__logo-heading)) > .itemName:not(.originalTitle) {
+    display: block !important;
+  }
+}
+#itemDetailPage[data-mistral-detail-type] .mistral-detail__logo-heading {
+  margin: 0;
+  max-width: 100%;
+}
+#itemDetailPage[data-mistral-detail-type] .mistral-detail__logo {
+  display: block;
+  width: min(100%, clamp(260px, 30vw, 620px));
+  max-width: 100%;
+  max-height: clamp(100px, 15vh, 196px);
+  object-fit: contain;
+  object-position: left center;
+}
+#itemDetailPage[data-mistral-detail-type] .nameContainer > .originalTitle:not(.hide):not(:empty) {
+  display: block !important;
+  color: var(--mistral-cinema-muted);
+  font: var(--mistral-meta-font) !important;
+  letter-spacing: 0;
+  margin: 4px 0 0 !important;
+}
+
+#itemDetailPage[data-mistral-detail-type] .itemMiscInfo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  color: #d1d1d3;
+  font: 450 clamp(.88rem, 1vw, 1rem)/1.5 var(--mistral-font);
+  font-variant-numeric: tabular-nums;
+  margin: 0 0 5px !important;
+  padding: 0 !important;
+}
+#itemDetailPage[data-mistral-detail-type] .itemMiscInfo :is(.mediaInfoItem, .mediaInfoOfficialRating, .starRatingContainer, .mediaInfoCriticRating) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: inherit;
+  font-size: inherit;
+}
+#itemDetailPage[data-mistral-detail-type] .itemMiscInfo .mediaInfoOfficialRating {
+  color: var(--mistral-cinema-white);
+  font-weight: 600;
+}
+
+#itemDetailPage[data-mistral-detail-type] .detailSectionContent {
+  width: 100%;
+  max-width: 68ch;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+#itemDetailPage[data-mistral-detail-type] .detailSectionContent :is(.overview, p) {
+  color: #e1e1e3;
+  font: 400 var(--mistral-cinema-copy)/1.65 var(--mistral-font) !important;
+  margin-block: 0;
+  max-width: 68ch;
+}
+#itemDetailPage[data-mistral-detail-type] .detailSectionContent .tagline:not(:empty) {
+  color: var(--mistral-cinema-white);
+  font: 550 1.12rem/1.45 var(--mistral-font);
+  margin-block: 0 6px;
+}
+#itemDetailPage[data-mistral-detail-type] .detailSectionContent .itemGenres:not(:empty) {
+  color: var(--mistral-cinema-muted);
+  font-size: .88rem !important;
+  margin-block-end: 6px;
+}
+#itemDetailPage[data-mistral-detail-type] .itemExternalLinks {
+  gap: 12px;
+  margin-block: 10px 0 !important;
+}
+#itemDetailPage[data-mistral-detail-type] .itemExternalLinks .button-link {
+  padding: 0 2px !important;
+  min-height: 30px;
+  color: var(--mistral-cinema-muted);
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font: var(--mistral-meta-font);
+}
+#itemDetailPage[data-mistral-detail-type] .itemExternalLinks .button-link:hover { color: #fff; }
+
+#itemDetailPage[data-mistral-detail-type] .mainDetailButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 9px;
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+}
+#itemDetailPage[data-mistral-detail-type] .mainDetailButtons .detailButton:not(.hide) {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 44px;
+  min-width: 44px;
+  height: 46px;
+  min-height: 44px;
+  color: var(--mistral-cinema-white);
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none;
+}
+#itemDetailPage[data-mistral-detail-type] .mainDetailButtons .detailButton:has(.detailButton-text:not(.hide)) {
+  width: auto !important;
+  padding-inline: 12px !important;
+}
+#itemDetailPage[data-mistral-detail-type] .mainDetailButtons .detailButton:not(.hide):hover,
+#itemDetailPage[data-mistral-detail-type] .mainDetailButtons .detailButton:is(.ratingbutton-withrating, .playedIndicator, .btnUserDataOn, [aria-pressed="true"], [data-action="unfavorite"], [data-isfavorite="true"]) {
+  background: #ffffff19 !important;
+  color: #fff !important;
+}
+#itemDetailPage[data-mistral-detail-type] .mainDetailButtons :is(.btnPlay, .btnResume):not(.hide) {
+  width: auto !important;
+  min-width: 148px;
+  height: 50px;
+  padding-inline: 22px !important;
+  gap: 10px;
+  flex-direction: row;
+  background: var(--mistral-accent) !important;
+  color: var(--mistral-bg) !important;
+  font: 650 1rem/1.2 var(--mistral-font);
+}
+#itemDetailPage[data-mistral-detail-type] .mainDetailButtons :is(.btnPlay, .btnResume):not(.hide):hover {
+  opacity: .88;
+  background: var(--mistral-accent) !important;
+  color: var(--mistral-bg) !important;
+}
+#itemDetailPage[data-mistral-detail-type] :is(.btnPlay, .btnResume):not(:has(.detailButton-text:not(.hide)))::after {
+  content: attr(title);
+  font: inherit;
+}
+
+/* Compact native media selectors retain all Jellyfin options and input events. */
+#itemDetailPage[data-mistral-detail-type] .trackSelections:not(.hide) {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0;
+}
+#itemDetailPage[data-mistral-detail-type] .trackSelections .selectContainer:not(.hide) {
+  position: relative;
+  display: inline-flex !important;
+  flex: 0 1 auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  height: auto;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 5px;
+  background: transparent !important;
+}
+#itemDetailPage[data-mistral-detail-type] .trackSelections .selectLabel {
+  position: static;
+  color: var(--mistral-cinema-muted);
+  font: 500 .81rem/1.4 var(--mistral-font) !important;
+  letter-spacing: 0;
+  text-transform: none;
+  margin: 0 !important;
+}
+#itemDetailPage[data-mistral-detail-type] .trackSelections .detailTrackSelect {
+  appearance: auto !important;
+  -webkit-appearance: auto !important;
+  position: static !important;
+  inset: auto;
+  width: auto !important;
+  min-width: 0;
+  max-width: min(100%, 300px);
+  height: 36px;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 4px 3px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  outline: none;
+  border-radius: 5px !important;
+  color: #e1e1e3;
+  background: transparent !important;
+  box-shadow: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  font: 500 .9rem/1.35 var(--mistral-font) !important;
+  color-scheme: dark;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+#itemDetailPage[data-mistral-detail-type] .trackSelections .detailTrackSelect:disabled {
+  opacity: 1;
+  color: #d1d1d3;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  cursor: default;
+}
+#itemDetailPage[data-mistral-detail-type] .trackSelections .selectArrowContainer { display: none !important; }
+#itemDetailPage[data-mistral-detail-type] .trackSelections .detailTrackSelect option {
+  background: #171717;
+  color: #f5f5f5;
+}
+#itemDetailPage[data-mistral-detail-type] .trackSelections .detailTrackSelect:focus-visible {
+  outline: 2px solid #fff !important;
+  outline-offset: 2px;
+}
+@supports (appearance: base-select) {
+  #itemDetailPage[data-mistral-detail-type] .trackSelections .detailTrackSelect::picker(select) {
+    appearance: auto !important;
+  }
+}
+
+/* Custom frosted-glass track selector menu (replaces ugly native OS popup on desktop). */
+#itemDetailPage[data-mistral-detail-type] .trackSelections .detailTrackSelect[data-mistral-enhanced] {
+  position: absolute !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+.mistral-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: min(100%, 320px);
+}
+.mistral-select__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  max-width: 100%;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #ffffff1a;
+  background: rgba(255, 255, 255, .06);
+  color: #f0eff1;
+  font: 500 .88rem/1.25 var(--mistral-font);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.mistral-select__trigger:hover,
+.mistral-select__trigger[aria-expanded="true"] {
+  background: rgba(255, 255, 255, .13);
+  border-color: #ffffff38;
+  color: #fff;
+}
+.mistral-select__trigger:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.mistral-select__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mistral-select__chevron {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 160ms ease;
+}
+.mistral-select__trigger[aria-expanded="true"] .mistral-select__chevron {
+  transform: rotate(180deg);
+}
+.mistral-select__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 420;
+  min-width: max(230px, 100%);
+  max-width: min(380px, 86vw);
+  max-height: 280px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  padding: 6px;
+  margin: 0;
+  list-style: none;
+  border-radius: 12px;
+  border: 1px solid var(--mistral-line);
+  background: var(--mistral-glass);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  box-shadow: 0 20px 52px #000c, inset 0 1px #ffffff12;
+}
+.mistral-select__menu[hidden] {
+  display: none !important;
+}
+.mistral-select__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #d6d4d8;
+  font: 500 .88rem/1.3 var(--mistral-font);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 110ms ease, color 110ms ease;
+}
+.mistral-select__option:hover,
+.mistral-select__option:focus-visible {
+  background: rgba(255, 255, 255, .1);
+  color: #fff;
+  outline: none;
+}
+.mistral-select__option[aria-selected="true"] {
+  background: var(--mistral-accent-surface);
+  color: var(--mistral-text);
+  font-weight: 600;
+}
+.mistral-select__check {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+.mistral-select__option[aria-selected="true"] .mistral-select__check {
+  opacity: 1;
+  color: var(--mistral-accent);
+}
+
+/* Refined Person / Cast / Director pages. */
+#itemDetailPage[data-mistral-detail-type="person"] .itemBackdrop {
+  height: clamp(64px, 7vh, 110px) !important;
+}
+body:has(#itemDetailPage[data-mistral-detail-type="person"]:not(.hide)) .backgroundContainer {
+  background:
+    radial-gradient(ellipse 65% 45% at 22% 14%, rgba(132, 152, 188, .18), transparent 68%),
+    #080809 !important;
+}
+@supports (display: contents) and (display: grid) {
+  #itemDetailPage[data-mistral-detail-type="person"][data-mistral-detail-art] .detailPagePrimaryContainer {
+    grid-template-columns: clamp(160px, 16vw, 240px) minmax(0, 1fr) !important;
+    grid-template-areas: "art heading" "art description" "art actions" ". tracks" !important;
+    column-gap: clamp(24px, 3.5vw, 56px);
+    align-items: start !important;
+  }
+  #itemDetailPage[data-mistral-detail-type="person"][data-mistral-detail-art] .detailPagePrimaryContainer > .detailImageContainer:not(.hide) {
+    justify-self: start;
+    align-self: start;
+    max-width: clamp(160px, 16vw, 240px);
+  }
+}
+#itemDetailPage[data-mistral-detail-type="person"] .detailImageContainer,
+#itemDetailPage[data-mistral-detail-type="person"] .detailImageContainer .card,
+#itemDetailPage[data-mistral-detail-type="person"] .detailImageContainer .cardBox {
+  overflow: visible !important;
+  contain: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#itemDetailPage[data-mistral-detail-type="person"] .detailImageContainer .cardScalable {
+  border-radius: 50% !important;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border: 1.5px solid #ffffff24 !important;
+  background: var(--mistral-panel) !important;
+  box-shadow: none !important;
+}
+#itemDetailPage[data-mistral-detail-type="person"] .detailImageContainer .cardImageContainer {
+  border-radius: 50% !important;
+  background-color: var(--mistral-panel) !important;
+  background-position: center 20% !important;
+}
+#itemDetailPage[data-mistral-detail-type="person"] .nameContainer .itemName:not(.originalTitle) {
+  font-size: clamp(2rem, 3.2vw, 3.6rem) !important;
+}
+@media (max-width: 720px) {
+  #itemDetailPage[data-mistral-detail-type="person"][data-mistral-detail-art] .detailPagePrimaryContainer {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: "art" "heading" "description" "actions" "tracks" !important;
+  }
+}
+
+#itemDetailPage[data-mistral-detail-type] .itemDetailsGroup {
+  gap: 16px 30px;
+  margin-block: 12px 0;
+  padding: 0;
+  border: 0;
+}
+#itemDetailPage[data-mistral-detail-type] .detailsGroupItem {
+  flex: 0 1 auto;
+  min-width: 140px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+#itemDetailPage[data-mistral-detail-type] .detailsGroupItem .label {
+  color: var(--mistral-cinema-muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+#itemDetailPage[data-mistral-detail-type] .detailPageSecondaryContainer .detailVerticalSection:not(.hide) {
+  border: 0;
+  padding-block-start: 0;
+  margin-block-end: clamp(32px, 5vh, 60px);
+}
+#itemDetailPage[data-mistral-detail-type] .detailPageSecondaryContainer .cardScalable {
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+#itemDetailPage[data-mistral-detail-type] :is(a, button, select, .listItem):focus-visible,
+.layout-tv #itemDetailPage[data-mistral-detail-type] :is(a, button, select, .listItem):focus {
+  outline: 2px solid #fff !important;
+  outline-offset: 3px;
+}
+
+@media (max-width: 1050px) {
+  #itemDetailPage[data-mistral-detail-type] { --mistral-cinema-gutter: clamp(20px, 3vw, 32px); }
+}
+@media (max-width: 799px) {
+  #itemDetailPage[data-mistral-detail-type] {
+    --mistral-cinema-title: clamp(2rem, 7vw, 3.1rem);
+    --mistral-cinema-copy: 1rem;
+  }
+  #itemDetailPage[data-mistral-detail-type] .itemBackdrop { height: clamp(130px, 24vh, 230px) !important; }
+  #itemDetailPage[data-mistral-detail-type="episode"] .itemBackdrop { height: clamp(70px, 12vh, 110px) !important; }
+  body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContainer {
+    height: clamp(420px, 66vh, 700px) !important;
+  }
+  body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContainer::after {
+    background: linear-gradient(180deg, #0003, #0003 25%, #0009 48%, #000 92%);
+  }
+  @supports (display: contents) and (display: grid) {
+    #itemDetailPage[data-mistral-detail-type] .detailPagePrimaryContainer,
+    #itemDetailPage[data-mistral-detail-type][data-mistral-detail-art] .detailPagePrimaryContainer {
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-areas: "heading" "description" "actions" "tracks" !important;
+      grid-template-rows: auto auto auto auto !important;
+    }
+    #itemDetailPage[data-mistral-detail-type="episode"][data-mistral-detail-art] .detailPagePrimaryContainer {
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-areas: "art" "heading" "description" "actions" "tracks" !important;
+      grid-template-rows: auto auto auto auto auto !important;
+    }
+    #itemDetailPage[data-mistral-detail-type]:not([data-mistral-detail-type="episode"]) .detailPagePrimaryContainer > .detailImageContainer {
+      display: none !important;
+    }
+    #itemDetailPage[data-mistral-detail-type="episode"][data-mistral-detail-art] .detailPagePrimaryContainer > .detailImageContainer:not(.hide) {
+      max-width: 100%;
+      margin-block-end: 6px;
+    }
+  }
+  #itemDetailPage[data-mistral-detail-type="episode"] .mistral-detail__episode-title { font-size: clamp(1.9rem, 6vw, 2.8rem) !important; }
+  #itemDetailPage[data-mistral-detail-type] .mistral-detail__logo { max-height: 112px; }
+  #itemDetailPage[data-mistral-detail-type] .trackSelections .selectContainer:not(.hide) {
+    flex: 1 1 100%;
+  }
+  #itemDetailPage[data-mistral-detail-type] .trackSelections .selectLabel { min-width: 5rem; }
+  #itemDetailPage[data-mistral-detail-type] .trackSelections .detailTrackSelect { flex: 1 1 auto; max-width: 100%; }
+}
+.layout-tv #itemDetailPage[data-mistral-detail-type] {
+  --mistral-cinema-copy: 1.2rem;
+  --mistral-cinema-gutter: 5vw;
+}
+.layout-tv #itemDetailPage[data-mistral-detail-type] .mainDetailButtons .detailButton:not(.hide) {
+  min-width: 52px;
+  height: 52px;
+}
+.layout-tv #itemDetailPage[data-mistral-detail-type] .mainDetailButtons :is(.btnPlay, .btnResume):not(.hide) {
+  min-width: 160px;
+  height: 56px;
+}
+.layout-tv #itemDetailPage[data-mistral-detail-type] .trackSelections .detailTrackSelect {
+  min-height: 48px;
+  padding: 4px 3px !important;
+  font-size: 1.08rem !important;
+}

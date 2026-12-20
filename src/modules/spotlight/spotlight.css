@@ -1,0 +1,345 @@
+/* Keep the negative hero margin inside the active tab so measuring the page
+   offset cannot move the page itself. */
+#homeTab.is-active.mistral-spotlight-host {
+  display: flow-root;
+}
+
+.mistral-spotlight {
+  --spotlight-ink: #0e0e11;
+  --spotlight-page: var(--mistral-bg, var(--spotlight-native-bg, #101010));
+  --spotlight-gap: var(--mistral-gutter, clamp(18px, 4vw, 72px));
+  --spotlight-control-bg: rgba(15, 16, 20, .64);
+  --spotlight-bottom: clamp(16px, 2.5vh, 32px);
+  --spotlight-controls-bottom: clamp(4px, .5vh, 8px);
+  --spotlight-height: clamp(360px, 64vh, 880px);
+  --spotlight-height: clamp(360px, 64svh, 880px);
+  --spotlight-title-height: clamp(80px, 14vh, 152px);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: end;
+  box-sizing: border-box;
+  min-block-size: max(340px, min(var(--spotlight-fit-height, var(--spotlight-height)), var(--spotlight-height)));
+  padding: var(--spotlight-top, 0px) var(--spotlight-gap) var(--spotlight-bottom);
+  row-gap: var(--mistral-space-1);
+  margin: calc(-1 * var(--spotlight-top, 0px)) 0 0;
+  color: var(--mistral-text, #f4f3f1);
+  font: var(--mistral-body-font);
+}
+
+.mistral-spotlight ~ .homeSectionsContainer {
+  position: relative;
+  z-index: 1;
+}
+
+body:has(#homeTab.is-active > .mistral-spotlight) .skinHeader.skinHeader-withBackground {
+  background: #0e0e1166 !important;
+}
+
+.mistral-spotlight__image,
+.mistral-spotlight__video,
+.mistral-spotlight__media::after {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.mistral-spotlight__media {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  block-size: max(100%, 100vh);
+  block-size: max(100%, 100svh);
+  overflow: hidden;
+  background: var(--spotlight-ink);
+  pointer-events: none;
+}
+.mistral-spotlight__image, .mistral-spotlight__video { object-fit: cover; object-position: center 40%; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.layout-tv) .mistral-spotlight__image,
+  html:not(.layout-tv) .mistral-spotlight__video {
+    transform: translate3d(0, var(--spotlight-parallax, 0px), 0) scale(var(--spotlight-scale, 1.14));
+    transform-origin: center bottom;
+    will-change: transform;
+  }
+}
+.mistral-spotlight__image--portrait { object-fit: contain; object-position: 72% center; }
+.mistral-spotlight__video { visibility: hidden; }
+.mistral-spotlight__video[data-playing] { visibility: visible; z-index: 1; }
+
+.mistral-spotlight__media::after {
+  content: '';
+  z-index: 2;
+  background:
+    linear-gradient(180deg, #08080938, transparent 21%, #08080915 40%, #08080994 66%, var(--spotlight-page)),
+    linear-gradient(90deg, #080809c4, #08080979 31%, transparent 74%);
+}
+
+.mistral-spotlight__image--incoming {
+  animation: mistral-spotlight-dissolve var(--mistral-motion-feature, 280ms) var(--mistral-motion-ease) both;
+}
+
+@keyframes mistral-spotlight-dissolve { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mistral-spotlight__image--incoming { animation-duration: 1ms; }
+}
+
+.mistral-spotlight__body {
+  max-inline-size: 36rem;
+  padding-block-start: clamp(16px, 3vh, 40px);
+  min-inline-size: 0;
+}
+
+.mistral-spotlight__title {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--spotlight-title-height);
+  margin: 0;
+  color: inherit;
+  font: 650 clamp(2rem, 3.8vw, 3.75rem)/1.06 var(--mistral-font);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 12px #0008;
+}
+
+.mistral-spotlight__logo {
+  display: block;
+  inline-size: min(100%, clamp(240px, 34vw, 520px));
+  block-size: var(--spotlight-title-height);
+  max-inline-size: 100%;
+  object-fit: contain;
+  object-position: left center;
+  filter: drop-shadow(0 3px 8px #0008);
+}
+
+.mistral-spotlight__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: var(--mistral-space-2);
+  color: var(--mistral-muted);
+  font: var(--mistral-meta-font);
+}
+
+.mistral-spotlight__fact,
+.mistral-spotlight__rating,
+.mistral-spotlight__imdb {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mistral-space-1);
+  padding: 4px var(--mistral-space-2);
+  border: 1px solid #ffffff15;
+  border-radius: 7px;
+  background: var(--spotlight-control-bg);
+  color: #eeecec;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mistral-spotlight__star { color: var(--mistral-accent); }
+.mistral-spotlight__imdb { text-decoration: none; }
+.mistral-spotlight__imdb:hover { background: var(--mistral-card-active); color: var(--mistral-text); }
+
+.mistral-spotlight__overview {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-inline-size: 52ch;
+  margin: var(--mistral-space-3) 0 0;
+  color: #eeecec;
+  font: var(--mistral-body-font);
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 6px #0009;
+}
+
+.mistral-spotlight__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: var(--mistral-space-4) 0 0;
+}
+
+.mistral-spotlight__play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  gap: 8px;
+  padding: 0 22px;
+  min-block-size: var(--mistral-control-height);
+  border: 0;
+  border-radius: 999px;
+  background: var(--mistral-accent, #fff);
+  color: var(--mistral-bg, #080809);
+  font: 650 .95rem/1.2 var(--mistral-font);
+  cursor: pointer;
+  transition: opacity var(--mistral-motion-fast) ease, transform var(--mistral-motion-fast) ease;
+}
+
+.mistral-spotlight__play svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+  flex: none;
+}
+
+.mistral-spotlight__play:hover {
+  opacity: .88;
+}
+
+.mistral-spotlight__play:focus-visible {
+  outline: 2px solid var(--mistral-focus);
+  outline-offset: 2px;
+}
+
+.mistral-spotlight__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  gap: var(--mistral-space-2);
+  margin: 0;
+  padding: var(--mistral-space-2) var(--mistral-space-4);
+  min-inline-size: var(--mistral-control-height);
+  min-block-size: var(--mistral-control-height);
+  border: 1px solid var(--mistral-line);
+  border-radius: 999px;
+  background: var(--mistral-glass, #1b1b20ed);
+  font: var(--mistral-control-font);
+  color: var(--mistral-text);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.mistral-spotlight__info {
+  display: grid;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.mistral-spotlight__link:hover { background: var(--mistral-card-active); color: var(--mistral-text); }
+.mistral-spotlight__controls,
+.mistral-spotlight__markers {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.mistral-spotlight__controls {
+  justify-self: center;
+  /* The sidebar adds leading padding to the body, but the controls center on the artwork. */
+  margin-left: calc(-1 * var(--mistral-taskbar-space, 0px));
+  margin-block-end: calc(var(--spotlight-controls-bottom) - var(--spotlight-bottom));
+  max-inline-size: min(386px, 100%);
+}
+
+@media (min-width: 1051px) {
+  .mistral-spotlight__controls {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: var(--spotlight-controls-bottom);
+    inline-size: max-content;
+    margin-inline: auto;
+    margin-block-end: 0;
+  }
+}
+
+.mistral-spotlight__markers {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--mistral-line);
+  background: var(--mistral-glass-soft);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .4);
+  overflow: visible;
+}
+
+.mistral-spotlight__marker {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-inline-size: 18px;
+  min-block-size: 22px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mistral-text);
+  cursor: pointer;
+}
+.mistral-spotlight__marker::before {
+  content: '';
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 999px;
+  background: var(--mistral-text);
+  opacity: .38;
+  transition: inline-size var(--mistral-motion-fast) var(--mistral-motion-ease), opacity var(--mistral-motion-fast) ease, background-color var(--mistral-motion-fast) ease;
+}
+.mistral-spotlight__marker:is(:hover, :focus-visible)::before { opacity: .82; }
+.mistral-spotlight__marker[aria-current="true"]::before {
+  inline-size: 22px;
+  background: var(--mistral-accent);
+  opacity: 1;
+}
+
+.mistral-spotlight :is(a, button):focus-visible {
+  outline: 2px solid var(--mistral-focus, #ede3ed) !important;
+  outline-offset: -2px;
+}
+.mistral-spotlight [hidden] { display: none; }
+
+@media (max-width: 760px), (max-width: 1050px) and (orientation: portrait) {
+  .mistral-spotlight {
+    --spotlight-art-height: clamp(150px, 56.25vw, 380px);
+    --spotlight-art-height: clamp(150px, min(56.25vw, 48svh), 380px);
+    --spotlight-title-height: clamp(56px, 17vw, 104px);
+    min-block-size: 0;
+    background: var(--spotlight-page);
+  }
+  .mistral-spotlight[data-mistral-spotlight-pending] {
+    min-block-size: calc(var(--spotlight-top, 0px) + var(--spotlight-art-height) + var(--spotlight-title-height) + 110px);
+  }
+  .mistral-spotlight__media {
+    inset-block-start: var(--spotlight-top, 0px);
+    block-size: var(--spotlight-art-height);
+  }
+  .mistral-spotlight__image, .mistral-spotlight__video {
+    object-fit: contain;
+    object-position: center;
+  }
+  .mistral-spotlight__media::after {
+    background: linear-gradient(180deg, transparent 48%, #0808097a 77%, var(--spotlight-page));
+  }
+  .mistral-spotlight__body {
+    padding-block-start: calc(var(--spotlight-art-height) - 42px);
+  }
+  .mistral-spotlight__logo { inline-size: min(100%, 340px); }
+}
+
+@media (max-width: 540px) {
+  .mistral-spotlight__overview { -webkit-line-clamp: 2; }
+}
+
+.layout-tv .mistral-spotlight__marker { flex-basis: 42px; }
+.layout-tv .mistral-spotlight :is(a, button):focus { outline: 3px solid var(--mistral-focus, #ede3ed) !important; outline-offset: 3px; }
+.layout-tv .mistral-spotlight__marker:focus { outline-offset: -3px; opacity: 1; }

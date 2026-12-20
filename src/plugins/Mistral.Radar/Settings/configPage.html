@@ -1,0 +1,94 @@
+<div id="mistralRadarSettings" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2>Mistral Release Radar</h2>
+            <p data-intro></p>
+            <form>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="mistralTmdbToken">TMDB API Read Access Token</label>
+                    <input id="mistralTmdbToken" is="emby-input" type="password" maxlength="4096" autocomplete="new-password" spellcheck="false">
+                    <div class="fieldDescription" data-status></div>
+                </div>
+                <p role="status" aria-live="polite"></p>
+                <button is="emby-button" class="raised button-submit" type="submit" data-save></button>
+                <button is="emby-button" class="raised hide" type="button" data-remove></button>
+            </form>
+        </div>
+    </div>
+    <script>
+        (() => {
+            const page = document.querySelector('#mistralRadarSettings');
+            if (!page || page.dataset.mistralReady) return;
+            page.dataset.mistralReady = 'true';
+            const form = page.querySelector('form');
+            const input = page.querySelector('#mistralTmdbToken');
+            const tokenStatus = page.querySelector('[data-status]');
+            const status = form.querySelector('[role="status"]');
+            const saveBtn = form.querySelector('[data-save]');
+            const removeBtn = form.querySelector('[data-remove]');
+            const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang || navigator.language);
+            const copy = german ? {
+                intro: 'Hinterlege deinen TMDB API Read Access Token für Kino- und Streaming-Starts (alternativ via Server-Umgebungsvariable MISTRAL_TMDB_TOKEN).',
+                save: 'Speichern',
+                remove: 'Token entfernen',
+                saved: 'Gespeichert.',
+                tokenSaved: 'Token ist gespeichert. Leer lassen oder neuen Token zum Ersetzen eingeben.',
+                env: 'Aktiv über Server-Umgebungsvariable.',
+                empty: 'Nicht konfiguriert.',
+                failure: 'Die Einstellungen konnten nicht geladen oder gespeichert werden.'
+            } : {
+                intro: 'Set your TMDB API Read Access Token for cinema and streaming releases (or set the server environment variable MISTRAL_TMDB_TOKEN).',
+                save: 'Save',
+                remove: 'Remove token',
+                saved: 'Saved.',
+                tokenSaved: 'Token is saved. Leave blank or paste a new token to replace it.',
+                env: 'Active via server environment variable.',
+                empty: 'Not configured.',
+                failure: 'Settings could not be loaded or saved.'
+            };
+
+            page.querySelector('[data-intro]').textContent = copy.intro;
+            saveBtn.textContent = copy.save;
+            removeBtn.textContent = copy.remove;
+
+            async function call(method, body) {
+                const api = window.ApiClient;
+                const headers = { Authorization: 'MediaBrowser Token="' + api.accessToken() + '"' };
+                const options = { method, headers, cache: 'no-store' };
+                if (body !== undefined) {
+                    headers['Content-Type'] = 'application/json';
+                    options.body = JSON.stringify(body);
+                }
+                const response = await fetch(api.getUrl('Mistral/Radar/Settings'), options);
+                if (!response.ok) throw new Error('Request failed');
+                return response.status === 204 ? undefined : response.json();
+            }
+
+            async function refresh(payload) {
+                saveBtn.disabled = removeBtn.disabled = true;
+                try {
+                    if (payload !== undefined) {
+                        await call('PUT', payload);
+                        input.value = '';
+                        status.textContent = copy.saved;
+                    }
+                    const res = await call('GET');
+                    tokenStatus.textContent = res.saved ? copy.tokenSaved : res.configured ? copy.env : copy.empty;
+                    removeBtn.classList.toggle('hide', !res.saved);
+                } catch {
+                    status.textContent = copy.failure;
+                } finally {
+                    saveBtn.disabled = removeBtn.disabled = false;
+                }
+            }
+
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                refresh({ token: input.value.trim() });
+            });
+            removeBtn.addEventListener('click', () => refresh({ token: '' }));
+            page.addEventListener('viewshow', () => { status.textContent = ''; refresh(); });
+            refresh();
+        })();
+    </script>
+</div>

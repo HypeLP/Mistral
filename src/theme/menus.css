@@ -1,0 +1,274 @@
+/* Header menus and legacy action sheets use the same frosted-glass styling. */
+:is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiMenu-paper,
+.MuiPopover-paper {
+  min-width: 204px;
+  max-width: calc(100vw - 24px);
+  padding: 6px !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--mistral-line) !important;
+  background: var(--mistral-glass) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(125%) !important;
+  backdrop-filter: blur(22px) saturate(125%) !important;
+  box-shadow: 0 20px 52px #000b, inset 0 1px #ffffff12 !important;
+}
+.MuiPopover-paper .MuiMenu-list { padding: 0 !important; }
+.MuiPopover-paper .MuiMenuItem-root {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px !important;
+  box-sizing: border-box;
+  padding: 7px 12px !important;
+  margin: 1px 0 !important;
+  border-radius: 9px !important;
+  color: var(--mistral-text) !important;
+  font: 400 .88rem/1.25 var(--mistral-font) !important;
+  transition: background-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease;
+}
+.MuiPopover-paper .MuiMenuItem-root:is(:hover, .Mui-focusVisible) {
+  background: var(--mistral-hover) !important;
+  color: var(--mistral-text) !important;
+  font-weight: 600 !important;
+}
+.MuiPopover-paper .MuiMenuItem-root.Mui-selected {
+  background: var(--mistral-accent-surface) !important;
+  color: var(--mistral-accent) !important;
+  font-weight: 650 !important;
+}
+:is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiMenu-list { padding: 0; }
+:is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiMenuItem-root {
+  display: flex; align-items: center; gap: var(--mistral-space-3); min-height: var(--mistral-control-height);
+  box-sizing: border-box; padding: 8px 10px; margin: 2px 0;
+  border-radius: var(--mistral-control-radius); color: var(--mistral-text);
+}
+:is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiListItemIcon-root {
+  display: grid; place-items: center; flex: 0 0 32px;
+  width: 32px; min-width: 32px; height: 32px; padding: 0; margin: 0;
+  border-radius: 10px !important; color: #d7d6d9; background: #e8e1e90d;
+}
+:is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiListItemIcon-root .MuiSvgIcon-root { width: 20px; height: 20px; }
+:is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiListItemText-root { margin: 0; min-width: 0; }
+:is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiTypography-root { font-size: 14px; line-height: 1.4; }
+:is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiDivider-root { margin: 6px 10px; border-color: #e8e1e914; }
+:is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiMenuItem-root:is(:hover, .Mui-focusVisible) { background: var(--mistral-hover) !important; color: var(--mistral-text) !important; }
+:is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiMenuItem-root.Mui-selected { background: var(--mistral-accent-surface) !important; color: var(--mistral-text) !important; }
+:is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiMenuItem-root:focus-visible { outline: 2px solid var(--mistral-focus); outline-offset: -2px; }
+/* Legacy action sheets (details, player settings, context menus). */
+.dialog.actionSheet {
+  border-radius: 16px !important; border: 1px solid var(--mistral-line) !important;
+  background: var(--mistral-glass) !important; color: var(--mistral-text);
+  -webkit-backdrop-filter: blur(22px) saturate(125%) !important;
+  backdrop-filter: blur(22px) saturate(125%) !important;
+  box-shadow: 0 20px 52px #000b, inset 0 1px #ffffff12 !important;
+  max-width: min(380px, calc(100vw - 24px));
+}
+.dialog.actionSheet:not(.actionsheet-fullscreen) { width: 320px; }
+.actionSheet .actionSheetContent {
+  padding: 6px !important; margin: 0 !important;
+  background: transparent !important; border: 0 !important;
+  border-radius: inherit !important; box-shadow: none !important;
+  justify-content: flex-start; overflow: hidden;
+}
+.actionSheet .actionSheetScroller { width: 100%; max-height: min(72vh, 640px); overflow-y: auto; }
+.actionSheet .actionSheetMenuItem {
+  display: flex !important; align-items: center !important; gap: var(--mistral-space-3);
+  min-height: var(--mistral-control-height); width: 100%; box-sizing: border-box;
+  margin: 0 !important; padding: 10px 12px !important;
+  border: 0 !important; border-radius: var(--mistral-control-radius) !important;
+  background: transparent; color: var(--mistral-text);
+  font: var(--mistral-control-font) !important;
+  font-weight: 400 !important;
+  transform: none !important;
+}
+.actionSheet .actionSheetMenuItem .actionsheetMenuItemIcon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px !important; height: 20px !important;
+  min-width: 20px; flex: 0 0 20px; margin: 0 !important; padding: 0 !important;
+  font-size: 20px !important; line-height: 1 !important;
+  border: 0 !important; border-radius: 0 !important;
+  background: transparent !important; color: #c3c2c5 !important;
+}
+.actionSheet .actionsheetListItemBody {
+  padding: 0 !important; margin: 0 !important;
+  min-width: 0; flex: 1 1 auto; line-height: inherit;
+}
+.actionSheet .actionSheetItemText {
+  margin: 0; padding: 0; font: inherit; line-height: 1.35;
+  white-space: normal; overflow-wrap: anywhere; text-align: start;
+}
+.actionSheet .actionSheetItemAsideText { margin-inline: 16px 0 !important; font-size: 12px; line-height: 1.35; color: #a8a7aa; }
+.actionSheet .actionsheetDivider { height: 1px; margin: 5px 10px; background: #e8e1e914; }
+.actionSheet .actionSheetMenuItem:is(:hover, :focus, :focus-visible, .actionSheetMenuItem-selected, [aria-selected="true"]) {
+  background: #e8e1e910 !important; color: #f5f5f7 !important;
+  outline: none; font-weight: 600 !important;
+}
+.actionSheet .actionSheetMenuItem:focus-visible { outline: 2px solid var(--mistral-focus) !important; outline-offset: -2px; }
+.actionSheet .actionSheetMenuItem:is(:hover, :focus) :is(.actionSheetItemText, .actionsheetMenuItemIcon) { color: #f5f5f7 !important; }
+.layout-tv .actionSheet .actionSheetMenuItem { min-height: 52px; font-size: 18px !important; }
+.layout-tv .actionSheet .actionsheetMenuItemIcon { width: 24px !important; height: 24px !important; flex-basis: 24px; font-size: 24px !important; }
+.layout-tv .dialog.actionSheet { max-width: min(480px, 85vw); }
+.layout-tv .dialog.actionSheet.actionsheet-fullscreen { max-width: none; background: #0f0e11ed !important; }
+.layout-tv .actionSheet.actionsheet-fullscreen .actionSheetContent { max-width: 480px; max-height: 80vh; align-self: center; }
+.layout-tv .actionSheet .actionSheetScroller-tv { max-width: 100%; }
+/* Dark interaction surfaces keep light text and icons in every state. */
+html[data-theme="dark"] .MuiMenu-paper .MuiButtonBase-root:is(:hover, .Mui-selected, .Mui-focusVisible),
+html[data-theme="dark"] .MuiListItemButton-root:is(:hover, .Mui-selected, .Mui-focusVisible) {
+  background: #e8e1e914 !important; color: #f5f5f7 !important;
+}
+html[data-theme="dark"] .MuiMenu-paper .MuiButtonBase-root:is(:hover, .Mui-selected, .Mui-focusVisible) :is(.MuiSvgIcon-root, .MuiListItemIcon-root, .MuiTypography-root),
+html[data-theme="dark"] .MuiListItemButton-root:is(:hover, .Mui-selected, .Mui-focusVisible) :is(.MuiSvgIcon-root, .MuiListItemIcon-root, .MuiTypography-root) { color: #f5f5f7 !important; }
+html :is(.actionSheetMenuItem, .navMenuOption, .listItem, .listItem-content):is(:hover, :focus-visible),
+html .navMenuOption-selected { background: var(--mistral-hover) !important; color: var(--mistral-text) !important; }
+html :is(.actionSheetMenuItem, .navMenuOption, .listItem, .listItem-content):is(:hover, :focus-visible) :is(span, div, p, bdi, .secondary, .runtime, .material-icons),
+html .listItem:hover .starIcon::before { color: #f5f5f7 !important; }
+html :is(.emby-tab-button, .emby-tab-button-active):hover { color: #f5f5f7 !important; background: #27262c !important; }
+html :is(.sectionTitleTextButton, .textActionButton, .button-link):hover,
+html .sectionTitleTextButton:hover :is(.sectionTitle, .material-icons) { color: #f5f5f7 !important; }
+html .actionSheetMenuItem.show-focus:focus,
+html .navMenuOption.show-focus:focus {
+  background: #27262c !important; color: #fff !important; outline: 2px solid var(--mistral-focus);
+}
+
+/* Keep Jellyfin's animationend callback for closing action sheets. */
+.dialog.actionSheet[style*="scaleup"] { animation-name: mistral-menu-in !important; }
+.dialog.actionSheet[style*="scaledown"] { animation-name: mistral-menu-out !important; }
+.dialog.actionSheet { animation-duration: var(--mistral-menu-motion) !important; }
+
+@keyframes mistral-menu-in { from { opacity: 0; } }
+@keyframes mistral-menu-out { to { opacity: 0; } }
+
+.dialogBackdrop { transition-duration: var(--mistral-menu-motion) !important; }
+/* Jellyfin retains its closing backdrop briefly after the dialog is hidden. */
+.dialogBackdrop:not(.dialogBackdropOpened) { pointer-events: none; }
+
+.MuiMenu-paper {
+  transform: none !important;
+  transition: opacity var(--mistral-menu-motion) var(--mistral-motion-ease) !important;
+  box-shadow: var(--mistral-menu-shadow);
+}
+
+.MuiMenu-root .MuiBackdrop-invisible { transition: none !important; }
+
+@media (prefers-reduced-transparency: reduce) {
+  :is(#app-user-menu, #app-sync-play-menu, #app-remote-play-menu, #app-remote-play-active-menu) .MuiMenu-paper,
+  .MuiPopover-paper,
+  .dialog.actionSheet {
+    background: var(--mistral-panel) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+.mistral-navigation[open] {
+  animation: mistral-menu-in var(--mistral-menu-motion) var(--mistral-motion-ease) both !important;
+  box-shadow: var(--mistral-menu-shadow);
+}
+
+/* Modernized Jellyfin User Settings & Preferences pages (never touches Admin Dashboard). */
+:is(#myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) {
+  padding-top: clamp(20px, 4vh, 44px) !important;
+  padding-bottom: 64px !important;
+}
+
+:is(#myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) :is(.readOnlyContent, .content-primary) {
+  max-width: 740px !important;
+  margin-inline: auto !important;
+  padding: clamp(20px, 3vw, 32px) !important;
+  border-radius: var(--mistral-panel-radius);
+  border: 1px solid var(--mistral-line);
+  background: var(--mistral-glass);
+  backdrop-filter: blur(var(--mistral-glass-blur));
+  -webkit-backdrop-filter: blur(var(--mistral-glass-blur));
+  box-shadow: var(--mistral-shadow);
+}
+
+#myPreferencesMenuPage:not(.hide) .listItem-border {
+  border-bottom: 0 !important;
+}
+
+#myPreferencesMenuPage:not(.hide) .headerUsername,
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage):not(.hide) :is(h1, h2, .sectionTitle) {
+  margin: 0 0 18px !important;
+  color: var(--mistral-text) !important;
+  font: 650 1.45rem/1.2 var(--mistral-font) !important;
+  letter-spacing: var(--mistral-title-tracking);
+}
+
+#myPreferencesMenuPage:not(.hide) .verticalSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#myPreferencesMenuPage:not(.hide) .listItem {
+  padding: 12px 16px !important;
+  border-radius: var(--mistral-card-radius) !important;
+  border: 1px solid var(--mistral-line) !important;
+  background: var(--mistral-card-surface) !important;
+  color: var(--mistral-text) !important;
+  transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease, transform var(--mistral-motion-fast) ease;
+}
+
+#myPreferencesMenuPage:not(.hide) .listItem:hover {
+  background: var(--mistral-panel) !important;
+  border-color: var(--mistral-focus) !important;
+  transform: translateX(3px);
+}
+
+#myPreferencesMenuPage:not(.hide) .listItemIcon {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px;
+  border-radius: 10px !important;
+  background: var(--mistral-panel) !important;
+  color: var(--mistral-text) !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  margin-inline-end: 14px !important;
+  font-size: 1.15rem !important;
+}
+
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) :is(.emby-input, .emby-select-withcolor, .emby-textarea) {
+  border-radius: 10px !important;
+  border: 1px solid var(--mistral-line) !important;
+  background: var(--mistral-panel) !important;
+  color: var(--mistral-text) !important;
+  padding: 10px 14px !important;
+  color-scheme: dark;
+}
+
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) :is(.emby-input, .emby-select-withcolor, .emby-textarea):focus {
+  border-color: var(--mistral-focus) !important;
+  outline: none !important;
+}
+
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) .button-submit,
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) .raised.button-submit {
+  min-height: 42px;
+  padding: 0 24px !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  background: var(--mistral-accent) !important;
+  color: var(--mistral-bg) !important;
+  font: 650 .92rem/1 var(--mistral-font) !important;
+}
+
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) .raised:not(.button-submit) {
+  border-radius: 999px !important;
+  border: 1px solid var(--mistral-line) !important;
+  background: var(--mistral-panel) !important;
+  color: var(--mistral-text) !important;
+}
+
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) .checkboxOutline {
+  border-radius: 6px !important;
+  border-color: var(--mistral-line) !important;
+  background: var(--mistral-panel) !important;
+}
+
+:is(#userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide) .emby-checkbox:checked + span + .checkboxOutline {
+  background: var(--mistral-accent) !important;
+  border-color: var(--mistral-accent) !important;
+  color: var(--mistral-bg) !important;
+}

@@ -1,0 +1,279 @@
+/* Home shelves. Match Jellyfin's markup instead of section numbers or translated titles. */
+#homeTab .homeSectionsContainer {
+  --mistral-shelf-space: clamp(18px, 1.65vw, 32px);
+  --mistral-shelf-edge: clamp(16px, 3.3vw, 72px);
+  --mistral-shelf-card-gap: clamp(6px, .7vw, 12px);
+  --mistral-shelf-heading-height: var(--mistral-control-height);
+  --mistral-wide-card: var(--mistral-landscape-width);
+  --mistral-card-title: clamp(1rem, 1.15vw, 1.2rem);
+  --mistral-card-detail: clamp(.9rem, 1.05vw, 1.05rem);
+  --mistral-shelf-radius: var(--mistral-card-radius);
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(.itemsContainer > :is(.card, .homeLibraryButton)) {
+  margin-block-end: var(--mistral-shelf-space);
+}
+
+#homeTab .homeSectionsContainer .sectionTitle {
+  color: var(--mistral-text);
+  font: 625 clamp(1.2rem, 1.8vw, 1.7rem)/1.2 var(--mistral-font);
+  margin: 0;
+  letter-spacing: var(--mistral-title-tracking);
+  white-space: normal;
+  text-wrap: balance;
+}
+
+#homeTab .homeSectionsContainer .verticalSection > :is(.sectionTitle, .sectionTitleContainer) {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-block-size: var(--mistral-shelf-heading-height);
+  margin: 0;
+  padding: 0 calc(var(--mistral-shelf-edge) + var(--mistral-shelf-card-gap));
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(.emby-scrollbuttons-button:not(.hide)) > :is(.sectionTitle, .sectionTitleContainer) {
+  padding-inline-end: calc(var(--mistral-shelf-edge) + 96px);
+}
+
+#homeTab .homeSectionsContainer :is(.emby-scroller, .verticalSection > .itemsContainer) {
+  padding-inline: var(--mistral-shelf-edge);
+}
+
+:is(#homeTab .homeSectionsContainer, #itemDetailPage) .emby-scrollbuttons {
+  min-width: 0;
+  min-height: var(--mistral-shelf-heading-height);
+  gap: 8px;
+}
+
+#homeTab .homeSectionsContainer .emby-scrollbuttons {
+  padding: 0 calc(var(--mistral-shelf-edge) + var(--mistral-shelf-card-gap));
+}
+
+:is(#homeTab .homeSectionsContainer, #itemDetailPage) .emby-scrollbuttons-button {
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  padding: 0;
+  border: 1px solid var(--mistral-line);
+  border-radius: 999px;
+  background: var(--mistral-glass-soft);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--mistral-text);
+  transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease, opacity var(--mistral-motion-fast) ease, transform var(--mistral-motion-fast) ease;
+}
+
+:is(#homeTab .homeSectionsContainer, #itemDetailPage) .emby-scrollbuttons-button:disabled {
+  opacity: .26;
+  border-color: transparent;
+  background: transparent;
+}
+
+:is(#homeTab .homeSectionsContainer, #itemDetailPage) .emby-scrollbuttons-button:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--mistral-hover);
+  border-color: var(--mistral-focus);
+  color: var(--mistral-accent);
+  transform: scale(1.06);
+}
+
+#homeTab .homeSectionsContainer .sectionTitleTextButton {
+  background: transparent !important;
+  text-align: start;
+  white-space: normal;
+  padding-inline-start: 0;
+}
+
+#homeTab .homeSectionsContainer .sectionTitleTextButton > .chevron_right {
+  flex-shrink: 0;
+  margin-inline-start: var(--mistral-space-2);
+  color: var(--mistral-muted);
+  border-radius: 50%;
+  background: var(--mistral-hover);
+  padding: var(--mistral-space-1);
+  font-size: .85em;
+}
+
+#homeTab .homeSectionsContainer .sectionTitleTextButton:is(:hover, :focus-visible) > .chevron_right {
+  color: var(--mistral-text);
+  background: var(--mistral-card-active);
+}
+
+#homeTab .homeSectionsContainer .cardText {
+  text-align: start !important;
+  color: var(--mistral-muted);
+  font: var(--mistral-meta-font);
+}
+
+#homeTab .homeSectionsContainer .cardText-first {
+  color: var(--mistral-text);
+  font: var(--mistral-card-font);
+}
+
+#homeTab .homeSectionsContainer .cardImageContainer.defaultCardBackground {
+  background-color: var(--mistral-panel) !important;
+  color: var(--mistral-muted);
+}
+
+.layout-tv #homeTab .homeSectionsContainer {
+  --mistral-shelf-edge: 5vw;
+}
+
+/* Panorama library cards use Jellyfin's own library artwork and link targets. */
+#homeTab .homeSectionsContainer .itemsContainer > .card:is([data-type="CollectionFolder"], [data-type="UserView"]) {
+  width: var(--mistral-wide-card) !important;
+  flex: 0 0 auto;
+  --mistral-card-radius: var(--mistral-panel-radius);
+}
+
+#homeTab .homeSectionsContainer .card:is([data-type="CollectionFolder"], [data-type="UserView"]) .cardPadder {
+  padding-bottom: 48%;
+}
+
+#homeTab .homeSectionsContainer .card:is([data-type="CollectionFolder"], [data-type="UserView"]) .cardScalable {
+  background: var(--mistral-surface);
+}
+
+#homeTab .homeSectionsContainer .homeLibraryButton {
+  min-height: 58px;
+  min-width: 144px;
+  padding-inline: 18px;
+  border: 1px solid var(--mistral-line);
+  border-radius: var(--mistral-shelf-radius) !important;
+  background: var(--mistral-surface);
+  font-size: var(--mistral-card-title);
+}
+
+/* Continue Watching uses a direct heading plus the video playback monitor. */
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitle) .itemsContainer[data-monitor="videoplayback,markplayed"] > .card {
+  width: var(--mistral-wide-card) !important;
+  flex: 0 0 auto;
+  --mistral-card-radius: var(--mistral-shelf-radius);
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitle) .itemsContainer[data-monitor="videoplayback,markplayed"] .cardPadder {
+  padding-bottom: 56.25%;
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitle) .itemsContainer[data-monitor="videoplayback,markplayed"] .itemProgressBar {
+  height: 3px;
+  margin: 0 12px 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #111013dd;
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitle) .itemsContainer[data-monitor="videoplayback,markplayed"] .itemProgressBarForeground {
+  background-color: var(--mistral-accent) !important;
+}
+
+/* Next Up uses the full episode still as the card, with a readable caption over the artwork. */
+
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitleContainer) .itemsContainer[data-monitor="videoplayback,markplayed"] > .card {
+  width: var(--mistral-wide-card) !important;
+  flex: 0 0 auto;
+  --mistral-card-radius: var(--mistral-shelf-radius);
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitleContainer) .itemsContainer[data-monitor="videoplayback,markplayed"] .cardBox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto;
+  isolation: isolate;
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitleContainer) .itemsContainer[data-monitor="videoplayback,markplayed"] .cardScalable {
+  grid-area: 1 / 1 / 4 / 2;
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitleContainer) .itemsContainer[data-monitor="videoplayback,markplayed"] .cardPadder {
+  padding-bottom: 56.25%;
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitleContainer) .itemsContainer[data-monitor="videoplayback,markplayed"] .cardImageContainer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 37%, #09090bad 73%, #09090bf5);
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitleContainer) .itemsContainer[data-monitor="videoplayback,markplayed"] .cardBox > .cardText {
+  grid-column: 1;
+  z-index: 1;
+  min-inline-size: 0;
+  padding-inline: var(--mistral-space-4);
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  color: #e2dfe2;
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitleContainer) .itemsContainer[data-monitor="videoplayback,markplayed"] .cardText a {
+  pointer-events: auto;
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitleContainer) .itemsContainer[data-monitor="videoplayback,markplayed"] .cardBox > .cardText-first {
+  grid-row: 2;
+  padding-block-start: 0;
+  padding-block-end: 2px;
+  color: var(--mistral-text);
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitleContainer) .itemsContainer[data-monitor="videoplayback,markplayed"] .cardBox > .cardText-secondary {
+  grid-row: 3;
+  padding-block-end: var(--mistral-space-4);
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitleContainer) .itemsContainer[data-monitor="videoplayback,markplayed"] .cardOverlayButton-br {
+  inset-block: var(--mistral-space-2) auto;
+  inset-inline-end: var(--mistral-space-2);
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitleContainer) .itemsContainer[data-monitor="videoplayback,markplayed"] .cardScalable > .cardOverlayButton-br {
+  border-radius: 50%;
+  background: var(--mistral-glass);
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitleContainer) .itemsContainer[data-monitor="videoplayback,markplayed"] .card:has(:any-link:focus-visible) .cardScalable,
+  #homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitleContainer) .itemsContainer[data-monitor="videoplayback,markplayed"] .card:focus-visible .cardScalable {
+  outline: 2px solid var(--mistral-focus) !important;
+  outline-offset: -2px;
+}
+
+/* Optional audio and book shelves keep their original covers and use shorter rows. */
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitle):has(.itemsContainer:is([data-monitor="audioplayback,markplayed"], [data-monitor="markplayed"])) > .sectionTitle {
+  font-size: clamp(1.15rem, 1.65vw, 1.55rem);
+  color: #cdcccf;
+}
+
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitle) .itemsContainer:is([data-monitor="audioplayback,markplayed"], [data-monitor="markplayed"]) > .card {
+  width: clamp(126px, 11vw, 182px) !important;
+  flex: 0 0 auto;
+  --mistral-card-radius: 12px;
+}
+
+/* Matching portrait sizes for recent film and series covers. */
+#homeTab .homeSectionsContainer .verticalSection:has(> .sectionTitleContainer):has(.itemsContainer > .card:is([data-type="Movie"], [data-type="Series"], [data-type="Season"], [data-type="Episode"])):not(:has(.itemsContainer[data-monitor])) .itemsContainer > .card:is(.overflowPortraitCard, .portraitCard) {
+  width: var(--mistral-poster-width) !important;
+  flex: 0 0 auto;
+  --mistral-card-radius: var(--mistral-shelf-radius);
+}
+
+/* Let the cover art define the silhouette, with captions on the page below. */
+
+#homeTab .homeSectionsContainer
+  .verticalSection:not(:has(.itemsContainer > .card:is([data-type="CollectionFolder"], [data-type="UserView"]), .homeLibraryButton), :has(.itemsContainer[data-monitor="videoplayback,markplayed"]))
+  .itemsContainer > .card > .cardBox > .cardText {
+  padding-inline: 1px;
+}
+
+#homeTab .homeSectionsContainer
+  .verticalSection:not(:has(.itemsContainer > .card:is([data-type="CollectionFolder"], [data-type="UserView"]), .homeLibraryButton), :has(.itemsContainer[data-monitor="videoplayback,markplayed"]))
+  .itemsContainer > .card > .cardBox > .cardText-first {
+  padding-block-start: .7rem;
+  margin-block-end: .12em;
+}

@@ -1,0 +1,261 @@
+/* A compact playback surface, preserving native seeking and playback handlers. */
+:root {
+  --mistral-player-inset: 16px;
+  --mistral-player-width: 1360px;
+  --mistral-player-action-bottom: 112px;
+}
+
+.videoOsdBottom.videoOsdBottom-maincontrols {
+  left: max(var(--mistral-player-inset), env(safe-area-inset-left)); right: max(var(--mistral-player-inset), env(safe-area-inset-right));
+  bottom: max(var(--mistral-player-inset), env(safe-area-inset-bottom)); max-width: var(--mistral-player-width);
+  margin: 0 auto !important; padding: 0 !important; border-radius: var(--mistral-panel-radius);
+  background: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+.videoOsdBottom-maincontrols .osdControls {
+  min-width: 0; padding: 6px 12px 8px !important; border-radius: var(--mistral-panel-radius) !important;
+  border: 1px solid var(--mistral-line); background: var(--mistral-glass) !important;
+  box-shadow: 0 8px 35px #0003 !important;
+  backdrop-filter: blur(var(--mistral-glass-blur)) !important; -webkit-backdrop-filter: blur(var(--mistral-glass-blur)) !important;
+}
+.videoOsdBottom-maincontrols .osdMainTextContainer:has(.osdTitle:empty) { display: none; }
+.videoOsdBottom-maincontrols .osdTextContainer { margin-bottom: 0; font-size: 11px; padding-inline: 5px; }
+.videoOsdBottom-maincontrols .osdControls > .flex { min-height: 22px; }
+.videoOsdBottom-maincontrols .buttons { flex-wrap: nowrap; gap: 2px; padding: 0; }
+.videoOsdBottom-maincontrols .paper-icon-button-light {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; min-width: 34px; height: 34px; margin: 0 !important;
+  padding: 6px !important; border-radius: 9px !important; box-sizing: border-box;
+}
+.videoOsdBottom-maincontrols .paper-icon-button-light .material-icons { font-size: 22px !important; }
+.videoOsdBottom-maincontrols .btnPause { background: #ffffff10; }
+.videoOsdBottom-maincontrols .osdTimeText { margin-inline: 12px auto !important; font-size: 11px; }
+.videoOsdBottom-maincontrols .osdVolumeSliderContainer { width: 70px; }
+.videoOsdBottom-maincontrols .osdVolumeSliderContainer .osdVolumeSlider { font-size: 14px !important; }
+.videoOsdBottom-maincontrols .osdVolumeSliderContainer .mdl-slider-background-flex { height: 3px; margin-top: -1.5px; }
+.videoOsdBottom-maincontrols .osdVolumeSliderContainer .mdl-slider-background-flex-container { padding-inline: 8px; }
+.videoOsdBottom-maincontrols .mdl-slider-background-lower:not(.mdl-slider-background-lower-clear) {
+  background-color: var(--mistral-accent);
+}
+.videoOsdBottom-maincontrols :is(.osdPositionSlider, .osdVolumeSlider) {
+  color: var(--mistral-accent);
+  accent-color: var(--mistral-accent);
+}
+.videoOsdBottom-maincontrols :is(.osdPositionSlider, .osdVolumeSlider)::-webkit-slider-thumb {
+  background-color: var(--mistral-accent);
+}
+.videoOsdBottom-maincontrols :is(.osdPositionSlider, .osdVolumeSlider)::-moz-range-thumb {
+  background-color: var(--mistral-accent);
+}
+.videoOsdBottom-maincontrols .sliderMarker.watched { background-color: var(--mistral-accent); }
+.videoOsdBottom-maincontrols .sliderMarker.unwatched {
+  background-color: var(--mistral-muted);
+  background-color: color-mix(in srgb, var(--mistral-accent) 48%, transparent);
+}
+.videoOsdBottom-maincontrols .osdVolumeSliderContainer .sliderBubbleTrack { top: 0; margin-inline: 8px; z-index: 5; pointer-events: none; }
+.videoOsdBottom-maincontrols .osdVolumeSliderContainer .sliderBubble {
+  top: -60px; transform: translate(-50%, -100%) !important;
+  min-width: 32px; height: 26px; padding: 4px 8px; box-sizing: border-box;
+  align-items: center; justify-content: center; border: 1px solid #e8e1e926;
+  border-radius: 8px; background: #201f22 !important; color: #f5f5f7;
+  box-shadow: 0 4px 12px #0004; white-space: nowrap;
+}
+.videoOsdBottom-maincontrols .osdVolumeSliderContainer .sliderBubbleText {
+  margin: 0 !important; padding: 0 !important;
+  font: 500 12px/16px var(--mistral-font) !important;
+}
+/* Seek tooltip: compact time label, with native chapter/trickplay imagery retained. */
+.videoOsdBottom-maincontrols .sliderContainer:has(> .osdPositionSlider) .sliderBubbleTrack {
+  top: 0; z-index: 6; pointer-events: none;
+}
+.videoOsdBottom-maincontrols .sliderContainer:has(> .osdPositionSlider) .sliderBubble {
+  top: -24px; transform: translate(-50%, -100%) !important;
+  -webkit-transform: translate(-50%, -100%) !important;
+  max-width: min(340px, calc(100vw - 32px));
+  border: 1px solid #e8e1e926; border-radius: 10px;
+  background: var(--mistral-panel) !important; color: #f3f2f5;
+  box-shadow: 0 6px 20px #0005; overflow: hidden;
+}
+.videoOsdBottom-maincontrols .sliderContainer:has(> .osdPositionSlider) .sliderBubbleText {
+  margin: 0 !important; padding: 7px 10px !important;
+  font: 600 13px/18px var(--mistral-font) !important;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.videoOsdBottom-maincontrols .sliderContainer:has(> .osdPositionSlider) .chapterThumbContainer {
+  position: relative; top: auto !important;
+  transform: none !important; -webkit-transform: none !important;
+  margin: 0; padding: 0; border: 0; border-radius: 0 !important;
+  box-shadow: none !important; background: transparent;
+}
+.videoOsdBottom-maincontrols .sliderContainer:has(> .osdPositionSlider) img.chapterThumb {
+  display: block; width: 240px; height: auto !important;
+  min-width: 0 !important; max-width: calc(100vw - 34px);
+  border-radius: 0 !important; box-shadow: none !important;
+}
+.videoOsdBottom-maincontrols .sliderContainer:has(> .osdPositionSlider) .chapterThumbTextContainer {
+  position: static !important; display: flex; align-items: center; gap: 12px;
+  width: auto; min-width: 0 !important; max-width: 100%; box-sizing: border-box;
+  margin: 0; padding: 8px 10px !important; background: var(--mistral-panel);
+  border-radius: 0 !important;
+}
+.videoOsdBottom-maincontrols .sliderContainer:has(> .osdPositionSlider) .chapterThumbText {
+  min-width: 0 !important; margin: 0 !important; padding: 0 !important;
+  font: 600 13px/18px var(--mistral-font) !important;
+  font-variant-numeric: tabular-nums; text-shadow: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.videoOsdBottom-maincontrols .sliderContainer:has(> .osdPositionSlider) h2.chapterThumbText { flex-shrink: 0; }
+.videoOsdBottom-maincontrols .sliderContainer:has(> .osdPositionSlider) .chapterThumbText-dim {
+  max-width: 180px; color: #b3b2b5; font-size: 11px !important; font-weight: 400 !important;
+}
+.videoOsdBottom-maincontrols .sliderContainer:has(> .osdPositionSlider) .chapterThumbText-dim:empty { display: none; }
+.videoOsdBottom-maincontrols .volumeButtons { margin-right: 6px; }
+.videoOsdBottom-maincontrols .sliderContainer { min-width: 0; }
+.osdHeader.skinHeader-withBackground {
+  height: auto !important; min-height: 0; background: linear-gradient(#0008, transparent) !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+.osdHeader .MuiToolbar-root { min-height: 48px !important; padding-block: 4px; box-sizing: border-box; }
+.osdHeader .MuiTypography-root { padding: 0 !important; background: none !important; backdrop-filter: none !important; font-size: 14px !important; }
+/* Larger remote targets in TV mode. */
+.layout-tv { --mistral-player-width: 1520px; --mistral-player-action-bottom: 128px; }
+.layout-tv .videoOsdBottom-maincontrols .paper-icon-button-light { width: 44px; height: 44px; min-width: 44px; }
+.layout-tv .videoOsdBottom-maincontrols .osdControls { backdrop-filter: none !important; background: #131317 !important; }
+@media (max-width: 799px) {
+  .videoOsdBottom-maincontrols .osdTimeText { display: none; }
+  .videoOsdBottom-maincontrols .buttons > div:first-child { margin-right: auto; }
+  :root { --mistral-player-inset: 10px; --mistral-player-action-bottom: 104px; }
+}
+
+/* Jellyfin manages Media Segment visibility, focus and seeking. */
+.skip-button-container {
+  bottom: calc(var(--mistral-player-action-bottom) + env(safe-area-inset-bottom, 0px)) !important;
+  left: max(var(--mistral-player-inset), env(safe-area-inset-left));
+  right: max(var(--mistral-player-inset), env(safe-area-inset-right));
+  max-width: var(--mistral-player-width);
+  margin-inline: auto;
+}
+
+.skip-button-container .skip-button {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-block-size: var(--mistral-control-height);
+  margin: 0;
+  margin-inline-start: auto;
+  padding: var(--mistral-space-2) var(--mistral-space-4);
+  gap: var(--mistral-space-2);
+  border: 1px solid var(--mistral-line);
+  border-radius: var(--mistral-control-radius);
+  background: var(--mistral-glass);
+  color: var(--mistral-text);
+  font: var(--mistral-control-font);
+  backdrop-filter: blur(var(--mistral-glass-blur));
+}
+
+.skip-button-container .skip-button .skip_next { font-size: 20px; color: var(--mistral-muted); }
+.skip-button-container .skip-button:hover { background: var(--mistral-card-active); color: var(--mistral-text); }
+.skip-button-container .skip-button.skip-button-hidden { pointer-events: none; }
+.skip-button-container .skip-button:focus-visible,
+.layout-tv .skip-button-container .skip-button:focus { outline: 2px solid var(--mistral-focus); outline-offset: 2px; }
+.layout-tv .skip-button-container .skip-button { background: var(--mistral-panel); backdrop-filter: none; }
+
+/* Fit Jellyfin's next-episode prompt to the viewport and keep its native countdown. */
+.upNextContainer {
+  --mistral-up-next-edge: max(var(--mistral-player-inset), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  box-sizing: border-box;
+  right: auto;
+  inset-inline-end: var(--mistral-up-next-edge);
+  bottom: calc(var(--mistral-player-action-bottom) + env(safe-area-inset-bottom, 0px));
+  width: min(390px, calc(100vw - 2 * var(--mistral-up-next-edge)));
+  max-height: calc(100vh - var(--mistral-player-action-bottom) - env(safe-area-inset-bottom, 0px) - var(--mistral-up-next-edge));
+  overflow: auto;
+  padding: clamp(12px, 2.5vw, 18px);
+  border: 1px solid var(--mistral-line);
+  border-radius: var(--mistral-panel-radius);
+  background: var(--mistral-glass);
+  color: var(--mistral-text);
+  box-shadow: var(--mistral-menu-shadow);
+  transition: opacity 0ms ease-out;
+  will-change: auto;
+}
+
+[dir] .upNextContainer { margin: 0; }
+.upNextContainer.upNextDialog-hidden {
+  pointer-events: none;
+  transition-duration: var(--mistral-motion-fast);
+}
+
+/* The native flex child otherwise keeps the min-content width of its headline. */
+.upNextContainer > .flex-grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.upNextContainer .upNextDialog-nextVideoText {
+  margin: 0 0 var(--mistral-space-2) !important;
+  color: var(--mistral-muted);
+  font: var(--mistral-meta-font);
+  overflow-wrap: anywhere;
+}
+
+.upNextContainer .upNextDialog-countdownText {
+  color: var(--mistral-text);
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.upNextContainer .upNextDialog-title {
+  width: auto;
+  margin: 0 !important;
+  color: var(--mistral-text);
+  font: var(--mistral-card-font);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.upNextContainer .upNextDialog-mediainfo {
+  flex-wrap: wrap;
+  margin-block-start: var(--mistral-space-2);
+  color: var(--mistral-muted);
+  font: var(--mistral-meta-font);
+  overflow-wrap: anywhere;
+}
+
+.upNextContainer .upNextDialog-buttons {
+  width: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--mistral-space-2);
+  margin-block-start: var(--mistral-space-4) !important;
+}
+
+.upNextContainer .upNextDialog-button {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  min-height: var(--mistral-control-height);
+  margin: 0 !important;
+  padding: var(--mistral-space-2) var(--mistral-space-3);
+  border-radius: var(--mistral-control-radius);
+  background: var(--mistral-card-active);
+  color: var(--mistral-text);
+  font: var(--mistral-control-font);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* The panel's close handler consumes the first bubbling transitionend event. */
+.upNextContainer .upNextDialog-button { transition: none !important; }
+
+.upNextContainer .btnStartNow { background: var(--mistral-accent); color: var(--mistral-bg); }
+.upNextContainer .btnHide:hover { background: var(--mistral-hover); }
+.upNextContainer .upNextDialog-button:focus-visible,
+.layout-tv .upNextContainer .upNextDialog-button:focus { outline: 2px solid var(--mistral-focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Jellyfin completes hiding and transfers focus on transitionend. */
+  .skip-button-container .skip-button:not(.no-transition),
+  .upNextContainer.upNextDialog-hidden { transition-duration: 1ms; }
+}

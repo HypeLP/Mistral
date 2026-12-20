@@ -1,0 +1,96 @@
+:root {
+  /* Match the primary accents on native Jellyfin controls. */
+  --jf-palette-primary-main: var(--mistral-accent) !important;
+  --jf-palette-primary-mainChannel: 242 233 235 !important;
+  --jf-palette-primary-light: var(--mistral-focus) !important;
+  --jf-palette-primary-dark: var(--mistral-accent) !important;
+  --jf-palette-primary-contrastText: var(--mistral-bg) !important;
+  --jf-palette-background-default: var(--mistral-bg) !important;
+  --jf-palette-background-paper: var(--mistral-panel) !important;
+}
+
+html { color-scheme: dark; }
+
+body, .backgroundContainer {
+  background-color: var(--mistral-bg);
+}
+html[data-mistral-surface] body,
+html[data-mistral-surface] .backgroundContainer:not(.withBackdrop) {
+  background-color: var(--mistral-bg) !important;
+}
+html[data-mistral-accent] :is(.itemProgressBarForeground, .mdl-slider-background-lower:not(.mdl-slider-background-lower-clear)) {
+  background-color: var(--mistral-accent) !important;
+}
+
+.backgroundContainer:not(.withBackdrop) {
+  background-image: none;
+}
+
+body, :is(.MuiTypography-root, .MuiButton-root, .MuiMenuItem-root, .MuiInputBase-root) {
+  font-family: var(--mistral-font) !important;
+}
+
+:is(.sectionTitle, .cardText-first) {
+  color: var(--mistral-text);
+  letter-spacing: -.02em;
+}
+
+/* Preserve native glyphs, inputs and focus handling. */
+.MuiSvgIcon-root { flex-shrink: 0; }
+.MuiOutlinedInput-root { border-radius: var(--mistral-control-radius); }
+:is(.emby-button.raised, .button-submit, .MuiButton-root.MuiButton-contained) {
+  border-radius: var(--mistral-control-radius);
+  text-transform: none;
+}
+
+:is(.MuiMenu-paper, .MuiPopover-paper, .MuiDialog-paper, .MuiDrawer-paper, .dialog, .mainDrawer) {
+  border: 1px solid var(--mistral-line);
+  background: var(--mistral-panel) !important;
+  color: var(--mistral-text);
+  box-shadow: var(--mistral-shadow);
+}
+
+:is(.MuiMenu-paper, .MuiPopover-paper, .MuiDialog-paper, .dialog) { border-radius: var(--mistral-panel-radius); }
+:is(.MuiMenu-paper, .MuiPopover-paper) { padding: var(--mistral-space-1); }
+:is(.MuiMenuItem-root, .MuiListItemButton-root, .mainDrawer .navMenuOption) { border-radius: var(--mistral-control-radius); }
+:is(.MuiMenuItem-root, .MuiListItemButton-root):is(:hover, .Mui-selected, .Mui-focusVisible) {
+  background-color: var(--mistral-hover) !important;
+  color: var(--mistral-text) !important;
+}
+
+:is(.MuiMenuItem-root, .MuiListItemButton-root):is(:hover, .Mui-selected, .Mui-focusVisible) :is(.MuiSvgIcon-root, .MuiTypography-root) {
+  color: inherit;
+}
+
+.MuiDrawer-paper { padding: 10px; }
+.mainDrawer .navMenuOption { margin-inline: 8px; }
+.navMenuOption-selected { background: var(--mistral-hover); color: var(--mistral-text); }
+.MuiTooltip-tooltip {
+  border: 1px solid var(--mistral-line);
+  border-radius: var(--mistral-control-radius);
+  background-color: var(--mistral-panel) !important;
+  color: var(--mistral-text) !important;
+  font: var(--mistral-meta-font);
+}
+
+#searchPage .searchFields input {
+  min-height: var(--mistral-control-height);
+  border-radius: var(--mistral-control-radius);
+  border-color: var(--mistral-line);
+  background: var(--mistral-surface);
+  color: var(--mistral-text);
+}
+
+#searchPage .searchFields input:focus-visible {
+  outline: 2px solid var(--mistral-focus);
+  outline-offset: -2px;
+}
+
+.emby-scroller-container { overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.card, .cardBox, .cardScalable, .cardOverlayContainer) {
+    transition: none !important;
+    animation: none !important;
+  }
+}
