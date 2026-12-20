@@ -261,7 +261,7 @@ body:has(#homeTab.is-active > .mistral-spotlight) .skinHeader.skinHeader-withBac
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 5px 10px;
+  padding: 4px 6px;
   border-radius: 999px;
   border: 1px solid var(--mistral-line);
   background: var(--mistral-glass-soft);
@@ -269,6 +269,40 @@ body:has(#homeTab.is-active > .mistral-spotlight) .skinHeader.skinHeader-withBac
   -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 6px 20px rgba(0, 0, 0, .4);
   overflow: visible;
+}
+
+.mistral-spotlight__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  inline-size: 26px;
+  block-size: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mistral-text);
+  opacity: .72;
+  cursor: pointer;
+  transition: background-color var(--mistral-motion-fast) ease, opacity var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease;
+}
+
+.mistral-spotlight__arrow:is(:hover, :focus-visible) {
+  background: var(--mistral-hover);
+  color: var(--mistral-accent);
+  opacity: 1;
+}
+
+.mistral-spotlight__arrow svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .mistral-spotlight__marker {

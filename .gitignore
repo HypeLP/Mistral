@@ -1,6 +1,7 @@
 node_modules/
 dist/
-release/
+release/**/*.zip
+release/**/SHA256SUMS
 src/plugins/*/bin/
 src/plugins/*/obj/
 .artifacts/
@@ -8,3 +9,5 @@ src/plugins/*/obj/
 Thumbs.db
 
 .demo/
+scripts/deploy-proxmox.ps1
+scripts/proxmox-deploy-mistral.sh

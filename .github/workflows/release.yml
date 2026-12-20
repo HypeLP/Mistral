@@ -1,0 +1,122 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v2.0.0-beta.1)'
+        required: true
+        type: string
+      revision:
+        description: '4th plugin version segment (default: 0)'
+        required: false
+        default: '0'
+        type: string
+      prerelease:
+        description: 'Mark GitHub release as pre-release'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Jellyfin Plugins
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Resolve release metadata
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            TAG="${{ inputs.tag }}"
+            REVISION="${{ inputs.revision }}"
+            PRERELEASE="${{ inputs.prerelease }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            REVISION="0"
+            if [[ "$TAG" == *-* ]]; then
+              PRERELEASE="true"
+            else
+              PRERELEASE="false"
+            fi
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "revision=$REVISION" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Build CSS, web modules & run tests
+        run: npm run check
+
+      - name: Package Jellyfin 10.11 plugins
+        run: |
+          python scripts/build-plugin.py \
+            --jellyfin 10.11 \
+            --revision "${{ steps.meta.outputs.revision }}" \
+            --asset-base "https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+        run: |
+          FLAGS=(--generate-notes --title "Mistral $TAG")
+          if [[ "$PRERELEASE" == "true" ]]; then
+            FLAGS+=(--prerelease)
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              release/10.11/*.zip \
+              release/10.11/SHA256SUMS \
+              release/10.11/manifest.json \
+              --clobber
+          else
+            gh release create "$TAG" \
+              release/10.11/*.zip \
+              release/10.11/SHA256SUMS \
+              release/10.11/manifest.json \
+              "${FLAGS[@]}"
+          fi
+
+      - name: Update release/10.11/manifest.json on main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          git add -f release/10.11/manifest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): update 10.11 manifest for ${{ steps.meta.outputs.tag }}"
+            git push origin main
+          fi

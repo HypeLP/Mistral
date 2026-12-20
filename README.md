@@ -126,7 +126,7 @@ Install **one** plugin and toggle any module on or off in **Dashboard → Plugin
 | Module | What it does |
 | --- | --- |
 | **Theme** | Deep dark cinema design system, frosted-glass menus & toolbars, refined cards, typography, and login screen. Automatically bypasses the Jellyfin Admin Dashboard. |
-| **Navigation** | Floating segmented top bar (`Discover`, libraries with custom icons), sleek left-hand taskbar, personal **Cinema Profile** stats dialog, per-user surface & accent presets (`Obsidian`, `Graphite`, `Midnight`, `Gold`, `Ice`), and ambient library backgrounds. |
+| **Navigation** | Floating segmented top bar (`Discover`, libraries with custom icons), sleek left-hand taskbar with customizable sidebar logo, personal **Cinema Profile** stats dialog, and ambient library backgrounds. |
 | **Spotlight** | Full-bleed home hero highlighting unwatched movies & shows with optional muted local trailer playback. |
 | **Seasons** | Cinematic movie & series detail pages with structured episode browsing, optional spoiler protection, and anime filler/recap badges (via AniList / Jikan). |
 | **Extras** | Clean browser and inline playback for local trailers and bonus features. |

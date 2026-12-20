@@ -48,26 +48,26 @@
   stroke-linejoin: round;
 }
 
-/* Dialog shell aligned with Mistral Settings & Requests dialogs */
+/* Spacious near-fullscreen cinema dialog */
 .mistral-radar {
   box-sizing: border-box;
   position: fixed;
   inset: 0;
   margin: auto;
-  width: min(1100px, calc(100vw - 32px));
+  width: min(1440px, calc(100vw - 48px));
   max-width: none;
-  height: fit-content;
-  max-height: calc(100vh - 36px);
+  min-height: min(820px, calc(100vh - 48px));
+  max-height: calc(100vh - 48px);
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--mistral-line) transparent;
-  padding: clamp(18px, 3vw, 32px);
+  padding: clamp(22px, 3vw, 40px);
   border: 1px solid var(--mistral-line);
-  border-radius: 20px;
+  border-radius: 22px;
   background: var(--mistral-glass);
-  -webkit-backdrop-filter: blur(22px) saturate(1.18);
-  backdrop-filter: blur(22px) saturate(1.18);
+  -webkit-backdrop-filter: blur(24px) saturate(1.18);
+  backdrop-filter: blur(24px) saturate(1.18);
   color: var(--mistral-text);
   box-shadow: var(--mistral-shadow);
   font-family: var(--mistral-font);
@@ -257,7 +257,7 @@
   position: relative;
   display: grid;
   align-items: end;
-  min-height: clamp(230px, 34vh, 360px);
+  min-height: clamp(300px, 42vh, 460px);
   overflow: hidden;
   border: 1px solid var(--mistral-line);
   border-radius: var(--mistral-panel-radius);
@@ -343,9 +343,9 @@
 /* Poster Grid */
 .mistral-radar__cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(130px, 42%), 1fr));
-  gap: 16px;
-  margin-block-start: 22px;
+  grid-template-columns: repeat(auto-fill, minmax(min(172px, 44%), 1fr));
+  gap: 20px;
+  margin-block-start: 24px;
 }
 
 .mistral-radar .mistral-radar__card {
@@ -454,10 +454,10 @@
 .mistral-radar .mistral-radar__day {
   display: grid;
   place-items: center;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
-  min-height: 76px;
-  padding: 8px 4px;
+  min-height: 84px;
+  padding: 10px 6px;
   border: 1px solid var(--mistral-line);
   border-radius: 14px;
   background: var(--mistral-card-surface);
@@ -520,16 +520,16 @@
 }
 
 .mistral-radar__day-panel .mistral-radar__cards {
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: 10px;
-  margin-block: 0 18px;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 14px;
+  margin-block: 0 22px;
 }
 
 .mistral-radar .mistral-radar__event {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px;
+  gap: 14px;
+  padding: 12px 14px;
   text-align: start;
   min-width: 0;
   border: 1px solid var(--mistral-line);
@@ -543,10 +543,10 @@
 }
 
 .mistral-radar__event-image {
-  width: 44px;
+  width: 60px;
   aspect-ratio: 2 / 3;
   object-fit: cover;
-  border-radius: 7px;
+  border-radius: 8px;
   flex: none;
 }
 

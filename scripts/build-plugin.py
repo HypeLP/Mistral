@@ -52,10 +52,10 @@ def github_assets(release_tag: str) -> str:
             ["git", "remote", "get-url", "origin"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL
         ).strip()
     except subprocess.CalledProcessError:
-        return f"https://github.com/OWNER/mistral/releases/download/{release_tag}"
+        return f"https://github.com/HypeLP/Mistral/releases/download/{release_tag}"
     match = re.fullmatch(r"(?:https://github\.com/|git@github\.com:)([\w.-]+/[\w.-]+)", remote)
     if not match:
-        return f"https://github.com/OWNER/mistral/releases/download/{release_tag}"
+        return f"https://github.com/HypeLP/Mistral/releases/download/{release_tag}"
     repository = match.group(1).removesuffix(".git")
     return f"https://github.com/{repository}/releases/download/{release_tag}"
 

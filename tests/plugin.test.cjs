@@ -38,7 +38,7 @@ for (const mod of ['specs', 'collections', 'navigation', 'upnext', 'search']) {
 }
 
 test('module sources and plugin config page avoid unsafe DOM sinks and external CSS imports', () => {
-  const unsafeJs = /\b(?:innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval)\s*\(|\b(?:innerHTML|outerHTML)\s*=|\bnew\s+Function\b/;
+  const unsafeJs = /\b(?:innerHTML|outerHTML|insertAdjacentHTML|document\.writeln?|createContextualFragment|eval)\s*\(|\b(?:innerHTML|outerHTML)\s*=|\[\s*['"](?:innerHTML|outerHTML)['"]\s*\]|\bnew\s+(?:Function|DOMParser)\b/;
   const unsafeCss = /@import|url\(\s*['"]?https?:/i;
   for (const mod of MODULES) {
     const jsPath = `src/modules/${mod}/${mod}.js`;

@@ -307,20 +307,50 @@
     const markers = el('div', 'markers');
     markers.setAttribute('role', 'group');
     markers.setAttribute('aria-label', labels.browse);
+
+    function arrowButton(direction, label, pathData) {
+      const btn = el('button', 'arrow');
+      btn.type = 'button';
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('aria-hidden', 'true');
+      const p = document.createElementNS(svg.namespaceURI, 'path');
+      p.setAttribute('d', pathData);
+      svg.append(p);
+      btn.append(svg);
+      btn.addEventListener('click', () => {
+        if (items.length < 2) return;
+        paused = !autoplay;
+        updatePause();
+        change(direction);
+      });
+      return btn;
+    }
+
+    const prevBtn = arrowButton(-1, german ? 'Vorheriger Titel' : 'Previous title', 'M15 18l-6-6 6-6');
+    const nextBtn = arrowButton(1, german ? 'Nächster Titel' : 'Next title', 'M9 18l6-6-6-6');
+
     const picks = items.map((item, position) => {
       const marker = el('button', 'marker');
       marker.type = 'button';
       marker.title = item.Name;
       marker.setAttribute('aria-label', item.Name);
       marker.addEventListener('click', () => {
-        if (index === position) return;
+        paused = !autoplay;
+        updatePause();
+        if (index === position) {
+          refresh();
+          return;
+        }
         index = position;
         show();
       });
       return marker;
     });
     controls.hidden = items.length < 2;
-    markers.append(...picks);
+    markers.append(prevBtn, ...picks, nextBtn);
     controls.append(markers);
     hero.append(body, controls);
     hero.removeAttribute('data-mistral-spotlight-pending');
@@ -558,13 +588,42 @@
 
     function onFocusIn(event) {
       if (tv && !hero.contains(event.relatedTarget) && window.scrollY > 0) window.scrollTo(0, 0);
-      if (!paused) setPaused(true);
+      const keyboardFocus = tv || Boolean(event.target?.matches?.(':focus-visible'));
+      if (keyboardFocus && !paused) setPaused(true);
     }
     function onFocusOut(event) {
       if (!hero.contains(event.relatedTarget)) setPaused(!autoplay);
     }
+
+    let swipeStart = null;
+    function onTouchStart(event) {
+      if (items.length < 2 || event.touches.length !== 1) {
+        swipeStart = null;
+        return;
+      }
+      const touch = event.touches[0];
+      swipeStart = { x: touch.clientX, y: touch.clientY };
+    }
+    function onTouchEnd(event) {
+      if (!swipeStart || event.changedTouches.length !== 1) {
+        swipeStart = null;
+        return;
+      }
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - swipeStart.x;
+      const dy = touch.clientY - swipeStart.y;
+      swipeStart = null;
+      if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        paused = !autoplay;
+        updatePause();
+        change(dx < 0 ? 1 : -1);
+      }
+    }
+
     hero.addEventListener('focusin', onFocusIn);
     hero.addEventListener('focusout', onFocusOut);
+    hero.addEventListener('touchstart', onTouchStart, { passive: true });
+    hero.addEventListener('touchend', onTouchEnd, { passive: true });
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('resize', resize);
     const visibility = new IntersectionObserver(([entry]) => {
@@ -588,6 +647,8 @@
       document.removeEventListener('visibilitychange', refresh);
       hero.removeEventListener('focusin', onFocusIn);
       hero.removeEventListener('focusout', onFocusOut);
+      hero.removeEventListener('touchstart', onTouchStart);
+      hero.removeEventListener('touchend', onTouchEnd);
       body.remove();
       controls.remove();
       media.replaceChildren();
