@@ -454,6 +454,19 @@
     const tabPanels = new Map();
     let activeTabKey = 'appearance';
 
+    function updateTabSlider(animate = true) {
+      const btn = tabButtons.get(activeTabKey);
+      if (!btn || btn.hidden || !dialog.hasAttribute('open')) return;
+      if (!animate) tabBar.removeAttribute('data-slider-ready');
+      tabBar.style.setProperty('--tab-slider-x', `${btn.offsetLeft}px`);
+      tabBar.style.setProperty('--tab-slider-w', `${btn.offsetWidth}px`);
+      tabBar.setAttribute('data-slider-visible', '');
+      if (!animate) {
+        tabBar.getBoundingClientRect();
+        tabBar.setAttribute('data-slider-ready', '');
+      }
+    }
+
     function selectTab(key) {
       activeTabKey = key;
       for (const [k, btn] of tabButtons) {
@@ -463,6 +476,8 @@
       for (const [k, panel] of tabPanels) {
         panel.hidden = k !== key;
       }
+      if (typeof panelsWrap !== 'undefined') panelsWrap.scrollTop = 0;
+      updateTabSlider(true);
     }
 
     for (const [key, label] of tabDefs) {
@@ -868,6 +883,7 @@
         addLink(t.allPlugins, t.allPluginsSub, '#/dashboard/plugins');
         pluginsSection.hidden = false;
         serverTabBtn.hidden = false;
+        updateTabSlider(false);
       }).catch(() => {
         pluginsSection.hidden = true;
         serverTabBtn.hidden = true;
@@ -892,13 +908,21 @@
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
       activeTrigger?.setAttribute('aria-expanded', 'true');
+      panelsWrap.scrollTop = 0;
+      requestAnimationFrame(() => updateTabSlider(false));
       closeBtn.focus();
-      dialog.scrollTop = 0;
     }
 
     closeBtn.addEventListener('click', () => close());
     dialog.addEventListener('click', event => {
-      if (event.target === dialog) close();
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      const outside = event.clientX < rect.left || event.clientX > rect.right
+        || event.clientY < rect.top || event.clientY > rect.bottom;
+      if (outside) close();
+    });
+    window.addEventListener('resize', () => {
+      if (dialog.hasAttribute('open')) updateTabSlider(false);
     });
     dialog.addEventListener('cancel', event => {
       event.preventDefault();

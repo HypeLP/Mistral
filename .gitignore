@@ -11,3 +11,4 @@ Thumbs.db
 .demo/
 scripts/deploy-proxmox.ps1
 scripts/proxmox-deploy-mistral.sh
+scripts/clean-proxmox.ps1

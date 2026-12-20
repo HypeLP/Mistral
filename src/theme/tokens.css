@@ -70,9 +70,11 @@
 }
 
 :root[data-mistral-density="compact"] {
-  --mistral-poster-width: clamp(132px, 10.5vw, 184px);
+  --mistral-poster-width: clamp(128px, 10vw, 174px);
+  --mistral-landscape-width: clamp(236px, 19.5vw, 340px);
 }
 
 :root[data-mistral-density="large"] {
-  --mistral-poster-width: clamp(184px, 15vw, 260px);
+  --mistral-poster-width: clamp(190px, 15.5vw, 272px);
+  --mistral-landscape-width: clamp(336px, 28.5vw, 490px);
 }

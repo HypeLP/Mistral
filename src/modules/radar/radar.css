@@ -130,8 +130,7 @@
 }
 
 .mistral-radar__close {
-  display: grid !important;
-  place-items: center;
+  position: relative;
 }
 
 .mistral-radar :is(.mistral-radar__close, .mistral-radar__week-step):not(:disabled):hover {
@@ -143,16 +142,18 @@
 .mistral-radar__close::before,
 .mistral-radar__close::after {
   content: "";
-  grid-area: 1 / 1;
-  width: 13px;
-  height: 1.8px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 2px;
   border-radius: 2px;
   background: currentColor;
-  transform: rotate(45deg);
+  transform: translate(-50%, -50%) rotate(45deg);
 }
 
 .mistral-radar__close::after {
-  transform: rotate(-45deg);
+  transform: translate(-50%, -50%) rotate(-45deg);
 }
 
 .mistral-radar__select-control {

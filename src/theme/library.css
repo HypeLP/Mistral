@@ -126,11 +126,22 @@ body:not(.dashboardDocument)
   outline-offset: -2px;
 }
 
-/* Native grid density and view options continue to control the card widths. */
+/* Native grid density and view options continue to control the card widths by default. */
 :is(#moviesPage, #tvshowsPage, #tvRecommendedPage) .itemsContainer.vertical-wrap:has(> .portraitCard) {
   padding-inline-start: var(--mistral-gutter);
   padding-inline-end: calc(var(--mistral-gutter) + 10px);
   padding-block-start: 10px;
+}
+
+/* Explicit Mistral Settings poster size presets override native widths across library & favorite grids. */
+html[data-mistral-density] :is(#moviesPage, #tvshowsPage, #tvRecommendedPage, #favoritesTab, #listPage, #indexPage) .itemsContainer.vertical-wrap > .card:is(.portraitCard, .overflowPortraitCard) {
+  width: var(--mistral-poster-width) !important;
+  flex: 0 0 auto;
+}
+
+html[data-mistral-density] :is(#moviesPage, #tvshowsPage, #tvRecommendedPage, #favoritesTab, #listPage, #indexPage) .itemsContainer.vertical-wrap > .card:is(.backdropCard, .overflowBackdropCard) {
+  width: var(--mistral-landscape-width) !important;
+  flex: 0 0 auto;
 }
 
 @media (max-width: 680px) {
