@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Shared/WebModuleStartupFilter.cs" Link="WebModuleStartupFilter.cs" />
+    <Compile Include="../Shared/UserRateLimiter.cs" Link="UserRateLimiter.cs" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Jellyfin.Controller" Version="$(JellyfinVersion)" ExcludeAssets="runtime" />
     <EmbeddedResource Include="../../../dist/modules/mistral-radar.js" LogicalName="Mistral.Modules.mistral-radar.js" />

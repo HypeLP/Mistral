@@ -3,10 +3,11 @@ body:not(.dashboardDocument)
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) {
   padding-inline: var(--mistral-gutter);
   gap: var(--mistral-space-2);
-  background: var(--mistral-glass);
-  border-bottom: 1px solid var(--mistral-line);
-  -webkit-backdrop-filter: blur(20px) saturate(125%);
-  backdrop-filter: blur(20px) saturate(125%);
+  background: transparent;
+  border-bottom: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 body:not(.dashboardDocument)
@@ -25,18 +26,14 @@ body:not(.dashboardDocument)
 
 body:not(.dashboardDocument)
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) > .MuiButton-root:is(:hover, :focus-visible, [aria-expanded="true"]) {
-  background: var(--mistral-glass-soft) !important;
-  border-color: var(--mistral-line);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--mistral-hover) !important;
+  border-color: transparent;
 }
 
 body:not(.dashboardDocument)
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiChip-root {
-  border: 1px solid var(--mistral-line);
-  background: var(--mistral-glass-soft);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  border: 0;
+  background: var(--mistral-hover);
   color: var(--mistral-muted);
   font: 600 .8rem/1 var(--mistral-font);
   font-variant-numeric: tabular-nums;
@@ -53,12 +50,10 @@ body:not(.dashboardDocument)
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-contained {
   position: relative;
   gap: 2px;
-  background: var(--mistral-glass-soft);
-  border: 1px solid var(--mistral-line);
+  background: var(--mistral-hover);
+  border: 0;
   border-radius: 999px;
   padding: 3px;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 
 body:not(.dashboardDocument)
@@ -85,19 +80,16 @@ body:not(.dashboardDocument)
   width: 36px;
   height: 36px;
   padding: 0;
-  border: 1px solid var(--mistral-line);
+  border: 0;
   border-radius: 999px;
-  background: var(--mistral-glass-soft);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: transparent;
   color: var(--mistral-text);
-  transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease, transform var(--mistral-motion-fast) ease;
+  transition: background-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease, transform var(--mistral-motion-fast) ease;
 }
 
 body:not(.dashboardDocument)
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiIconButton-root:not(.Mui-disabled):is(:hover, .Mui-focusVisible, [aria-expanded="true"]) {
   background: var(--mistral-hover) !important;
-  border-color: var(--mistral-focus);
   color: var(--mistral-accent);
   transform: scale(1.05);
 }

@@ -11,6 +11,13 @@ namespace Mistral.Plugin;
 
 public sealed class RadarSchedules : IDisposable
 {
+    private const int MaxPendingRequests = 24;
+
+    private static readonly string[] AniListImageHosts =
+        ["s1.anilist.co", "s2.anilist.co", "s3.anilist.co", "s4.anilist.co", "cdn.anilist.co", "img.anili.st"];
+
+    private static readonly string[] TvMazeImageHosts = ["static.tvmaze.com"];
+
     private static readonly IReadOnlyDictionary<int, string[]> Channels = new Dictionary<int, string[]>
     {
         [8] = ["Netflix"], [9] = ["Prime Video", "Amazon Prime Video"], [337] = ["Disney+"],
@@ -20,6 +27,7 @@ public sealed class RadarSchedules : IDisposable
 
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 96 });
     private readonly ConcurrentDictionary<object, Lazy<Task<Entry[]>>> _pending = new();
+    private readonly SemaphoreSlim _concurrency = new(4, 4);
     private readonly HttpClient _client = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
         Timeout = TimeSpan.FromSeconds(10),
@@ -50,21 +58,33 @@ public sealed class RadarSchedules : IDisposable
     private async Task<IReadOnlyList<Entry>> CachedAsync(object key, Func<Task<Entry[]>> fetch, CancellationToken cancellation)
     {
         if (_cache.TryGetValue(key, out Entry[]? result)) return result!;
+        if (!_pending.ContainsKey(key) && _pending.Count >= MaxPendingRequests)
+        {
+            throw new UpstreamBusyException();
+        }
         var pending = _pending.GetOrAdd(key, _ => new Lazy<Task<Entry[]>>(() => FetchAndStoreAsync(key, fetch)));
         return await pending.Value.WaitAsync(cancellation);
     }
 
     private async Task<Entry[]> FetchAndStoreAsync(object key, Func<Task<Entry[]>> fetch)
     {
+        var acquired = false;
         try
         {
             if (_cache.TryGetValue(key, out Entry[]? cached)) return cached!;
+            acquired = await _concurrency.WaitAsync(TimeSpan.FromSeconds(10));
+            if (!acquired)
+            {
+                throw new UpstreamBusyException();
+            }
+            if (_cache.TryGetValue(key, out cached)) return cached!;
             var entries = await fetch();
             _cache.Set(key, entries, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(2) });
             return entries;
         }
         finally
         {
+            if (acquired) _concurrency.Release();
             _pending.TryRemove(key, out _);
         }
     }
@@ -100,22 +120,27 @@ public sealed class RadarSchedules : IDisposable
             using var document = await ReadJsonAsync(response);
             if (!document.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object)
                 throw new JsonException("AniList returned no schedule data.");
-            var result = data.GetProperty("Page");
-            foreach (var airing in result.GetProperty("airingSchedules").EnumerateArray())
+            var result = Child(data, "Page");
+            var schedules = Child(result, "airingSchedules");
+            if (schedules.ValueKind != JsonValueKind.Array)
+                throw new JsonException("AniList returned no schedule entries.");
+            foreach (var airing in schedules.EnumerateArray())
             {
                 var media = Child(airing, "media");
                 if (Child(media, "isAdult").ValueKind != JsonValueKind.False) continue;
                 var title = Child(media, "title");
                 var name = Text(title, "english") ?? Text(title, "romaji");
                 var id = Number(media, "id");
-                if (name is null || id is null) continue;
+                var airingAt = Long(airing, "airingAt");
+                if (name is null || id is null || airingAt is null) continue;
                 entries.Add(new Entry(id.Value, "tv", name, PlainText(Text(media, "description")),
-                    Https(Text(Child(media, "coverImage"), "large")), Https(Text(media, "bannerImage")),
-                    DateTimeOffset.FromUnixTimeSeconds(airing.GetProperty("airingAt").GetInt64()).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    HttpsHost(Text(Child(media, "coverImage"), "large"), AniListImageHosts),
+                    HttpsHost(Text(media, "bannerImage"), AniListImageHosts),
+                    DateTimeOffset.FromUnixTimeSeconds(airingAt.Value).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     Number(media, "popularity") ?? 0, null, [], "anilist", Number(airing, "episode"),
                     $"https://anilist.co/anime/{id}", true));
             }
-            if (!result.GetProperty("pageInfo").GetProperty("hasNextPage").GetBoolean()) break;
+            if (Child(Child(result, "pageInfo"), "hasNextPage").ValueKind != JsonValueKind.True) break;
         }
         return entries.GroupBy(item => item.Date)
             .SelectMany(day => day.OrderByDescending(item => item.Popularity).Take(6)).ToArray();
@@ -128,6 +153,8 @@ public sealed class RadarSchedules : IDisposable
         response.EnsureSuccessStatusCode();
         using var document = await ReadJsonAsync(response);
         var entries = new List<Entry>();
+        if (document.RootElement.ValueKind != JsonValueKind.Array)
+            throw new JsonException("TVMaze returned unexpected schedule format.");
         foreach (var episode in document.RootElement.EnumerateArray())
         {
             var show = Child(Child(episode, "_embedded"), "show");
@@ -140,9 +167,10 @@ public sealed class RadarSchedules : IDisposable
             if (id is null || name is null || provider is null
                 || !Channels.Values.Any(names => names.Contains(provider, StringComparer.OrdinalIgnoreCase))) continue;
             var average = Child(Child(show, "rating"), "average");
-            var score = average.ValueKind == JsonValueKind.Number ? average.GetDouble() : 0;
+            var score = average.ValueKind == JsonValueKind.Number && average.TryGetDouble(out var avg) ? avg : 0;
             entries.Add(new Entry(id.Value, "tv", name, PlainText(Text(episode, "summary") ?? Text(show, "summary")),
-                Https(Text(Child(show, "image"), "medium")), Https(Text(Child(episode, "image"), "original")),
+                HttpsHost(Text(Child(show, "image"), "medium"), TvMazeImageHosts),
+                HttpsHost(Text(Child(episode, "image"), "original"), TvMazeImageHosts),
                 date, score, Number(episode, "season"), [provider], "tvmaze", Number(episode, "number"),
                 HttpsHost(Text(episode, "url"), "www.tvmaze.com", "tvmaze.com"), region is null, region));
         }
@@ -164,8 +192,8 @@ public sealed class RadarSchedules : IDisposable
     private static int? Number(JsonElement item, string field) =>
         Child(item, field) is { ValueKind: JsonValueKind.Number } value && value.TryGetInt32(out var number) ? number : null;
 
-    private static string? Https(string? value) =>
-        Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == "https" ? uri.AbsoluteUri : null;
+    private static long? Long(JsonElement item, string field) =>
+        Child(item, field) is { ValueKind: JsonValueKind.Number } value && value.TryGetInt64(out var number) ? number : null;
 
     private static string? HttpsHost(string? value, params string[] allowedHosts) =>
         Uri.TryCreate(value, UriKind.Absolute, out var uri)
@@ -181,5 +209,6 @@ public sealed class RadarSchedules : IDisposable
     {
         _cache.Dispose();
         _client.Dispose();
+        _concurrency.Dispose();
     }
 }

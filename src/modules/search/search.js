@@ -416,14 +416,16 @@
             badge.textContent = statusBadgeText(item);
             actions.append(badge);
 
-            if (seerrCanManage && item.status === 1) {
+            const requestId = Number.isInteger(item.id) && item.id > 0 ? encodeURIComponent(String(item.id)) : '';
+
+            if (requestId && seerrCanManage && item.status === 1) {
               const okBtn = element('button', 'mgr-act mgr-act--ok', '✓');
               okBtn.type = 'button';
               okBtn.title = reqCopy.approve;
               okBtn.setAttribute('aria-label', reqCopy.approve);
               okBtn.addEventListener('click', async () => {
                 okBtn.disabled = true;
-                const r = await fetch(api.getUrl(`Mistral/Seerr/Requests/${item.id}/approve`), {
+                const r = await fetch(api.getUrl(`Mistral/Seerr/Requests/${requestId}/approve`), {
                   method: 'POST',
                   headers: { Authorization: `MediaBrowser Token="${api.accessToken()}"` }
                 }).catch(() => null);
@@ -436,7 +438,7 @@
               noBtn.setAttribute('aria-label', reqCopy.decline);
               noBtn.addEventListener('click', async () => {
                 noBtn.disabled = true;
-                const r = await fetch(api.getUrl(`Mistral/Seerr/Requests/${item.id}/decline`), {
+                const r = await fetch(api.getUrl(`Mistral/Seerr/Requests/${requestId}/decline`), {
                   method: 'POST',
                   headers: { Authorization: `MediaBrowser Token="${api.accessToken()}"` }
                 }).catch(() => null);
@@ -445,14 +447,14 @@
               actions.append(okBtn, noBtn);
             }
 
-            if (seerrCanManage || item.status !== 2 || item.mediaStatus !== 5) {
+            if (requestId && (seerrCanManage || item.status !== 2 || item.mediaStatus !== 5)) {
               const delBtn = element('button', 'mgr-act', '×');
               delBtn.type = 'button';
               delBtn.title = reqCopy.remove;
               delBtn.setAttribute('aria-label', reqCopy.remove);
               delBtn.addEventListener('click', async () => {
                 delBtn.disabled = true;
-                const r = await fetch(api.getUrl(`Mistral/Seerr/Requests/${item.id}`), {
+                const r = await fetch(api.getUrl(`Mistral/Seerr/Requests/${requestId}`), {
                   method: 'DELETE',
                   headers: { Authorization: `MediaBrowser Token="${api.accessToken()}"` }
                 }).catch(() => null);

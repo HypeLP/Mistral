@@ -1,11 +1,14 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net.Http.Headers;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using MediaBrowser.Common.Api;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Caching.Memory;
@@ -23,7 +26,7 @@ public sealed class RadarController(RadarFeed feed, RadarSchedules schedules) : 
         [FromQuery] string language = "de", [FromQuery] int provider = 0, [FromQuery] DateOnly? week = null)
     {
         country = country.ToUpperInvariant();
-        if (country.Length != 2 || !country.All(char.IsAsciiLetterUpper)
+        if (!RadarFeed.Countries.Contains(country)
             || category is not ("cinema" or "streaming" or "anime")
             || language is not ("de" or "en")
             || (provider != 0 && !RadarFeed.Providers.Contains(provider)))
@@ -35,6 +38,12 @@ public sealed class RadarController(RadarFeed feed, RadarSchedules schedules) : 
         if (week is { } start && (start < today.AddDays(-35) || start > today.AddDays(28)))
         {
             return BadRequest();
+        }
+
+        if (!feed.TryAcquireRateLimit(User, out var retryAfter))
+        {
+            Response.Headers.RetryAfter = retryAfter.ToString(CultureInfo.InvariantCulture);
+            return StatusCode(StatusCodes.Status429TooManyRequests, new { code = "rate_limited" });
         }
 
         var token = RadarFeed.Token;
@@ -53,7 +62,12 @@ public sealed class RadarController(RadarFeed feed, RadarSchedules schedules) : 
             var entries = await feed.GetAsync(country, category, language, provider, token, HttpContext.RequestAborted, week);
             return Ok(entries);
         }
-        catch (Exception error) when (error is HttpRequestException or JsonException or TaskCanceledException
+        catch (UpstreamBusyException)
+        {
+            Response.Headers.RetryAfter = "10";
+            return StatusCode(StatusCodes.Status429TooManyRequests, new { code = "rate_limited" });
+        }
+        catch (Exception error) when (error is HttpRequestException or JsonException or TaskCanceledException or KeyNotFoundException or InvalidOperationException
             && !HttpContext.RequestAborted.IsCancellationRequested)
         {
             return StatusCode(502, new { code = "tmdb_unavailable" });
@@ -89,7 +103,7 @@ public sealed class RadarController(RadarFeed feed, RadarSchedules schedules) : 
         {
             return await fetch();
         }
-        catch (Exception error) when ((error is HttpRequestException or JsonException or OperationCanceledException)
+        catch (Exception error) when ((error is HttpRequestException or JsonException or OperationCanceledException or KeyNotFoundException or InvalidOperationException or UpstreamBusyException)
             && !cancellation.IsCancellationRequested)
         {
             return null;
@@ -135,9 +149,22 @@ public sealed class RadarController(RadarFeed feed, RadarSchedules schedules) : 
 
 public sealed class RadarFeed : IDisposable
 {
+    private const int MaxPendingRequests = 24;
+
+    internal static readonly HashSet<string> Countries = new(
+    [
+        "AD", "AE", "AL", "AR", "AT", "AU", "BA", "BE", "BG", "BO", "BR", "CA", "CH", "CL", "CO", "CR",
+        "CY", "CZ", "DE", "DK", "DO", "EC", "EE", "EG", "ES", "FI", "FR", "GB", "GE", "GR", "GT", "HK",
+        "HR", "HU", "ID", "IE", "IL", "IN", "IS", "IT", "JP", "KR", "LT", "LU", "LV", "MA", "MC", "MD",
+        "ME", "MK", "MT", "MX", "MY", "NL", "NO", "NZ", "PA", "PE", "PH", "PL", "PT", "PY", "RO", "RS",
+        "SA", "SE", "SG", "SI", "SK", "TH", "TR", "TW", "UA", "US", "UY", "VE", "VN", "ZA"
+    ], StringComparer.Ordinal);
+
     internal static readonly int[] Providers = [8, 9, 337, 1899, 118, 350, 531, 283, 15, 386];
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 128 });
-    private readonly SemaphoreSlim _refresh = new(1);
+    private readonly ConcurrentDictionary<(string, string, string, int, string, DateOnly?), Lazy<Task<IReadOnlyList<RadarEntry>>>> _pending = new();
+    private readonly SemaphoreSlim _concurrency = new(4, 4);
+    private readonly UserRateLimiter _rateLimiter = new(30, TimeSpan.FromMinutes(1));
     private readonly HttpClient _client = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
         BaseAddress = new Uri("https://api.themoviedb.org/3/"),
@@ -149,6 +176,9 @@ public sealed class RadarFeed : IDisposable
         ? saved
         : Environment.GetEnvironmentVariable("MISTRAL_TMDB_TOKEN")?.Trim();
 
+    internal bool TryAcquireRateLimit(ClaimsPrincipal user, out int retryAfterSeconds) =>
+        _rateLimiter.TryAcquire(user, out retryAfterSeconds);
+
     public async Task<IReadOnlyList<RadarEntry>> GetAsync(
         string country, string category, string language, int provider, string token, CancellationToken cancellation, DateOnly? week = null)
     {
@@ -156,13 +186,36 @@ public sealed class RadarFeed : IDisposable
         var key = (country, category, language, provider, credential, week);
         if (_cache.TryGetValue(key, out IReadOnlyList<RadarEntry>? entries)) return entries!;
 
-        await _refresh.WaitAsync(cancellation);
+        if (!_pending.ContainsKey(key) && _pending.Count >= MaxPendingRequests)
+        {
+            throw new UpstreamBusyException();
+        }
+
+        var pending = _pending.GetOrAdd(key, _ => new Lazy<Task<IReadOnlyList<RadarEntry>>>(
+            () => FetchAndCacheAsync(key, country, category, language, provider, token, week)));
+        return await pending.Value.WaitAsync(cancellation);
+    }
+
+    private async Task<IReadOnlyList<RadarEntry>> FetchAndCacheAsync(
+        (string, string, string, int, string, DateOnly?) key,
+        string country, string category, string language, int provider, string token, DateOnly? week)
+    {
+        var acquired = false;
         try
         {
+            if (_cache.TryGetValue(key, out IReadOnlyList<RadarEntry>? entries)) return entries!;
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+            var ct = timeout.Token;
+
+            acquired = await _concurrency.WaitAsync(TimeSpan.FromSeconds(10), ct);
+            if (!acquired)
+            {
+                throw new UpstreamBusyException();
+            }
+
             if (_cache.TryGetValue(key, out entries)) return entries!;
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-            timeout.CancelAfter(TimeSpan.FromSeconds(25));
-            entries = await BuildAsync(country, category, language, provider, token, timeout.Token, week);
+            entries = await BuildAsync(country, category, language, provider, token, ct, week);
             _cache.Set(key, entries, new MemoryCacheEntryOptions
             {
                 Size = 1,
@@ -172,7 +225,8 @@ public sealed class RadarFeed : IDisposable
         }
         finally
         {
-            _refresh.Release();
+            if (acquired) _concurrency.Release();
+            _pending.TryRemove(key, out _);
         }
     }
 
@@ -239,35 +293,58 @@ public sealed class RadarFeed : IDisposable
         string type, Dictionary<string, string?> parameters, string token, CancellationToken cancellation)
     {
         using var document = await ReadAsync(QueryHelpers.AddQueryString("discover/" + type, parameters), token, cancellation);
-        return document.RootElement.GetProperty("results").EnumerateArray().Select(item => new RadarEntry(
-            item.GetProperty("id").GetInt32(), type, Text(item, type == "movie" ? "title" : "name"),
-            Text(item, "overview"), Image(item, "poster_path", "w342"), Image(item, "backdrop_path", "w780"),
-            Text(item, type == "movie" ? "release_date" : "first_air_date"), item.GetProperty("popularity").GetDouble(),
-            null, [])).Where(entry => entry.Name.Length > 0).ToArray();
+        if (!document.RootElement.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        var entries = new List<RadarEntry>();
+        foreach (var item in results.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object) continue;
+            var id = Int(item, "id");
+            if (id is null or <= 0) continue;
+            var name = Text(item, type == "movie" ? "title" : "name");
+            if (name.Length == 0) continue;
+            entries.Add(new RadarEntry(
+                id.Value, type, name,
+                Text(item, "overview"), Image(item, "poster_path", "w342"), Image(item, "backdrop_path", "w780"),
+                Text(item, type == "movie" ? "release_date" : "first_air_date"), Double(item, "popularity"),
+                null, []));
+        }
+
+        return [.. entries];
     }
 
     private async Task<RadarEntry?> AddSeasonStartAsync(
         RadarEntry entry, string language, DateOnly from, DateOnly through, string token, CancellationToken cancellation)
     {
         using var document = await ReadAsync(QueryHelpers.AddQueryString($"tv/{entry.Id}", "language", language), token, cancellation);
-        if (!document.RootElement.TryGetProperty("seasons", out var seasons)) return null;
+        if (!document.RootElement.TryGetProperty("seasons", out var seasons) || seasons.ValueKind != JsonValueKind.Array) return null;
 
         var season = seasons.EnumerateArray()
-            .Where(item => item.GetProperty("season_number").GetInt32() > 0 && InRange(Text(item, "air_date"), from, through))
+            .Where(item => item.ValueKind == JsonValueKind.Object
+                && Int(item, "season_number") is > 0
+                && InRange(Text(item, "air_date"), from, through))
             .OrderByDescending(item => Text(item, "air_date")).FirstOrDefault();
         if (season.ValueKind == JsonValueKind.Undefined) return null;
-        return entry with { Date = Text(season, "air_date"), Season = season.GetProperty("season_number").GetInt32() };
+        return entry with { Date = Text(season, "air_date"), Season = Int(season, "season_number") };
     }
 
     private async Task<RadarEntry?> AddProvidersAsync(
         RadarEntry entry, string country, int[] providerIds, string token, CancellationToken cancellation)
     {
         using var document = await ReadAsync($"{entry.Type}/{entry.Id}/watch/providers", token, cancellation);
-        if (!document.RootElement.GetProperty("results").TryGetProperty(country, out var region)
-            || !region.TryGetProperty("flatrate", out var subscription)) return null;
+        if (!document.RootElement.TryGetProperty("results", out var results)
+            || results.ValueKind != JsonValueKind.Object
+            || !results.TryGetProperty(country, out var region)
+            || region.ValueKind != JsonValueKind.Object
+            || !region.TryGetProperty("flatrate", out var subscription)
+            || subscription.ValueKind != JsonValueKind.Array) return null;
 
         var names = subscription.EnumerateArray()
-            .Where(item => providerIds.Contains(item.GetProperty("provider_id").GetInt32()))
+            .Where(item => item.ValueKind == JsonValueKind.Object
+                && Int(item, "provider_id") is { } pid && providerIds.Contains(pid))
             .Select(item => Text(item, "provider_name")).Where(name => name.Length > 0).Distinct().ToArray();
         return names.Length == 0 ? null : entry with { Providers = names };
     }
@@ -284,6 +361,14 @@ public sealed class RadarFeed : IDisposable
 
     private static string Text(JsonElement item, string field) =>
         item.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()! : "";
+
+    private static int? Int(JsonElement item, string field) =>
+        item.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number)
+            ? number : null;
+
+    private static double Double(JsonElement item, string field) =>
+        item.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var number)
+            ? number : 0;
 
     private static string? Image(JsonElement item, string field, string size)
     {
@@ -302,7 +387,8 @@ public sealed class RadarFeed : IDisposable
     {
         _client.Dispose();
         _cache.Dispose();
-        _refresh.Dispose();
+        _concurrency.Dispose();
+        _rateLimiter.Dispose();
     }
 
     public sealed record RadarEntry(

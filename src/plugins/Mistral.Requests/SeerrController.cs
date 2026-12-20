@@ -40,15 +40,14 @@ public sealed class SeerrController(SeerrClient seerr, IAuthorizationService aut
         public bool CanUseServer(SeerrServerOption server, string type) => server.Is4k ? CanRequest4k(type) : CanRequestStandard(type);
     }
 
-    private string? CurrentUsername() =>
-        User.FindFirstValue(ClaimTypes.Name)
-        ?? User.FindFirstValue("Jellyfin-User")
-        ?? User.Identity?.Name;
+    private string? CurrentUserId() =>
+        User.FindFirstValue("Jellyfin-UserId")
+        ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-    private async Task<SeerrAccess> ResolveAccessAsync(CancellationToken ct)
+    private async Task<SeerrAccess> ResolveAccessAsync(CancellationToken ct, bool refreshPermissions = false)
     {
         var isAdmin = (await authorization.AuthorizeAsync(User, Policies.RequiresElevation)).Succeeded;
-        var seerrUser = await seerr.FindUserAsync(CurrentUsername(), ct);
+        var seerrUser = await seerr.FindUserAsync(CurrentUserId(), ct, refreshPermissions);
         return new SeerrAccess(isAdmin, seerrUser);
     }
 
@@ -119,7 +118,7 @@ public sealed class SeerrController(SeerrClient seerr, IAuthorizationService aut
         if (act is not ("approve" or "decline")) return BadRequest();
 
         var ct = HttpContext.RequestAborted;
-        var access = await ResolveAccessAsync(ct);
+        var access = await ResolveAccessAsync(ct, refreshPermissions: true);
         if (!access.CanManage) return Forbid();
 
         var code = await seerr.ModerateRequestAsync(id, act, ct);
@@ -135,7 +134,7 @@ public sealed class SeerrController(SeerrClient seerr, IAuthorizationService aut
         if (id <= 0) return BadRequest();
 
         var ct = HttpContext.RequestAborted;
-        var access = await ResolveAccessAsync(ct);
+        var access = await ResolveAccessAsync(ct, refreshPermissions: true);
         if (!access.CanRequestAny && !access.CanManage) return Forbid();
 
         if (!access.CanManage)
@@ -231,7 +230,7 @@ public sealed class SeerrController(SeerrClient seerr, IAuthorizationService aut
         if (mediaType is not ("movie" or "tv") || body.MediaId <= 0) return BadRequest();
 
         var ct = HttpContext.RequestAborted;
-        var access = await ResolveAccessAsync(ct);
+        var access = await ResolveAccessAsync(ct, refreshPermissions: true);
         if (!access.CanRequest(mediaType)) return Forbid();
         if (!access.IsJellyfinAdmin && access.SeerrUser is null) return Forbid();
 
@@ -1147,35 +1146,69 @@ public sealed class SeerrClient : IDisposable
         }
     }
 
-    public async Task<SeerrUserInfo?> FindUserAsync(string? username, CancellationToken ct)
+    public async Task<SeerrUserInfo?> FindUserAsync(string? jellyfinUserId, CancellationToken ct, bool bypassCache = false)
     {
-        if (string.IsNullOrWhiteSpace(username)) return null;
+        var normalizedId = NormalizeJellyfinUserId(jellyfinUserId);
+        if (normalizedId is null) return null;
         var baseUrl = BaseUrl;
         var key = ApiKey;
         if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(key)) return null;
 
         var cacheKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{baseUrl}|{key}")));
-        if (!_userCache.TryGetValue(cacheKey, out Dictionary<string, SeerrUserInfo>? map) || map is null)
+        if (bypassCache || !_userCache.TryGetValue(cacheKey, out Dictionary<string, SeerrUserInfo?>? map) || map is null)
         {
-            map = new Dictionary<string, SeerrUserInfo>(StringComparer.OrdinalIgnoreCase);
+            map = new Dictionary<string, SeerrUserInfo?>(StringComparer.Ordinal);
             try
             {
-                using var req = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/api/v1/user?take=200");
-                req.Headers.Add("X-Api-Key", key);
-                using var res = await _client.SendAsync(req, ct);
-                if (res.IsSuccessStatusCode)
+                const int pageSize = 100;
+                const int maxPages = 50;
+                var skip = 0;
+
+                for (var page = 0; page < maxPages; page++)
                 {
+                    using var req = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl}/api/v1/user?take={pageSize}&skip={skip}");
+                    req.Headers.Add("X-Api-Key", key);
+                    using var res = await _client.SendAsync(req, ct);
+                    if (!res.IsSuccessStatusCode) return null;
+
                     using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-                    if (doc.RootElement.TryGetProperty("results", out var results) && results.ValueKind == JsonValueKind.Array)
+                    var root = doc.RootElement;
+                    if (!root.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array)
                     {
-                        foreach (var u in results.EnumerateArray())
+                        return null;
+                    }
+
+                    var pageCount = 0;
+                    foreach (var u in results.EnumerateArray())
+                    {
+                        pageCount++;
+                        var id = GetInt(u, "id");
+                        if (id is null or <= 0) continue;
+                        var jfId = NormalizeJellyfinUserId(GetString(u, "jellyfinUserId"));
+                        if (jfId is null) continue;
+                        long perms = u.TryGetProperty("permissions", out var pp) && pp.TryGetInt64(out var pv) ? pv : 0;
+
+                        if (map.TryGetValue(jfId, out var existing))
                         {
-                            var id = GetInt(u, "id");
-                            if (id is null or <= 0) continue;
-                            long perms = u.TryGetProperty("permissions", out var pp) && pp.TryGetInt64(out var pv) ? pv : 0;
-                            var jfName = GetString(u, "jellyfinUsername") ?? GetString(u, "username") ?? GetString(u, "displayName");
-                            if (!string.IsNullOrWhiteSpace(jfName)) map[jfName.Trim()] = new SeerrUserInfo(id.Value, perms);
+                            if (existing is not null && existing.Id != id.Value)
+                            {
+                                map[jfId] = null;
+                            }
                         }
+                        else
+                        {
+                            map[jfId] = new SeerrUserInfo(id.Value, perms);
+                        }
+                    }
+
+                    skip += pageCount;
+                    var total = root.TryGetProperty("pageInfo", out var pageInfo) && pageInfo.ValueKind == JsonValueKind.Object
+                        ? GetInt(pageInfo, "results")
+                        : null;
+
+                    if (pageCount < pageSize || (total is { } t && skip >= t))
+                    {
+                        break;
                     }
                 }
             }
@@ -1183,14 +1216,22 @@ public sealed class SeerrClient : IDisposable
             {
                 return null;
             }
+
             _userCache.Set(cacheKey, map, new MemoryCacheEntryOptions
             {
                 Size = 1,
-                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10)
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1)
             });
         }
 
-        return map.TryGetValue(username.Trim(), out var found) ? found : null;
+        return map.TryGetValue(normalizedId, out var found) ? found : null;
+    }
+
+    private static string? NormalizeJellyfinUserId(string? value)
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrEmpty(trimmed)) return null;
+        return Guid.TryParse(trimmed, out var guid) ? guid.ToString("N") : null;
     }
 
     private static string? GetString(JsonElement obj, string name) =>

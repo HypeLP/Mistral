@@ -12,7 +12,7 @@
 
 <br />
 
-![Mistral Home & Spotlight Hero](docs/screenshots/hero-discover.svg)
+![Mistral Home & Spotlight Hero](docs/screenshots/hero-discover.png)
 
 </div>
 
@@ -32,38 +32,82 @@ Everything ships as a clean **3-plugin catalog** from a single repository:
 
 ## Screenshots
 
+Captured from a running Jellyfin 12.4.0 demo with Mistral installed, using real film and series metadata and short synthetic videos.
+
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/discover-spotlight.svg" alt="Discover & Spotlight Hero" />
-      <p align="center"><strong>Discover &amp; Spotlight Hero</strong><br />Full-bleed unwatched showcase with trailer preview &amp; quick actions</p>
+      <img src="docs/screenshots/discover-spotlight.png" alt="Discover & Spotlight Hero" />
+      <p align="center"><strong>Discover &amp; Spotlight Hero</strong><br />Full-bleed showcase with quick actions and recently added films</p>
     </td>
     <td width="50%">
-      <img src="docs/screenshots/detail-cinema.svg" alt="Cinematic Detail Page" />
-      <p align="center"><strong>Cinematic Detail Pages</strong><br />Redesigned movie &amp; series pages, season browser, specs &amp; ratings</p>
+      <img src="docs/screenshots/detail-cinema.png" alt="Cinematic Detail Page" />
+      <p align="center"><strong>Cinematic Detail Pages</strong><br />Film information, artwork, media specs and ratings</p>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/library-navigation.svg" alt="Library & Floating Navigation" />
+      <img src="docs/screenshots/library-navigation.png" alt="Library & Floating Navigation" />
       <p align="center"><strong>Library &amp; Floating Navigation</strong><br />Segmented top bar, left taskbar, frosted library toolbar &amp; ambient backdrop</p>
     </td>
     <td width="50%">
-      <img src="docs/screenshots/live-search-requests.svg" alt="Live Search & Requests" />
-      <p align="center"><strong>Live Search &amp; Seerr Requests</strong><br />Instant categorized search with optional one-click Jellyseerr / Seerr requests</p>
+      <img src="docs/screenshots/live-search-requests.png" alt="Live Search" />
+      <p align="center"><strong>Live Search</strong><br />Instant categorized local library search</p>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/collections-cinema-profile.svg" alt="Collections & Cinema Profile" />
-      <p align="center"><strong>Collections &amp; Cinema Profile</strong><br />Franchise view with watch progress and personal viewing stats</p>
+      <img src="docs/screenshots/collections-cinema-profile.png" alt="Collections and watch progress" />
+      <p align="center"><strong>Collections</strong><br />Franchise view with chronological order and watch progress</p>
     </td>
     <td width="50%">
-      <img src="docs/screenshots/player-intermission-upnext.svg" alt="Intermission & Up Next" />
-      <p align="center"><strong>Intermission &amp; Up Next</strong><br />Calm pause screen with finish time and compact credits Up Next card</p>
+      <img src="docs/screenshots/player-intermission-upnext.png" alt="Intermission" />
+      <p align="center"><strong>Intermission</strong><br />Calm pause screen with finish time and cast information</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/series-seasons.png" alt="Series details" />
+      <p align="center"><strong>Series Details</strong><br />Cinematic artwork, ratings and season navigation</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/extras.png" alt="Extras and cast" />
+      <p align="center"><strong>Extras</strong><br />Local bonus video and the cast &amp; crew section</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/player-upnext.png" alt="Up Next overlay" />
+      <p align="center"><strong>Up Next</strong><br />Next film in a collection, displayed during playback</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/login.png" alt="Mistral login screen" />
+      <p align="center"><strong>Login</strong><br />The themed Jellyfin sign-in screen</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/cinema-profile.png" alt="Cinema Profile" />
+      <p align="center"><strong>Cinema Profile</strong><br />Personal viewing statistics and watched titles</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/mistral-settings.png" alt="Mistral Settings" />
+      <p align="center"><strong>Mistral Settings</strong><br />Personalize the cinema interface</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/episode-browser.png" alt="Season and episode browser" />
+      <p align="center"><strong>Season &amp; Episode Browser</strong><br />Episodes with artwork, summaries, ratings and viewing progress</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/collections-browser.png" alt="Collections overview" />
+      <p align="center"><strong>Collection Overview</strong><br />Browse franchises and filter by watch status</p>
     </td>
   </tr>
 </table>
+
+Film artwork and metadata are provided by [TMDB](https://www.themoviedb.org/) and Jellyfin's metadata providers. This demo uses synthetic two-minute media clips, so the player displays their test duration. See the [complete screenshot gallery](docs/screenshots/README.md).
 
 ---
 

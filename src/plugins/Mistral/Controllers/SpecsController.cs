@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -8,6 +9,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using MediaBrowser.Common.Api;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -45,9 +47,23 @@ public sealed partial class SpecsController(SpecsRatingsFeed feed) : ControllerB
             return Ok(new SpecsRatings());
         }
 
+        if (!feed.TryAcquireRateLimit(User, out var retryAfter))
+        {
+            Response.Headers.RetryAfter = retryAfter.ToString(CultureInfo.InvariantCulture);
+            return StatusCode(StatusCodes.Status429TooManyRequests, new { code = "rate_limited" });
+        }
+
         Response.Headers.CacheControl = "private, max-age=3600";
-        var result = await feed.GetAsync(normalizedType, imdbId, tmdbId, anilistId, HttpContext.RequestAborted);
-        return Ok(result);
+        try
+        {
+            var result = await feed.GetAsync(normalizedType, imdbId, tmdbId, anilistId, HttpContext.RequestAborted);
+            return Ok(result);
+        }
+        catch (UpstreamBusyException)
+        {
+            Response.Headers.RetryAfter = "10";
+            return StatusCode(StatusCodes.Status429TooManyRequests, new { code = "rate_limited" });
+        }
     }
 
     [HttpGet("Settings")]
@@ -140,8 +156,11 @@ public sealed class SpecsRatings
 
 public sealed class SpecsRatingsFeed : IDisposable
 {
+    private const int MaxPendingRequests = 32;
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 512 });
     private readonly ConcurrentDictionary<object, Lazy<Task<SpecsRatings>>> _pending = new();
+    private readonly SemaphoreSlim _concurrency = new(4, 4);
+    private readonly UserRateLimiter _rateLimiter = new(30, TimeSpan.FromMinutes(1));
     private readonly HttpClient _client = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
         Timeout = TimeSpan.FromSeconds(8),
@@ -152,6 +171,9 @@ public sealed class SpecsRatingsFeed : IDisposable
     {
         _client.DefaultRequestHeaders.UserAgent.ParseAdd($"Jellyfin-Mistral/{Module.Version}");
     }
+
+    internal bool TryAcquireRateLimit(ClaimsPrincipal user, out int retryAfterSeconds) =>
+        _rateLimiter.TryAcquire(user, out retryAfterSeconds);
 
     internal static string? MdblistKey => Plugin.Instance?.Configuration.MdblistKey is { Length: > 0 } saved
         ? saved
@@ -182,6 +204,11 @@ public sealed class SpecsRatingsFeed : IDisposable
             return cached;
         }
 
+        if (!_pending.ContainsKey(cacheKey) && _pending.Count >= MaxPendingRequests)
+        {
+            throw new UpstreamBusyException();
+        }
+
         // Coalesce concurrent requests for the same title so burst traffic cannot exhaust API quotas.
         var inflight = _pending.GetOrAdd(cacheKey, _ => new Lazy<Task<SpecsRatings>>(
             () => FetchAndCacheAsync(cacheKey, type, imdbId, tmdbId, anilistId, hasMdblist ? mdblistKey : "", hasOmdb ? omdbKey : "", hasAnilist)));
@@ -192,6 +219,7 @@ public sealed class SpecsRatingsFeed : IDisposable
         object cacheKey, string type, string? imdbId, string? tmdbId, string? anilistId,
         string mdblistKey, string omdbKey, bool hasAnilist)
     {
+        var acquired = false;
         try
         {
             if (_cache.TryGetValue(cacheKey, out SpecsRatings? cached) && cached is not null)
@@ -201,6 +229,17 @@ public sealed class SpecsRatingsFeed : IDisposable
 
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             var ct = timeout.Token;
+
+            acquired = await _concurrency.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            if (!acquired)
+            {
+                throw new UpstreamBusyException();
+            }
+
+            if (_cache.TryGetValue(cacheKey, out cached) && cached is not null)
+            {
+                return cached;
+            }
 
             var mdbTask = mdblistKey.Length > 0
                 ? FetchMdblistAsync(type, imdbId, tmdbId, mdblistKey, ct)
@@ -233,6 +272,7 @@ public sealed class SpecsRatingsFeed : IDisposable
         }
         finally
         {
+            if (acquired) _concurrency.Release();
             _pending.TryRemove(cacheKey, out _);
         }
     }
@@ -379,5 +419,7 @@ public sealed class SpecsRatingsFeed : IDisposable
     {
         _client.Dispose();
         _cache.Dispose();
+        _concurrency.Dispose();
+        _rateLimiter.Dispose();
     }
 }

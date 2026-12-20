@@ -6,3 +6,5 @@ src/plugins/*/obj/
 .artifacts/
 .DS_Store
 Thumbs.db
+
+.demo/

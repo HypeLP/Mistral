@@ -1,10 +1,12 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -37,9 +39,23 @@ public sealed partial class FillerController(FillerFeed feed) : ControllerBase
             return Ok(FillerResult.Empty);
         }
 
+        if (!feed.TryAcquireRateLimit(User, out var retryAfter))
+        {
+            Response.Headers.RetryAfter = retryAfter.ToString(CultureInfo.InvariantCulture);
+            return StatusCode(StatusCodes.Status429TooManyRequests, new { code = "rate_limited" });
+        }
+
         Response.Headers.CacheControl = "private, max-age=86400";
-        var result = await feed.GetAsync(malId, anilistId, cleanTitle, HttpContext.RequestAborted);
-        return Ok(result);
+        try
+        {
+            var result = await feed.GetAsync(malId, anilistId, cleanTitle, HttpContext.RequestAborted);
+            return Ok(result);
+        }
+        catch (UpstreamBusyException)
+        {
+            Response.Headers.RetryAfter = "10";
+            return StatusCode(StatusCodes.Status429TooManyRequests, new { code = "rate_limited" });
+        }
     }
 }
 
@@ -53,8 +69,11 @@ public sealed record FillerResult(
 
 public sealed class FillerFeed : IDisposable
 {
+    private const int MaxPendingRequests = 32;
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 512 });
     private readonly ConcurrentDictionary<string, Lazy<Task<FillerResult>>> _pending = new();
+    private readonly SemaphoreSlim _concurrency = new(4, 4);
+    private readonly UserRateLimiter _rateLimiter = new(20, TimeSpan.FromMinutes(1));
     private readonly HttpClient _client = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
         Timeout = TimeSpan.FromSeconds(10),
@@ -65,6 +84,9 @@ public sealed class FillerFeed : IDisposable
     {
         _client.DefaultRequestHeaders.UserAgent.ParseAdd($"Jellyfin-Mistral/{Module.Version}");
     }
+
+    internal bool TryAcquireRateLimit(ClaimsPrincipal user, out int retryAfterSeconds) =>
+        _rateLimiter.TryAcquire(user, out retryAfterSeconds);
 
     public async Task<FillerResult> GetAsync(string? malId, string? anilistId, string? title, CancellationToken cancellation)
     {
@@ -79,6 +101,11 @@ public sealed class FillerFeed : IDisposable
             return cached;
         }
 
+        if (!_pending.ContainsKey(key) && _pending.Count >= MaxPendingRequests)
+        {
+            throw new UpstreamBusyException();
+        }
+
         var inflight = _pending.GetOrAdd(key, _ => new Lazy<Task<FillerResult>>(
             () => FetchAndCacheAsync(key, malId, anilistId, title)));
         return await inflight.Value.WaitAsync(cancellation);
@@ -86,6 +113,7 @@ public sealed class FillerFeed : IDisposable
 
     private async Task<FillerResult> FetchAndCacheAsync(string key, string? malId, string? anilistId, string? title)
     {
+        var acquired = false;
         try
         {
             if (_cache.TryGetValue(key, out FillerResult? cached) && cached is not null)
@@ -95,6 +123,17 @@ public sealed class FillerFeed : IDisposable
 
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
             var ct = timeout.Token;
+
+            acquired = await _concurrency.WaitAsync(TimeSpan.FromSeconds(10), ct);
+            if (!acquired)
+            {
+                throw new UpstreamBusyException();
+            }
+
+            if (_cache.TryGetValue(key, out cached) && cached is not null)
+            {
+                return cached;
+            }
 
             int? resolvedMal = int.TryParse(malId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) && parsed > 0
                 ? parsed
@@ -131,6 +170,7 @@ public sealed class FillerFeed : IDisposable
         }
         finally
         {
+            if (acquired) _concurrency.Release();
             _pending.TryRemove(key, out _);
         }
     }
@@ -240,5 +280,7 @@ public sealed class FillerFeed : IDisposable
     {
         _client.Dispose();
         _cache.Dispose();
+        _concurrency.Dispose();
+        _rateLimiter.Dispose();
     }
 }

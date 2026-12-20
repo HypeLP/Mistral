@@ -69,8 +69,13 @@
     }
   }
 
+  const allowedImageHosts = [
+    'image.tmdb.org', 'static.tvmaze.com',
+    's1.anilist.co', 's2.anilist.co', 's3.anilist.co', 's4.anilist.co', 'cdn.anilist.co', 'img.anili.st'
+  ];
+
   function image(url, className) {
-    const safeUrl = safeHttps(url);
+    const safeUrl = safeHttps(url, allowedImageHosts);
     if (!safeUrl) return null;
     const art = element('img', className);
     art.alt = '';
