@@ -1,6 +1,6 @@
 {
   "name": "mistral-search",
-  "version": "0.5.4",
+  "version": "1.5.0",
   "private": true,
   "description": "A live library search for Jellyfin Web",
   "scripts": {

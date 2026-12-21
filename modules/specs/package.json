@@ -1,6 +1,6 @@
 {
   "name": "mistral-specs",
-  "version": "0.2.3",
+  "version": "1.5.0",
   "private": true,
   "description": "Media info badges, quick version switching and ratings on Jellyfin detail pages",
   "scripts": {

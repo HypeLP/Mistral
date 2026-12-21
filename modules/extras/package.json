@@ -1,6 +1,6 @@
 {
   "name": "mistral-extras",
-  "version": "0.1.2",
+  "version": "1.5.0",
   "private": true,
   "description": "A gallery for local bonus videos in Jellyfin Web",
   "scripts": {

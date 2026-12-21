@@ -1,1 +1,6 @@
-{"name":"mistral-intermission","version":"0.2.1","private":true,"description":"A calm pause screen for Jellyfin Web"}
+{
+  "name": "mistral-intermission",
+  "version": "1.5.0",
+  "private": true,
+  "description": "A calm pause screen for Jellyfin Web"
+}

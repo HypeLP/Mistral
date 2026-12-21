@@ -1,6 +1,6 @@
 {
   "name": "mistral-upnext",
-  "version": "0.2.1",
+  "version": "1.5.0",
   "private": true,
   "description": "Cinematic Up Next and credits overlay for episodes and movie franchises in Jellyfin Web",
   "scripts": {

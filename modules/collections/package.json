@@ -1,6 +1,6 @@
 {
   "name": "mistral-collections",
-  "version": "0.3.1",
+  "version": "1.5.0",
   "private": true,
   "description": "Cinematic Collections and Franchise Hub with chronological order and watch progress",
   "scripts": {
