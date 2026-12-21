@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>Jellyfin.Extensions</id>
+    <version>12.0.0</version>
+    <authors>Jellyfin Contributors</authors>
+    <license type="expression">GPL-3.0-only</license>
+    <licenseUrl>https://licenses.nuget.org/GPL-3.0-only</licenseUrl>
+    <description>Package Description</description>
+    <repository type="git" url="https://github.com/jellyfin/jellyfin" commit="6c073e19ddf604b2369c638716164fdab4c952dc" />
+    <dependencies>
+      <group targetFramework="net10.0">
+        <dependency id="Diacritics" version="4.1.8" exclude="Build,Analyzers" />
+        <dependency id="ICU4N.Transliterator" version="60.1.0-alpha.356" exclude="Build,Analyzers" />
+      </group>
+    </dependencies>
+  </metadata>
+</package>

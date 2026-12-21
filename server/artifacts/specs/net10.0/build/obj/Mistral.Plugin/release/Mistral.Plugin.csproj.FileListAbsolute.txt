@@ -1,0 +1,13 @@
+/repo/server/artifacts/specs/net10.0/build/bin/Mistral.Plugin/release/Mistral.Plugin.specs.deps.json
+/repo/server/artifacts/specs/net10.0/build/bin/Mistral.Plugin/release/Mistral.Plugin.specs.dll
+/repo/server/artifacts/specs/net10.0/build/bin/Mistral.Plugin/release/Mistral.Plugin.specs.pdb
+/repo/server/artifacts/specs/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.csproj.AssemblyReference.cache
+/repo/server/artifacts/specs/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.GeneratedMSBuildEditorConfig.editorconfig
+/repo/server/artifacts/specs/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.AssemblyInfoInputs.cache
+/repo/server/artifacts/specs/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.AssemblyInfo.cs
+/repo/server/artifacts/specs/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.csproj.CoreCompileInputs.cache
+/repo/server/artifacts/specs/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.sourcelink.json
+/repo/server/artifacts/specs/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.specs.dll
+/repo/server/artifacts/specs/net10.0/build/obj/Mistral.Plugin/release/refint/Mistral.Plugin.specs.dll
+/repo/server/artifacts/specs/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.specs.pdb
+/repo/server/artifacts/specs/net10.0/build/obj/Mistral.Plugin/release/ref/Mistral.Plugin.specs.dll

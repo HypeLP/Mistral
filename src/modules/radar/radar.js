@@ -512,9 +512,15 @@
   function schedule() {
     if (frame === undefined) frame = requestAnimationFrame(sync);
   }
-  new MutationObserver(records => {
-    if (records.some(record => record.type === 'childList' || record.attributeName === 'data-mistral-taskbar' || record.target.id === 'homeTab')) schedule();
-  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-mistral-taskbar'] });
-  window.addEventListener('hashchange', schedule);
+  const bus = window.MistralBus;
+  if (bus) {
+    bus.on('dom', schedule);
+    bus.on('route', schedule);
+  } else {
+    new MutationObserver(records => {
+      if (records.some(record => (record.type === 'childList' && !record.target.closest?.('.itemsContainer, .card')) || record.attributeName === 'data-mistral-taskbar' || record.target.id === 'homeTab')) schedule();
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-mistral-taskbar'] });
+    window.addEventListener('hashchange', schedule);
+  }
   schedule();
 })();

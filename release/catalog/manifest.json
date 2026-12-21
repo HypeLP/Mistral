@@ -1,0 +1,236 @@
+[
+  {
+    "guid": "d9b771cf-5c78-41f0-94e3-8cb83b48305a",
+    "name": "Mistral Theme",
+    "description": "Base Mistral dark theme and shared design tokens for Jellyfin Web (replaces manual Branding Custom CSS).",
+    "overview": "Base Mistral dark theme and shared design tokens for Jellyfin Web (replaces manual Branding Custom CSS).",
+    "owner": "Mistral",
+    "category": "General",
+    "versions": [
+      {
+        "version": "1.4.55.0",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-12-18T23:41:36Z",
+        "changelog": "Installable Mistral Theme web module for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/plugins-v1/Mistral.Plugin.theme.1.4.55.0.zip",
+        "checksum": "54b23b4fa043341c06e3324fde600acc"
+      }
+    ]
+  },
+  {
+    "guid": "54d3d652-a8ee-4cd7-9570-136edbc81ab9",
+    "name": "Mistral Spotlight",
+    "description": "A full-width home preview for unwatched films and series, with optional local trailers.",
+    "overview": "A full-width home preview for unwatched films and series, with optional local trailers.",
+    "owner": "Mistral",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.3.2.0",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-12-18T23:41:36Z",
+        "changelog": "Installable Mistral Spotlight web module for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/plugins-v1/Mistral.Plugin.spotlight.0.3.2.0.zip",
+        "checksum": "cb3584e9bbe0f152145bd8b312b9c8e5"
+      }
+    ]
+  },
+  {
+    "guid": "bbdfc8a9-7d01-4ae3-8e3f-ee123556b1b8",
+    "name": "Mistral Seasons",
+    "description": "Cinematic movie and series detail pages, episode browsing and optional spoiler protection.",
+    "overview": "Cinematic movie and series detail pages, episode browsing and optional spoiler protection.",
+    "owner": "Mistral",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.4.3.0",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-12-18T23:41:36Z",
+        "changelog": "Installable Mistral Seasons web module for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/plugins-v1/Mistral.Plugin.seasons.0.4.3.0.zip",
+        "checksum": "fa399b774e432a026bee01effb9f70a4"
+      }
+    ]
+  },
+  {
+    "guid": "c1b34deb-cfff-435e-836f-9f86564b6fed",
+    "name": "Mistral Extras",
+    "description": "Browse and play local trailers and bonus videos in Jellyfin Web.",
+    "overview": "Browse and play local trailers and bonus videos in Jellyfin Web.",
+    "owner": "Mistral",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.1.2.0",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-12-18T23:41:36Z",
+        "changelog": "Installable Mistral Extras web module for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/plugins-v1/Mistral.Plugin.extras.0.1.2.0.zip",
+        "checksum": "f7b2614dffc3a7df77a5cc15b0a2ecec"
+      }
+    ]
+  },
+  {
+    "guid": "64672c2e-6a5a-4294-9f67-a6746dc7054e",
+    "name": "Mistral Search",
+    "description": "Search your Jellyfin library live with separate results and filters for movies, series and episodes.",
+    "overview": "Search your Jellyfin library live with separate results and filters for movies, series and episodes.",
+    "owner": "Mistral",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.5.4.0",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-12-18T23:41:36Z",
+        "changelog": "Installable Mistral Search web module for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/plugins-v1/Mistral.Plugin.search.0.5.4.0.zip",
+        "checksum": "14cb23ef1d479f9326b1dad4612c2afc"
+      }
+    ]
+  },
+  {
+    "guid": "595ed00a-3ca7-484a-a7f5-b10707e75b96",
+    "name": "Mistral Navigation",
+    "description": "Navigate Jellyfin libraries from a segmented header and access actions from the left-hand taskbar.",
+    "overview": "Navigate Jellyfin libraries from a segmented header and access actions from the left-hand taskbar.",
+    "owner": "Mistral",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.6.3.0",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-12-18T23:41:36Z",
+        "changelog": "Installable Mistral Navigation web module for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/plugins-v1/Mistral.Plugin.navigation.0.6.3.0.zip",
+        "checksum": "93305c54c9f4ccd723372b8be08655db"
+      }
+    ]
+  },
+  {
+    "guid": "eba87c1d-a652-4b92-b35f-c21483075518",
+    "name": "Mistral Intermission",
+    "description": "A calm pause screen with remaining time and a resume action.",
+    "overview": "A calm pause screen with remaining time and a resume action.",
+    "owner": "Mistral",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.2.1.0",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-12-18T23:41:36Z",
+        "changelog": "Installable Mistral Intermission web module for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/plugins-v1/Mistral.Plugin.intermission.0.2.1.0.zip",
+        "checksum": "1461cc2deaa7a02e4171ba3319f58fa0"
+      }
+    ]
+  },
+  {
+    "guid": "545ab4be-806c-44fc-a2ab-cd7755ca685a",
+    "name": "Mistral Release Radar",
+    "description": "Discover major cinema, streaming and anime releases by country.",
+    "overview": "Discover major cinema, streaming and anime releases by country.",
+    "owner": "Mistral",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.2.5.0",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-12-18T23:41:36Z",
+        "changelog": "Installable Mistral Release Radar web module for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/plugins-v1/Mistral.Plugin.radar.0.2.5.0.zip",
+        "checksum": "946e6e88d343949d2726041c07fd8641"
+      }
+    ]
+  },
+  {
+    "guid": "f8d412d3-c81b-4e45-981b-da57ee6498f5",
+    "name": "Mistral Preview",
+    "description": "Open a compact preview with title details and a muted local trailer when hovering a media card.",
+    "overview": "Open a compact preview with title details and a muted local trailer when hovering a media card.",
+    "owner": "Mistral",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.3.3.0",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-12-18T23:41:36Z",
+        "changelog": "Installable Mistral Preview web module for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/plugins-v1/Mistral.Plugin.preview.0.3.3.0.zip",
+        "checksum": "96c896c759225d2d1ca7d81c2a8b0d5a"
+      }
+    ]
+  },
+  {
+    "guid": "54411650-2296-44af-b2bc-4e2760e797ff",
+    "name": "Mistral Specs & Ratings",
+    "description": "Display media info badges, ratings links and a quick version switcher on detail pages.",
+    "overview": "Display media info badges, ratings links and a quick version switcher on detail pages.",
+    "owner": "Mistral",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.2.3.0",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-12-18T23:41:36Z",
+        "changelog": "Installable Mistral Specs & Ratings web module for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/plugins-v1/Mistral.Plugin.specs.0.2.3.0.zip",
+        "checksum": "68cdc2f5d434efbd2f197e2a4ada6309"
+      }
+    ]
+  },
+  {
+    "guid": "cc6abe9f-b21b-4300-b922-0f8242941b0a",
+    "name": "Mistral Collections",
+    "description": "Browse Jellyfin collections and franchises with chronological order and watch progress.",
+    "overview": "Browse Jellyfin collections and franchises with chronological order and watch progress.",
+    "owner": "Mistral",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.3.1.0",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-12-18T23:41:36Z",
+        "changelog": "Installable Mistral Collections web module for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/plugins-v1/Mistral.Plugin.collections.0.3.1.0.zip",
+        "checksum": "d4d77446612e436c0d148bd58cfa8294"
+      }
+    ]
+  },
+  {
+    "guid": "1f30b9ca-9b0b-4f61-bbfe-7324a49e4184",
+    "name": "Mistral Up Next",
+    "description": "Show a compact Up Next card during credits for the next episode or next movie in a collection.",
+    "overview": "Show a compact Up Next card during credits for the next episode or next movie in a collection.",
+    "owner": "Mistral",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.2.1.0",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-12-18T23:41:36Z",
+        "changelog": "Installable Mistral Up Next web module for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/plugins-v1/Mistral.Plugin.upnext.0.2.1.0.zip",
+        "checksum": "9818679feb085af623cef1bbf0e84b3c"
+      }
+    ]
+  },
+  {
+    "guid": "b8ac8981-cfc8-4fea-a96f-f060a49b2237",
+    "name": "Mistral Requests",
+    "description": "Connect Jellyseerr or Seerr to search and request missing titles directly inside Mistral Search.",
+    "overview": "Connect Jellyseerr or Seerr to search and request missing titles directly inside Mistral Search.",
+    "owner": "Mistral",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.3.3.0",
+        "targetAbi": "12.0.0.0",
+        "timestamp": "2026-12-18T23:41:36Z",
+        "changelog": "Installable Mistral Requests web module for Jellyfin Server ABI 12.0.0.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/plugins-v1/Mistral.Plugin.requests.0.3.3.0.zip",
+        "checksum": "c9beb8e45810bb695b8a63442adb403a"
+      }
+    ]
+  }
+]

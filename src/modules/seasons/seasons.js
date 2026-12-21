@@ -9,21 +9,30 @@
     spoilers: 'Spoiler ausblenden', hidden: 'Vorschau ausgeblendet',
     spoilerHint: 'Titel, Bild und Beschreibung ungesehener Folgen sind ausgeblendet.',
     watched: 'Gesehen', current: 'Aktuelle Folge', loading: 'Folgen werden geladen …', empty: 'Keine Folgen in dieser Staffel.',
-    error: 'Die Folgen konnten nicht geladen werden.', retry: 'Erneut versuchen', minutes: 'Min.',
-    filler: 'Filler', recap: 'Recap', hideFiller: 'Filler ausblenden', allFiller: 'Alle Folgen in dieser Staffel sind als Filler markiert.'
+    error: 'Die Folgen konnten nicht geladen werden.', retry: 'Erneut versuchen', minutes: 'Min.', hours: 'Std.',
+    filler: 'Filler', recap: 'Recap', hideFiller: 'Filler ausblenden', allFiller: 'Alle Folgen in dieser Staffel sind als Filler markiert.',
+    playEpisode: 'Folge abspielen', resumeEpisode: 'Folge fortsetzen',
+    markWatched: 'Als gesehen markieren', markUnwatched: 'Als ungesehen markieren',
+    remaining: (n, time) => time ? `Noch ${n} offen · ${time}` : `Noch ${n} offen`,
+    allWatched: 'Alle gesehen ✓'
   } : {
     heading: 'Seasons & episodes', episodes: 'Episodes', season: 'Season', episode: 'Episode', specials: 'Specials',
     spoilers: 'Hide spoilers', hidden: 'Preview hidden',
     spoilerHint: 'Titles, images, and descriptions of unwatched episodes are hidden.',
     watched: 'Watched', current: 'Current episode', loading: 'Loading episodes …', empty: 'No episodes in this season.',
-    error: 'Episodes could not be loaded.', retry: 'Try again', minutes: 'min',
-    filler: 'Filler', recap: 'Recap', hideFiller: 'Hide filler', allFiller: 'All episodes in this season are marked as filler.'
+    error: 'Episodes could not be loaded.', retry: 'Try again', minutes: 'min', hours: 'h',
+    filler: 'Filler', recap: 'Recap', hideFiller: 'Hide filler', allFiller: 'All episodes in this season are marked as filler.',
+    playEpisode: 'Play episode', resumeEpisode: 'Resume episode',
+    markWatched: 'Mark as watched', markUnwatched: 'Mark as unwatched',
+    remaining: (n, time) => time ? `${n} left · ${time}` : `${n} left`,
+    allWatched: 'All watched ✓'
   };
   const paths = {
     eye: 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0Z',
     private: 'M3 3l18 18M9 6.4a11 11 0 0 1 3-.4c6.5 0 10 6 10 6a17 17 0 0 1-3.4 3.8M6.2 7.8A18 18 0 0 0 2 12s3.5 6 10 6c1 0 2-.1 2.8-.4',
     picture: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15.5 9h.01',
     check: 'm5 12 4 4L19 6',
+    play: 'm8 5 12 7-12 7z',
     list: 'M5 6h2m4 0h8M5 12h2m4 0h8M5 18h2m4 0h8',
     down: 'm6 9 6 6 6-6'
   };
@@ -54,7 +63,7 @@
     img.alt = '';
     img.decoding = 'async';
     try { img.fetchPriority = 'high'; } catch {}
-    img.src = api.getImageUrl(itemId, { type: 'Backdrop', index: 0, maxWidth: 1920, quality: 80 });
+    img.src = api.getImageUrl(itemId, { type: 'Backdrop', index: 0, maxWidth: 1600, quality: 78 });
     img.addEventListener('load', () => {
       if (fastBackdrop === img) img.classList.add('mistral-detail__fast-backdrop--ready');
     }, { once: true });
@@ -125,7 +134,10 @@
 
   function mountDetailHero(active, item) {
     const page = active.page;
-    page.dataset.mistralDetailType = item.Type.toLowerCase();
+    const detailType = item.Type.toLowerCase();
+    page.dataset.mistralDetailType = detailType;
+    document.documentElement.dataset.mistralDetailType = detailType;
+    document.body?.setAttribute('data-mistral-detail-active', detailType);
     let names;
     let disposed = false;
     let logoReady = false;
@@ -170,7 +182,7 @@
         }
       };
       try {
-        logo.src = active.api.getImageUrl(item.Id, { type: 'Logo', tag: item.ImageTags.Logo, maxWidth: 1280 });
+        logo.src = active.api.getImageUrl(item.Id, { type: 'Logo', tag: item.ImageTags.Logo, maxWidth: 720 });
       } catch {
         // The native title stays visible when artwork cannot be requested.
       }
@@ -200,7 +212,11 @@
 
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let parallaxFrame;
-    function parallaxEnabled() {
+    let parallaxOn = true;
+    let backdropHost = null;
+    let lastTransform = '';
+    let parallaxListening = false;
+    function readParallaxSetting() {
       if (reduceMotion.matches || document.documentElement.classList.contains('layout-tv')) return false;
       try {
         const key = `mistral:settings:${active.api.serverId()}:${active.user}`;
@@ -209,11 +225,25 @@
       } catch {}
       return true;
     }
+    function getBackdropHost() {
+      if (!backdropHost || !backdropHost.isConnected) {
+        backdropHost = document.querySelector('.backdropContainer');
+      }
+      return backdropHost;
+    }
+    function applyBackdropTransform(transform) {
+      if (transform === lastTransform) return;
+      const host = getBackdropHost();
+      if (!host) return;
+      lastTransform = transform;
+      for (const img of host.querySelectorAll('.backdropImage')) {
+        img.style.setProperty('transform', transform, 'important');
+      }
+    }
     function updateParallax() {
       parallaxFrame = undefined;
-      if (disposed || !parallaxEnabled()) {
-        document.body.style.setProperty('--mistral-backdrop-shift', '0px');
-        document.body.style.setProperty('--mistral-backdrop-scale', '1');
+      if (disposed || !parallaxOn) {
+        applyBackdropTransform('translate3d(0, 0px, 0) scale(1)');
         return;
       }
       const scrollY = Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0, page.scrollTop || 0);
@@ -221,15 +251,35 @@
       const shift = -Math.min(maxShift, Math.round(scrollY * 0.38 * 10) / 10);
       const progress = Math.min(1, scrollY / Math.max(500, window.innerHeight * 0.85));
       const scale = (1.16 + progress * 0.08).toFixed(4);
-      document.body.style.setProperty('--mistral-backdrop-shift', `${shift}px`);
-      document.body.style.setProperty('--mistral-backdrop-scale', scale);
+      applyBackdropTransform(`translate3d(0, ${shift}px, 0) scale(${scale})`);
     }
-    function scheduleParallax() {
+    function scheduleParallax(event) {
+      if (event && event.type === 'scroll') {
+        const t = event.target;
+        if (t && t !== document && t !== window && t !== document.documentElement && t !== document.body && t !== page) return;
+      }
       if (parallaxFrame === undefined) parallaxFrame = requestAnimationFrame(updateParallax);
     }
-    window.addEventListener('scroll', scheduleParallax, { passive: true, capture: true });
-    window.addEventListener('resize', scheduleParallax, { passive: true });
-    window.addEventListener('mistral:settings-changed', scheduleParallax);
+    function syncParallaxListeners() {
+      if (parallaxOn && !parallaxListening) {
+        window.addEventListener('scroll', scheduleParallax, { passive: true, capture: true });
+        window.addEventListener('resize', scheduleParallax, { passive: true });
+        parallaxListening = true;
+      } else if (!parallaxOn && parallaxListening) {
+        window.removeEventListener('scroll', scheduleParallax, { capture: true });
+        window.removeEventListener('resize', scheduleParallax);
+        parallaxListening = false;
+      }
+    }
+    function onParallaxSettingChange() {
+      parallaxOn = readParallaxSetting();
+      syncParallaxListeners();
+      scheduleParallax();
+    }
+    parallaxOn = readParallaxSetting();
+    syncParallaxListeners();
+    window.addEventListener('mistral:settings-changed', onParallaxSettingChange);
+    if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', onParallaxSettingChange);
     updateParallax();
 
     function enhanceTrackSelects() {
@@ -375,12 +425,19 @@
       dispose() {
         disposed = true;
         disposeTracks();
-        window.removeEventListener('scroll', scheduleParallax, true);
-        window.removeEventListener('resize', scheduleParallax);
-        window.removeEventListener('mistral:settings-changed', scheduleParallax);
+        if (parallaxListening) {
+          window.removeEventListener('scroll', scheduleParallax, true);
+          window.removeEventListener('resize', scheduleParallax);
+          parallaxListening = false;
+        }
+        window.removeEventListener('mistral:settings-changed', onParallaxSettingChange);
+        if (reduceMotion.removeEventListener) reduceMotion.removeEventListener('change', onParallaxSettingChange);
         if (parallaxFrame !== undefined) cancelAnimationFrame(parallaxFrame);
-        document.body.style.removeProperty('--mistral-backdrop-shift');
-        document.body.style.removeProperty('--mistral-backdrop-scale');
+        if (backdropHost) {
+          for (const img of backdropHost.querySelectorAll('.backdropImage')) {
+            img.style.removeProperty('transform');
+          }
+        }
         if (logo) logo.onload = null;
         logoHeading?.remove();
         episodeContext?.remove();
@@ -388,6 +445,8 @@
         names?.removeAttribute('data-mistral-episode-title');
         names?.removeAttribute('data-mistral-detail-logo');
         delete page.dataset.mistralDetailType;
+        delete document.documentElement.dataset.mistralDetailType;
+        document.body?.removeAttribute('data-mistral-detail-active');
         page.removeAttribute('data-mistral-detail-art');
       }
     };
@@ -432,7 +491,39 @@
     }
   }
 
-  function episodeRow(active, item, hideSpoilers, fillerInfo) {
+  function formatRemainingTime(ticks) {
+    const mins = Math.round((Number(ticks) || 0) / 600_000_000);
+    if (mins <= 0) return '';
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (!h) return `${m} ${labels.minutes}`;
+    if (!m) return `${h} ${labels.hours}`;
+    return `${h} ${labels.hours} ${m} ${labels.minutes}`;
+  }
+
+  function tryNativePlayEpisode(api, item, resume) {
+    const bridge = document.querySelector('[is="emby-itemscontainer"]');
+    if (!bridge || !item?.Id) return false;
+    const trigger = document.createElement('button');
+    trigger.hidden = true;
+    trigger.type = 'button';
+    trigger.className = 'itemAction';
+    Object.assign(trigger.dataset, {
+      action: resume ? 'resume' : 'play',
+      id: item.Id,
+      type: 'Episode',
+      mediatype: 'Video',
+      serverid: api.serverId()
+    });
+    bridge.append(trigger);
+    try {
+      return !trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    } finally {
+      trigger.remove();
+    }
+  }
+
+  function episodeRow(active, item, hideSpoilers, fillerInfo, onMutated) {
     const watched = item.UserData?.Played === true;
     const covered = hideSpoilers && !watched;
     const episodeNumber = item.IndexNumber ?? '';
@@ -456,7 +547,7 @@
       image.loading = 'lazy';
       image.decoding = 'async';
       image.src = active.api.getImageUrl(item.Id, {
-        type: 'Primary', tag: item.ImageTags.Primary, maxWidth: 960, quality: 88
+        type: 'Primary', tag: item.ImageTags.Primary, maxWidth: 480, quality: 80
       });
       image.addEventListener('error', () => image.remove(), { once: true });
       art.append(image);
@@ -473,6 +564,56 @@
       indicator.append(icon(paths.check));
       art.append(indicator);
     }
+
+    const quick = el('span', 'quick-actions');
+    const hasResume = !watched && (item.UserData?.PlaybackPositionTicks || 0) > 0;
+    const playBtn = el('button', 'quick-btn mistral-seasons__quick-play');
+    playBtn.type = 'button';
+    playBtn.title = hasResume ? labels.resumeEpisode : labels.playEpisode;
+    playBtn.setAttribute('aria-label', playBtn.title);
+    playBtn.append(icon(paths.play));
+    playBtn.addEventListener('click', ev => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (!tryNativePlayEpisode(active.api, item, hasResume)) {
+        location.hash = detailUrl(active, item.Id);
+      }
+    });
+
+    const watchBtn = el('button', 'quick-btn mistral-seasons__quick-watch');
+    watchBtn.type = 'button';
+    watchBtn.title = watched ? labels.markUnwatched : labels.markWatched;
+    watchBtn.setAttribute('aria-label', watchBtn.title);
+    watchBtn.setAttribute('aria-pressed', String(watched));
+    watchBtn.append(icon(paths.check));
+    watchBtn.addEventListener('click', async ev => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (watchBtn.disabled) return;
+      watchBtn.disabled = true;
+      const nextWatched = !(item.UserData?.Played === true);
+      try {
+        if (nextWatched && typeof active.api.markPlayed === 'function') {
+          await active.api.markPlayed(active.user, item.Id);
+        } else if (!nextWatched && typeof active.api.markUnplayed === 'function') {
+          await active.api.markUnplayed(active.user, item.Id);
+        } else {
+          return;
+        }
+        item.UserData = {
+          ...(item.UserData || {}),
+          Played: nextWatched,
+          PlaybackPositionTicks: nextWatched ? 0 : (item.UserData?.PlaybackPositionTicks || 0),
+          PlayedPercentage: nextWatched ? 100 : 0
+        };
+        onMutated?.();
+      } catch {
+        watchBtn.disabled = false;
+      }
+    });
+
+    quick.append(playBtn, watchBtn);
+    art.append(quick);
 
     const text = el('span', 'text');
     const title = el('strong', 'title', !covered && item.Name ? item.Name : ordinal);
@@ -601,14 +742,32 @@
       else spoilerButton.removeAttribute('aria-describedby');
       active.page.dataset.mistralSeasons = hideSpoilers ? 'private' : 'visible';
       if (!episodes) return;
-      const rows = episodes.map(item => episodeRow(active, item, hideSpoilers, fillerInfo));
+      const rows = episodes.map(item => episodeRow(active, item, hideSpoilers, fillerInfo, showEpisodes));
       let visibleCount = 0;
-      for (const row of rows) {
+      let remainingCount = 0;
+      let remainingTicks = 0;
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const ep = episodes[i];
         const hiddenByFiller = hideFiller && row.dataset.filler === 'true';
         row.hidden = hiddenByFiller;
-        if (!hiddenByFiller) visibleCount++;
+        if (!hiddenByFiller) {
+          visibleCount++;
+          if (ep.UserData?.Played !== true) {
+            remainingCount++;
+            const total = Number(ep.RunTimeTicks) || 0;
+            const pos = Number(ep.UserData?.PlaybackPositionTicks) || 0;
+            remainingTicks += Math.max(0, total - pos);
+          }
+        }
       }
-      count.textContent = `${visibleCount} ${visibleCount === 1 ? labels.episode : labels.episodes}`;
+      const baseCount = `${visibleCount} ${visibleCount === 1 ? labels.episode : labels.episodes}`;
+      const extraCount = visibleCount === 0
+        ? ''
+        : remainingCount === 0
+          ? labels.allWatched
+          : labels.remaining(remainingCount, formatRemainingTime(remainingTicks));
+      count.textContent = extraCount ? `${baseCount} · ${extraCount}` : baseCount;
       list.replaceChildren(...rows);
       list.hidden = visibleCount === 0;
       status.textContent = episodes.length === 0 ? labels.empty : (visibleCount === 0 ? labels.allFiller : '');
@@ -702,6 +861,7 @@
 
   function clear() {
     session?.page?.removeAttribute('data-mistral-detail-pending');
+    document.documentElement.removeAttribute('data-mistral-detail-pending');
     session?.dispose?.();
     session?.hero?.dispose();
     session = undefined;
@@ -717,6 +877,7 @@
     clear();
     const active = session = context;
     active.page.setAttribute('data-mistral-detail-pending', '');
+    document.documentElement.setAttribute('data-mistral-detail-pending', '');
     showFastBackdrop(active.api, active.id);
     try {
       const item = await active.api.getItem(active.user, active.id);
@@ -731,6 +892,7 @@
       }
       if (['Movie', 'Series', 'Season', 'Episode', 'Person'].includes(item.Type)) active.hero = mountDetailHero(active, item);
       active.page.removeAttribute('data-mistral-detail-pending');
+      document.documentElement.removeAttribute('data-mistral-detail-pending');
       if (!['Series', 'Season', 'Episode'].includes(item.Type)) return;
       active.itemType = item.Type;
       active.seriesId = item.Type === 'Series' ? item.Id : item.SeriesId;
@@ -749,6 +911,7 @@
       if (matches(active)) active.dispose = render(active, seasons, first, episodes);
     } catch {
       active.page.removeAttribute('data-mistral-detail-pending');
+      document.documentElement.removeAttribute('data-mistral-detail-pending');
       // The native series page stays available when the API or module cannot load.
     }
   }
@@ -771,6 +934,7 @@
       const detailPage = document.querySelector('#itemDetailPage');
       if (detailPage && getContext()?.key !== session?.key) {
         detailPage.setAttribute('data-mistral-detail-pending', '');
+        document.documentElement.setAttribute('data-mistral-detail-pending', '');
       }
       const id = new URLSearchParams(query).get('id');
       if (id && window.ApiClient) showFastBackdrop(window.ApiClient, id);
@@ -780,20 +944,36 @@
       return;
     }
     document.querySelector('#itemDetailPage[data-mistral-detail-pending]')?.removeAttribute('data-mistral-detail-pending');
+    document.documentElement.removeAttribute('data-mistral-detail-pending');
     queue();
   }
 
-  const observer = new MutationObserver(records => {
-    if (records.some(record => !record.target.closest?.('.mistral-seasons, .mistral-seasons__jump, .mistral-select'))) queue();
-  });
-  observer.observe(document.documentElement, {
-    childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']
-  });
-  window.addEventListener('hashchange', onRouteChange);
-  window.addEventListener('popstate', onRouteChange);
+  const bus = window.MistralBus;
+  let observer = null;
+  let unsubDom = null;
+  let unsubRoute = null;
+  if (bus) {
+    unsubDom = bus.on('dom', () => {
+      if (!session && !/^#!?\/details\b/.test(location.hash)) return;
+      queue();
+    });
+    unsubRoute = bus.on('route', onRouteChange);
+  } else {
+    observer = new MutationObserver(records => {
+      if (!session && !/^#!?\/details\b/.test(location.hash)) return;
+      if (records.some(record => !record.target.closest?.('.mistral-seasons, .mistral-seasons__jump, .mistral-select, .itemsContainer, .card'))) queue();
+    });
+    observer.observe(document.documentElement, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']
+    });
+    window.addEventListener('hashchange', onRouteChange);
+    window.addEventListener('popstate', onRouteChange);
+  }
   window.MistralSeasons = {
     destroy() {
-      observer.disconnect();
+      observer?.disconnect();
+      unsubDom?.();
+      unsubRoute?.();
       window.removeEventListener('hashchange', onRouteChange);
       window.removeEventListener('popstate', onRouteChange);
       clearTimeout(queuedUpdate);

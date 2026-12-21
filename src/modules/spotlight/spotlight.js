@@ -12,10 +12,12 @@
   const german = (config.language ?? navigator.language).toLowerCase().startsWith('de');
   const labels = german ? {
     spotlight: 'Aus deiner Mediathek', details: 'Details', movie: 'Film', series: 'Serie',
-    browse: 'Titel auswählen', rating: 'Community-Bewertung', critics: 'Kritik'
+    browse: 'Titel auswählen', rating: 'Community-Bewertung', critics: 'Kritik',
+    highlights: 'Ungesehene Highlights', scrollLeft: 'Nach links scrollen', scrollRight: 'Nach rechts scrollen'
   } : {
     spotlight: 'From your library', details: 'Details', movie: 'Film', series: 'Series',
-    browse: 'Select a title', rating: 'Community rating', critics: 'Critics'
+    browse: 'Select a title', rating: 'Community rating', critics: 'Critics',
+    highlights: 'Unwatched Highlights', scrollLeft: 'Scroll left', scrollRight: 'Scroll right'
   };
   const scoreFormat = new Intl.NumberFormat(german ? 'de' : 'en', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const styles = document.createElement('style');
@@ -27,6 +29,7 @@
   let queuedUpdate;
   let destroyed = false;
   let recentItems;
+  let recentHighlights;
   let firstArtwork;
   let firstLogo;
 
@@ -43,11 +46,12 @@
 
   function imageWidth(media) {
     const { width, height } = media.getBoundingClientRect();
-    const pixels = Math.max(width, height * 16 / 9) * (window.devicePixelRatio || 1);
-    return [640, 960, 1280, 1920, 2560, 3840].find(size => size >= pixels) ?? 3840;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const pixels = Math.max(width, height * 16 / 9) * dpr;
+    return [640, 960, 1280, 1600, 1920].find(size => size >= pixels) ?? 1920;
   }
 
-  function loadImage(url, signal, name = 'image') {
+  function loadImage(url, signal, name = 'image', priority = '') {
     return new Promise(resolve => {
       if (signal.aborted) {
         resolve();
@@ -57,6 +61,9 @@
       const image = el('img', name);
       image.alt = '';
       image.decoding = 'async';
+      if (priority) {
+        try { image.fetchPriority = priority; } catch {}
+      }
       function finish(result) {
         image.onload = image.onerror = null;
         signal.removeEventListener('abort', abort);
@@ -82,8 +89,8 @@
     let bestScore = 0;
     for (const source of sources) {
       if (signal.aborted) break;
-      const maxWidth = source.type === 'Backdrop' ? width : Math.min(width, 1280);
-      const image = await loadImage(api.getImageUrl(item.Id, { ...source, maxWidth, quality: 92 }), signal);
+      const maxWidth = source.type === 'Backdrop' ? width : Math.min(width, 960);
+      const image = await loadImage(api.getImageUrl(item.Id, { ...source, maxWidth, quality: 82 }), signal, 'image', 'high');
       if (!image?.naturalHeight) continue;
 
       const isWide = image.naturalWidth >= image.naturalHeight * 1.25;
@@ -93,7 +100,7 @@
         best = image;
         bestScore = score;
       }
-      if (isWide && image.naturalWidth >= width * .65) break;
+      if (isWide && image.naturalWidth >= Math.min(960, width * .55)) break;
     }
 
     if (best?.decode) await best.decode().catch(() => {});
@@ -154,6 +161,7 @@
     hero.append(media);
     host.classList.add('mistral-spotlight-host');
     host.prepend(hero);
+    document.body?.setAttribute('data-mistral-spotlight-active', '');
     const background = document.querySelector('.backgroundContainer');
     const nativeColor = background && getComputedStyle(background).backgroundColor;
     if (nativeColor && nativeColor !== 'rgba(0, 0, 0, 0)') {
@@ -183,16 +191,30 @@
         hero.style.setProperty('--spotlight-fit-height', fit);
       }
     }
+    let alignFrame;
+    let alignTimer;
+    function scheduleAlign() {
+      if (alignTimer !== undefined || alignFrame !== undefined) return;
+      alignTimer = setTimeout(() => {
+        alignTimer = undefined;
+        alignFrame = requestAnimationFrame(() => {
+          alignFrame = undefined;
+          alignToViewport();
+        });
+      }, 120);
+    }
     alignToViewport();
-    const layout = new ResizeObserver(alignToViewport);
+    const layout = new ResizeObserver(scheduleAlign);
     layout.observe(page);
-    layout.observe(host);
     const header = document.querySelector('header.MuiAppBar-root, .skinHeader');
     if (header) layout.observe(header);
 
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let parallaxFrame;
-    function parallaxEnabled() {
+    let parallaxOn = true;
+    let lastTransform = '';
+    let parallaxListening = false;
+    function readParallaxSetting() {
       if (tv || reduceMotion.matches) return false;
       try {
         const api = window.ApiClient;
@@ -202,42 +224,71 @@
       } catch {}
       return true;
     }
+    function applyMediaTransform(transform) {
+      if (transform === lastTransform) return;
+      lastTransform = transform;
+      for (const child of media.children) {
+        child.style.transform = transform;
+      }
+    }
     function updateParallax() {
       parallaxFrame = undefined;
-      if (!parallaxEnabled()) {
-        hero.style.setProperty('--spotlight-parallax', '0px');
-        hero.style.setProperty('--spotlight-scale', '1');
+      if (!parallaxOn) {
+        applyMediaTransform('translate3d(0, 0px, 0) scale(1)');
         return;
       }
       const scrollY = Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0);
       const maxShift = Math.round(Math.max(110, Math.min(220, window.innerHeight * 0.16)));
       const shift = Math.min(maxShift, Math.round(scrollY * 0.34 * 10) / 10);
       const progress = Math.min(1, scrollY / Math.max(480, window.innerHeight * 0.8));
-      hero.style.setProperty('--spotlight-parallax', `${shift}px`);
-      hero.style.setProperty('--spotlight-scale', (1.14 + progress * 0.06).toFixed(4));
+      applyMediaTransform(`translate3d(0, ${shift}px, 0) scale(${(1.14 + progress * 0.06).toFixed(4)})`);
     }
     function scheduleParallax() {
       if (parallaxFrame === undefined) parallaxFrame = requestAnimationFrame(updateParallax);
     }
+    function syncParallaxListeners() {
+      if (parallaxOn && !parallaxListening) {
+        window.addEventListener('scroll', scheduleParallax, { passive: true });
+        window.addEventListener('resize', scheduleParallax, { passive: true });
+        parallaxListening = true;
+      } else if (!parallaxOn && parallaxListening) {
+        window.removeEventListener('scroll', scheduleParallax);
+        window.removeEventListener('resize', scheduleParallax);
+        parallaxListening = false;
+      }
+    }
     function onSettingsChanged() {
-      alignToViewport();
+      parallaxOn = readParallaxSetting();
+      syncParallaxListeners();
+      scheduleAlign();
       scheduleParallax();
     }
-    window.addEventListener('scroll', scheduleParallax, { passive: true });
-    window.addEventListener('resize', scheduleParallax, { passive: true });
+    parallaxOn = readParallaxSetting();
+    syncParallaxListeners();
     window.addEventListener('mistral:settings-changed', onSettingsChanged);
+    if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', onSettingsChanged);
     updateParallax();
 
     return {
-      hero, media, alignToViewport,
+      hero, media, alignToViewport: scheduleAlign,
+      syncMediaTransform(node) {
+        if (node && lastTransform) node.style.transform = lastTransform;
+      },
       dispose() {
-        window.removeEventListener('scroll', scheduleParallax);
-        window.removeEventListener('resize', scheduleParallax);
+        if (parallaxListening) {
+          window.removeEventListener('scroll', scheduleParallax);
+          window.removeEventListener('resize', scheduleParallax);
+          parallaxListening = false;
+        }
         window.removeEventListener('mistral:settings-changed', onSettingsChanged);
+        if (reduceMotion.removeEventListener) reduceMotion.removeEventListener('change', onSettingsChanged);
         if (parallaxFrame !== undefined) cancelAnimationFrame(parallaxFrame);
+        if (alignFrame !== undefined) cancelAnimationFrame(alignFrame);
+        clearTimeout(alignTimer);
         layout.disconnect();
         hero.remove();
         host.classList.remove('mistral-spotlight-host');
+        document.body?.removeAttribute('data-mistral-spotlight-active');
       }
     };
   }
@@ -247,7 +298,7 @@
     const previousFocus = document.activeElement;
     const setInitialFocus = tv && window.scrollY < 2 &&
       (previousFocus === document.body || host.contains(previousFocus));
-    const { hero, media, alignToViewport } = spotlight;
+    const { hero, media, alignToViewport, syncMediaTransform } = spotlight;
 
     const body = el('div', 'body');
     const title = el('h2', 'title');
@@ -456,6 +507,7 @@
           if (!paused && items.length > 1) change(1);
         });
         video = preview;
+        syncMediaTransform(preview);
         media.append(preview);
         // Use the active Jellyfin connection's normal authenticated stream URL.
         // No remote or embedded third-party trailer is loaded.
@@ -490,6 +542,7 @@
 
     function displayArtwork(nextImage) {
       settleArtwork();
+      if (nextImage) syncMediaTransform(nextImage);
       if (nextImage && image && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         outgoingImage = image;
         image = nextImage;
@@ -548,7 +601,7 @@
       const artworkKey = JSON.stringify([api.serverId(), user, item.Id, requestedWidth,
         item.BackdropImageTags, item.ImageTags?.Primary]);
       const logoTag = item.ImageTags?.Logo;
-      const logoWidth = Math.max(240, Math.min(1280, Math.ceil(Math.min(520, body.getBoundingClientRect().width) * (window.devicePixelRatio || 1))));
+      const logoWidth = Math.max(240, Math.min(720, Math.ceil(Math.min(520, body.getBoundingClientRect().width) * Math.min(window.devicePixelRatio || 1, 1.5))));
       const logoKey = JSON.stringify([api.serverId(), user, item.Id, logoTag, logoWidth]);
       const cachedLogo = logoTag && firstLogo?.key === logoKey &&
         (!firstLogo.image.isConnected || title.contains(firstLogo.image)) ? firstLogo.image : undefined;
@@ -695,9 +748,96 @@
     return user && host ? { api, user, host, key: `${api.serverId()}:${user}` } : null;
   }
 
+  function renderHighlights(host, api, items) {
+    host.querySelector('.mistral-highlights')?.remove();
+    if (!items.length) return () => {};
+    const container = host.querySelector('.homeSectionsContainer');
+    if (!container) return () => {};
+
+    const section = document.createElement('section');
+    section.className = 'verticalSection mistral-highlights';
+    section.setAttribute('aria-label', labels.highlights);
+
+    const head = document.createElement('div');
+    head.className = 'mistral-highlights__header';
+    const heading = document.createElement('h2');
+    heading.className = 'sectionTitle mistral-highlights__heading';
+    heading.textContent = labels.highlights;
+
+    const nav = document.createElement('div');
+    nav.className = 'mistral-highlights__nav';
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'mistral-highlights__scroll';
+    prevBtn.setAttribute('aria-label', labels.scrollLeft);
+    prevBtn.textContent = '‹';
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'mistral-highlights__scroll';
+    nextBtn.setAttribute('aria-label', labels.scrollRight);
+    nextBtn.textContent = '›';
+    nav.append(prevBtn, nextBtn);
+    head.append(heading, nav);
+
+    const strip = document.createElement('div');
+    strip.className = 'mistral-highlights__strip';
+
+    for (const item of items) {
+      const card = document.createElement('a');
+      card.className = 'mistral-highlights__card';
+      card.dataset.id = item.Id;
+      card.href = `#/details?id=${encodeURIComponent(item.Id)}&serverId=${encodeURIComponent(api.serverId())}`;
+
+      const art = document.createElement('span');
+      art.className = 'mistral-highlights__art';
+      const img = document.createElement('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.src = api.getImageUrl(item.Id, {
+        type: 'Primary',
+        tag: item.ImageTags.Primary,
+        maxWidth: 300,
+        quality: 80
+      });
+      img.addEventListener('error', () => img.remove(), { once: true });
+      art.append(img);
+
+      if (Number.isFinite(item.CommunityRating) && item.CommunityRating > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'mistral-highlights__rating';
+        badge.textContent = `★ ${scoreFormat.format(item.CommunityRating)}`;
+        art.append(badge);
+      }
+
+      const name = document.createElement('span');
+      name.className = 'mistral-highlights__name';
+      name.textContent = item.Name;
+
+      const meta = document.createElement('span');
+      meta.className = 'mistral-highlights__meta';
+      meta.textContent = [item.ProductionYear, item.Type === 'Movie' ? labels.movie : labels.series].filter(Boolean).join(' · ');
+
+      card.append(art, name, meta);
+      strip.append(card);
+    }
+
+    const scrollByStep = dir => {
+      const step = Math.max(320, Math.round(strip.clientWidth * 0.78));
+      strip.scrollBy({ left: dir * step, behavior: 'smooth' });
+    };
+    prevBtn.addEventListener('click', () => scrollByStep(-1));
+    nextBtn.addEventListener('click', () => scrollByStep(1));
+
+    section.append(head, strip);
+    container.prepend(section);
+    return () => section.remove();
+  }
+
   function clear() {
     clearTimeout(session?.retry);
     session?.dispose?.();
+    session?.disposeHighlights?.();
     session?.spotlight?.dispose();
     session = undefined;
   }
@@ -749,6 +889,38 @@
       const selectedItems = items.slice(0, limit);
       recentItems = { key: active.key, api: active.api, items: selectedItems };
       setItems(active, selectedItems);
+
+      if (recentHighlights?.key === active.key && recentHighlights.api === active.api) {
+        active.disposeHighlights?.();
+        active.disposeHighlights = renderHighlights(active.host, active.api, recentHighlights.items);
+      } else {
+        active.api.getItems(active.user, {
+          IncludeItemTypes: 'Movie,Series',
+          Recursive: true,
+          IsPlayed: false,
+          MinCommunityRating: 7.4,
+          SortBy: 'Random',
+          Limit: 24,
+          EnableImageTypes: 'Primary',
+          ImageTypeLimit: 1,
+          EnableImages: true,
+          EnableUserData: true,
+          EnableTotalRecordCount: false
+        }).then(hiRes => {
+          const check = getContext();
+          if (session !== active || check?.key !== active.key || check?.host !== active.host) return;
+          const picks = (hiRes.Items ?? []).filter(item =>
+            item.Id && item.Name && item.ImageTags?.Primary &&
+            !item.IsPlaceHolder && item.LocationType !== 'Virtual' &&
+            !item.UserData?.Played && !(item.UserData?.PlayedPercentage > 0) &&
+            !(item.UserData?.PlaybackPositionTicks > 0) &&
+            Number.isFinite(item.CommunityRating) && item.CommunityRating >= 7.4
+          ).slice(0, 14);
+          recentHighlights = { key: active.key, api: active.api, items: picks };
+          active.disposeHighlights?.();
+          active.disposeHighlights = renderHighlights(active.host, active.api, picks);
+        }).catch(() => {});
+      }
     } catch {
       // An unavailable or restricted library should leave the normal page usable.
       if (session === active) {
@@ -772,17 +944,28 @@
     });
   }
 
-  const observer = new MutationObserver(records => {
-    if (records.some(record => !record.target.closest?.('.mistral-spotlight'))) queue();
-  });
-  observer.observe(document.documentElement, {
-    childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']
-  });
-  window.addEventListener('hashchange', queue);
+  const bus = window.MistralBus;
+  let observer = null;
+  let unsubDom = null;
+  let unsubRoute = null;
+  if (bus) {
+    unsubDom = bus.on('dom', queue);
+    unsubRoute = bus.on('route', queue);
+  } else {
+    observer = new MutationObserver(records => {
+      if (records.some(record => !record.target.closest?.('.mistral-spotlight, .itemsContainer, .card'))) queue();
+    });
+    observer.observe(document.documentElement, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']
+    });
+    window.addEventListener('hashchange', queue);
+  }
   window.MistralSpotlight = {
     destroy() {
       destroyed = true;
-      observer.disconnect();
+      observer?.disconnect();
+      unsubDom?.();
+      unsubRoute?.();
       window.removeEventListener('hashchange', queue);
       clear();
       recentItems = undefined;

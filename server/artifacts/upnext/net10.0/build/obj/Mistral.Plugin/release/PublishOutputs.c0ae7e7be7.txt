@@ -1,0 +1,3 @@
+/repo/server/artifacts/upnext/net10.0/publish/Mistral.Plugin.upnext.dll
+/repo/server/artifacts/upnext/net10.0/publish/Mistral.Plugin.upnext.deps.json
+/repo/server/artifacts/upnext/net10.0/publish/Mistral.Plugin.upnext.pdb

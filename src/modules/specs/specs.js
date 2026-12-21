@@ -645,17 +645,33 @@
     queue();
   }
 
-  const observer = new MutationObserver(records => {
-    if (records.some(record => !record.target.closest?.('.mistral-specs'))) queue();
-  });
-  observer.observe(document.documentElement, {
-    childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']
-  });
-  window.addEventListener('hashchange', onRouteChange);
+  const bus = window.MistralBus;
+  let observer = null;
+  let unsubDom = null;
+  let unsubRoute = null;
+  if (bus) {
+    unsubDom = bus.on('dom', () => {
+      if (!session && !/^#!?\/details\b/.test(location.hash)) return;
+      if (session?.host?.isConnected && !session.page.classList.contains('hide') && location.hash.includes(session.id)) return;
+      queue();
+    });
+    unsubRoute = bus.on('route', onRouteChange);
+  } else {
+    observer = new MutationObserver(records => {
+      if (!session && !/^#!?\/details\b/.test(location.hash)) return;
+      if (records.some(record => !record.target.closest?.('.mistral-specs, .itemsContainer, .card'))) queue();
+    });
+    observer.observe(document.documentElement, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']
+    });
+    window.addEventListener('hashchange', onRouteChange);
+  }
 
   window.MistralSpecs = {
     destroy() {
-      observer.disconnect();
+      observer?.disconnect();
+      unsubDom?.();
+      unsubRoute?.();
       window.removeEventListener('hashchange', onRouteChange);
       clearTimeout(scheduled);
       clear();

@@ -133,7 +133,7 @@
     if (type === 'Backdrop') tag = item.BackdropImageTags?.[0];
     else tag = item.ImageTags?.[type];
     if (!tag) return '';
-    return api.getImageUrl(item.Id, { type, tag, maxWidth, quality: 85 });
+    return api.getImageUrl(item.Id, { type, tag, maxWidth, quality: 80 });
   }
 
   function makeImg(src, className) {
@@ -391,9 +391,9 @@
         card.classList.add('show-focus');
 
         const art = el('div', 'card-art');
-        const src = itemImage(api, boxSet, 'Backdrop', 640)
-          || itemImage(api, boxSet, 'Thumb', 640)
-          || itemImage(api, boxSet, 'Primary', 480);
+        const src = itemImage(api, boxSet, 'Backdrop', 480)
+          || itemImage(api, boxSet, 'Thumb', 480)
+          || itemImage(api, boxSet, 'Primary', 360);
         const img = makeImg(src, 'card-img');
         if (img) art.append(img);
 
@@ -1000,22 +1000,33 @@
     if (frame === undefined) frame = requestAnimationFrame(sync);
   }
 
-  const observer = new MutationObserver(records => {
-    if (records.some(record => record.type === 'childList' || record.attributeName === 'data-mistral-taskbar' || record.target.id === 'homeTab' || record.target.id === 'itemDetailPage')) {
-      schedule();
-    }
-  });
-  observer.observe(document.body, {
-    childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-mistral-taskbar']
-  });
-  window.addEventListener('hashchange', schedule);
+  const bus = window.MistralBus;
+  let observer = null;
+  let unsubDom = null;
+  let unsubRoute = null;
+  if (bus) {
+    unsubDom = bus.on('dom', schedule);
+    unsubRoute = bus.on('route', schedule);
+  } else {
+    observer = new MutationObserver(records => {
+      if (records.some(record => (record.type === 'childList' && !record.target.closest?.('.itemsContainer, .card')) || record.attributeName === 'data-mistral-taskbar' || record.target.id === 'homeTab' || record.target.id === 'itemDetailPage')) {
+        schedule();
+      }
+    });
+    observer.observe(document.body, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-mistral-taskbar']
+    });
+    window.addEventListener('hashchange', schedule);
+  }
 
   window.MistralCollections = {
     openCollectionById(id) {
       mounted?.openById(id);
     },
     destroy() {
-      observer.disconnect();
+      observer?.disconnect();
+      unsubDom?.();
+      unsubRoute?.();
       window.removeEventListener('hashchange', schedule);
       if (frame !== undefined) cancelAnimationFrame(frame);
       mounted?.destroy();

@@ -1,0 +1,13 @@
+/repo/server/artifacts/preview/net10.0/build/bin/Mistral.Plugin/release/Mistral.Plugin.preview.deps.json
+/repo/server/artifacts/preview/net10.0/build/bin/Mistral.Plugin/release/Mistral.Plugin.preview.dll
+/repo/server/artifacts/preview/net10.0/build/bin/Mistral.Plugin/release/Mistral.Plugin.preview.pdb
+/repo/server/artifacts/preview/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.csproj.AssemblyReference.cache
+/repo/server/artifacts/preview/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.GeneratedMSBuildEditorConfig.editorconfig
+/repo/server/artifacts/preview/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.AssemblyInfoInputs.cache
+/repo/server/artifacts/preview/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.AssemblyInfo.cs
+/repo/server/artifacts/preview/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.csproj.CoreCompileInputs.cache
+/repo/server/artifacts/preview/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.sourcelink.json
+/repo/server/artifacts/preview/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.preview.dll
+/repo/server/artifacts/preview/net10.0/build/obj/Mistral.Plugin/release/refint/Mistral.Plugin.preview.dll
+/repo/server/artifacts/preview/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.preview.pdb
+/repo/server/artifacts/preview/net10.0/build/obj/Mistral.Plugin/release/ref/Mistral.Plugin.preview.dll

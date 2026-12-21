@@ -1141,8 +1141,19 @@
     });
   }
 
-  const observer = new MutationObserver(schedule);
-  observer.observe(document.body, { childList: true, subtree: true });
-  window.addEventListener('hashchange', schedule);
+  const bus = window.MistralBus;
+  if (bus) {
+    bus.on('dom', () => {
+      const route = location.hash.replace(/^#!?/, '').split('?')[0];
+      if (!attached && !/^\/?search\/?$/.test(route)) return;
+      if (attached?.page?.isConnected && /^\/?search\/?$/.test(route) && !attached.page.classList.contains('hide')) return;
+      schedule();
+    });
+    bus.on('route', schedule);
+  } else {
+    const observer = new MutationObserver(schedule);
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('hashchange', schedule);
+  }
   schedule();
 })();

@@ -167,12 +167,11 @@
     host.setAttribute('aria-hidden', 'true');
     const studio = document.createElement('div');
     studio.className = 'mistral-ambient__studio';
-    const layerA = document.createElement('img');
-    const layerB = document.createElement('img');
-    for (const img of [layerA, layerB]) {
-      img.className = 'mistral-ambient__layer';
-      img.alt = '';
-      img.decoding = 'async';
+    const layerA = document.createElement('canvas');
+    const layerB = document.createElement('canvas');
+    for (const canvas of [layerA, layerB]) {
+      canvas.className = 'mistral-ambient__layer';
+      canvas.setAttribute('aria-hidden', 'true');
     }
     const vignette = document.createElement('div');
     vignette.className = 'mistral-ambient__vignette';
@@ -184,6 +183,8 @@
     let lastSettingsKey = settingsKey();
     let mode = loadSettings().libraryBackground;
     host.dataset.mode = mode;
+    let ambientActive = false;
+    let cachedPage = null;
     let activeLayer = 0;
     let currentId = '';
     let currentUrl = '';
@@ -192,6 +193,7 @@
     let staleUntil = 0;
     let hoverTimer;
     let seedTimer;
+    let scrollCooldownUntil = 0;
     let loadSeq = 0;
     const failedBackdrops = new Set();
 
@@ -212,10 +214,44 @@
     function imageUrlFor(itemId, fallbackPrimary) {
       const api = window.ApiClient;
       if (!api || !itemId || !/^[A-Za-z0-9-]{1,64}$/.test(itemId)) return '';
+      const isGlow = mode === 'glow';
       if (!fallbackPrimary && !failedBackdrops.has(itemId)) {
-        return api.getImageUrl(itemId, { type: 'Backdrop', index: 0, maxWidth: 1920, quality: 80 });
+        return api.getImageUrl(itemId, { type: 'Backdrop', index: 0, maxWidth: isGlow ? 96 : 240, quality: isGlow ? 50 : 60 });
       }
-      return api.getImageUrl(itemId, { type: 'Primary', maxWidth: 640, quality: 80 });
+      return api.getImageUrl(itemId, { type: 'Primary', maxWidth: isGlow ? 96 : 200, quality: 60 });
+    }
+
+    function detailBackdropUrlFor(itemId) {
+      const api = window.ApiClient;
+      if (!api || !itemId || !/^[A-Za-z0-9-]{1,64}$/.test(itemId)) return '';
+      return api.getImageUrl(itemId, { type: 'Backdrop', index: 0, maxWidth: 1600, quality: 78 });
+    }
+
+    function paintAmbientCanvas(canvas, img, isGlow) {
+      const w = isGlow ? 96 : 240;
+      const h = isGlow ? 54 : 135;
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
+      const ctx = canvas.getContext('2d', { alpha: false });
+      if (!ctx) return false;
+      const iw = img.naturalWidth || w;
+      const ih = img.naturalHeight || h;
+      const scale = Math.max(w / iw, h / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      const dx = (w - dw) * 0.5;
+      const dy = (h - dh) * 0.22;
+      ctx.save();
+      ctx.fillStyle = '#080809';
+      ctx.fillRect(0, 0, w, h);
+      try {
+        ctx.filter = isGlow
+          ? 'blur(8px) saturate(1.75) brightness(0.86)'
+          : 'blur(3px) saturate(1.15) brightness(0.72)';
+      } catch {}
+      ctx.drawImage(img, dx, dy, dw, dh);
+      ctx.restore();
+      return true;
     }
 
     function clearLayers() {
@@ -239,10 +275,11 @@
       const prev = activeLayer === 0 ? layerA : layerB;
       const probe = new Image();
       probe.decoding = 'async';
+      try { probe.fetchPriority = 'low'; } catch {}
       probe.onload = () => {
         if (seq !== loadSeq || mode === 'studio' || !activeLibraryPage()) return;
         currentUrl = url;
-        next.src = url;
+        paintAmbientCanvas(next, probe, mode === 'glow');
         next.classList.add('mistral-ambient__layer--visible');
         prev.classList.remove('mistral-ambient__layer--visible');
         activeLayer = activeLayer === 0 ? 1 : 0;
@@ -301,8 +338,12 @@
       }
       const page = activeLibraryPage();
       const active = Boolean(page);
-      document.body.toggleAttribute('data-mistral-ambient-active', active);
-      host.dataset.mode = mode;
+      cachedPage = page;
+      if (ambientActive !== active) {
+        ambientActive = active;
+        document.body.toggleAttribute('data-mistral-ambient-active', active);
+      }
+      if (host.dataset.mode !== mode) host.dataset.mode = mode;
       if (active && mode !== 'studio') {
         const escaped = currentId ? CSS.escape(currentId) : '';
         const stillInPage = currentId && Boolean(page.querySelector(`.card[data-id="${escaped}"], .mistral-search__result[data-id="${escaped}"]`));
@@ -315,31 +356,45 @@
       }
     }
 
+    function onScrollActivity() {
+      scrollCooldownUntil = Date.now() + 260;
+      if (hoverTimer) {
+        clearTimeout(hoverTimer);
+        hoverTimer = undefined;
+      }
+    }
+
     function onInteract(event) {
-      if (mode === 'studio') return;
-      const page = activeLibraryPage();
-      if (!page) return;
+      if (!ambientActive || mode === 'studio') return;
+      if (Date.now() < scrollCooldownUntil) return;
       const card = event.target?.closest?.(CARD_SELECTOR);
-      if (!card || !card.dataset.id || !page.contains(card)) return;
+      if (!card || !card.dataset.id) return;
+      const page = cachedPage && cachedPage.isConnected ? cachedPage : activeLibraryPage();
+      if (!page || !page.contains(card)) return;
       const id = card.dataset.id;
       if (id === currentId) return;
       staleFirstId = '';
       clearTimeout(hoverTimer);
-      hoverTimer = setTimeout(() => showItem(id), 100);
+      hoverTimer = setTimeout(() => {
+        hoverTimer = undefined;
+        if (Date.now() >= scrollCooldownUntil) showItem(id);
+      }, 240);
     }
 
     function onPointerDown(event) {
       const card = event.target?.closest?.(CARD_SELECTOR);
       const id = card?.dataset?.id;
       if (!id || failedBackdrops.has(id)) return;
-      const url = imageUrlFor(id, false);
+      const url = detailBackdropUrlFor(id);
       if (url) {
         const warm = new Image();
         warm.decoding = 'async';
+        try { warm.fetchPriority = 'low'; } catch {}
         warm.src = url;
       }
     }
 
+    window.addEventListener('scroll', onScrollActivity, { passive: true });
     document.addEventListener('pointerover', onInteract, { passive: true });
     document.addEventListener('focusin', onInteract, { passive: true });
     document.addEventListener('pointerdown', onPointerDown, { passive: true });
@@ -953,9 +1008,16 @@
       movies: 'Filme gesehen',
       episodes: 'Episoden gesehen',
       thisMonth: 'Diesen Monat',
+      avgRating: 'Ø Bewertung',
+      longestBinge: 'Längster Binge',
+      bingeEpisodes: n => `${n} Ep.`,
+      activity12m: 'Aktivität (12 Monate)',
       topGenres: 'Top-Genres',
       topStudios: 'Top-Studios',
+      topDirectors: 'Top-Regisseure',
+      topActors: 'Top-Schauspieler',
       recentlyWatched: 'Zuletzt gesehen',
+      itemsUnit: n => n === 1 ? '1 Titel' : `${n} Titel`,
       hours: h => `${h} Std.`,
       days: d => `${d} Tage`,
       rank: h => h >= 500 ? 'Heimkino-Legende' : h >= 200 ? 'Kino-Kenner' : h >= 60 ? 'Film-Enthusiast' : h >= 15 ? 'Stammgast' : 'Einsteiger'
@@ -970,9 +1032,16 @@
       movies: 'Movies watched',
       episodes: 'Episodes watched',
       thisMonth: 'This month',
+      avgRating: 'Avg. rating',
+      longestBinge: 'Longest binge',
+      bingeEpisodes: n => `${n} ep.`,
+      activity12m: 'Activity (12 months)',
       topGenres: 'Top genres',
       topStudios: 'Top studios',
+      topDirectors: 'Top directors',
+      topActors: 'Top actors',
       recentlyWatched: 'Recently watched',
+      itemsUnit: n => n === 1 ? '1 title' : `${n} titles`,
       hours: h => `${h} h`,
       days: d => `${d} days`,
       rank: h => h >= 500 ? 'Cinema Legend' : h >= 200 ? 'Cinephile' : h >= 60 ? 'Film Enthusiast' : h >= 15 ? 'Regular' : 'Newcomer'
@@ -1054,9 +1123,9 @@
       const kpis = el('div', 'kpis');
       const cards = [
         [t.watchTime, t.hours(totalHours.toLocaleString(locale)), totalHours >= 48 ? t.days(totalDays) : ''],
-        [t.movies, data.movies.toLocaleString(locale), ''],
-        [t.episodes, data.episodes.toLocaleString(locale), ''],
-        [t.thisMonth, data.thisMonth.toLocaleString(locale), '']
+        [t.movies, data.movies.toLocaleString(locale), data.avgRating ? `★ ${data.avgRating.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${t.avgRating}` : ''],
+        [t.episodes, data.episodes.toLocaleString(locale), data.longestBinge.count >= 2 ? `${t.longestBinge}: ${t.bingeEpisodes(data.longestBinge.count)}` : ''],
+        [t.thisMonth, data.thisMonth.toLocaleString(locale), data.longestBinge.date && data.longestBinge.count >= 2 ? data.longestBinge.date : '']
       ];
       for (const [label, value, sub] of cards) {
         const card = el('div', 'kpi');
@@ -1065,6 +1134,26 @@
         kpis.append(card);
       }
       body.append(kpis);
+
+      if (data.months.length) {
+        const sec = el('div', 'section');
+        sec.append(el('h3', 'heading', t.activity12m));
+        const maxMonth = Math.max(1, ...data.months.map(m => m.count));
+        const grid = el('div', 'heatmap');
+        for (const m of data.months) {
+          const level = m.count === 0 ? 0 : Math.min(4, Math.ceil((m.count / maxMonth) * 4));
+          const cell = el('div', 'heat-cell');
+          cell.dataset.level = String(level);
+          cell.title = `${m.fullLabel}: ${t.itemsUnit(m.count)}`;
+          cell.append(
+            el('span', 'heat-val', m.count ? String(m.count) : '·'),
+            el('span', 'heat-label', m.label)
+          );
+          grid.append(cell);
+        }
+        sec.append(grid);
+        body.append(sec);
+      }
 
       const cols = el('div', 'cols');
       if (data.genres.length) {
@@ -1100,6 +1189,24 @@
         cols.append(sec);
       }
       if (cols.childNodes.length) body.append(cols);
+
+      const peopleCols = el('div', 'cols');
+      const renderChipSection = (headingText, entries) => {
+        if (!entries.length) return;
+        const sec = el('div', 'section');
+        sec.append(el('h3', 'heading', headingText));
+        const chips = el('div', 'chips');
+        entries.forEach(([name, count], idx) => {
+          const chip = el('span', 'chip');
+          chip.append(el('span', 'chip-rank', `#${idx + 1}`), document.createTextNode(` ${name}`), el('span', 'chip-count', String(count)));
+          chips.append(chip);
+        });
+        sec.append(chips);
+        peopleCols.append(sec);
+      };
+      renderChipSection(t.topDirectors, data.directors);
+      renderChipSection(t.topActors, data.actors);
+      if (peopleCols.childNodes.length) body.append(peopleCols);
 
       if (data.recent.length && api) {
         const sec = el('div', 'section');
@@ -1144,7 +1251,7 @@
             IncludeItemTypes: 'Movie',
             Filters: 'IsPlayed',
             Recursive: true,
-            Fields: 'Genres,Studios,RunTimeTicks',
+            Fields: 'Genres,Studios,RunTimeTicks,People,CommunityRating',
             Limit: 1000,
             EnableUserData: true,
             EnableTotalRecordCount: true
@@ -1167,20 +1274,71 @@
 
         let totalTicks = 0;
         let thisMonth = 0;
+        let ratingSum = 0;
+        let ratingCount = 0;
         const genreCounts = new Map();
         const studioCounts = new Map();
+        const directorCounts = new Map();
+        const actorCounts = new Map();
+        const monthCounts = new Map();
+        const episodeDayCounts = new Map();
         const combined = [...moviesList, ...episodesList];
+
+        for (const it of moviesList) {
+          if (Number.isFinite(it.CommunityRating) && it.CommunityRating > 0 && it.CommunityRating <= 10) {
+            ratingSum += it.CommunityRating;
+            ratingCount++;
+          }
+          for (const p of it.People || []) {
+            if (!p?.Name) continue;
+            if (p.Type === 'Director') directorCounts.set(p.Name, (directorCounts.get(p.Name) || 0) + 1);
+            else if (p.Type === 'Actor') actorCounts.set(p.Name, (actorCounts.get(p.Name) || 0) + 1);
+          }
+        }
 
         for (const it of combined) {
           totalTicks += Number(it.RunTimeTicks) || 0;
           const lp = it.UserData?.LastPlayedDate || '';
-          if (lp.startsWith(ym)) thisMonth++;
+          if (lp) {
+            const monthKey = lp.slice(0, 7);
+            monthCounts.set(monthKey, (monthCounts.get(monthKey) || 0) + 1);
+            if (lp.startsWith(ym)) thisMonth++;
+            if (it.Type === 'Episode') {
+              const dayKey = lp.slice(0, 10);
+              episodeDayCounts.set(dayKey, (episodeDayCounts.get(dayKey) || 0) + 1);
+            }
+          }
           for (const g of it.Genres || []) {
             genreCounts.set(g, (genreCounts.get(g) || 0) + 1);
           }
           for (const s of it.Studios || []) {
             const name = typeof s === 'string' ? s : s?.Name;
             if (name) studioCounts.set(name, (studioCounts.get(name) || 0) + 1);
+          }
+        }
+
+        const monthFmt = new Intl.DateTimeFormat(german ? 'de-DE' : 'en-US', { month: 'short' });
+        const fullMonthFmt = new Intl.DateTimeFormat(german ? 'de-DE' : 'en-US', { month: 'long', year: 'numeric' });
+        const months = [];
+        for (let offset = 11; offset >= 0; offset--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          months.push({
+            key,
+            label: monthFmt.format(d).replace('.', ''),
+            fullLabel: fullMonthFmt.format(d),
+            count: monthCounts.get(key) || 0
+          });
+        }
+
+        let longestBinge = { count: 0, date: '' };
+        for (const [dayKey, count] of episodeDayCounts) {
+          if (count > longestBinge.count) {
+            const parsed = Date.parse(dayKey);
+            const label = Number.isFinite(parsed)
+              ? new Date(parsed).toLocaleDateString(german ? 'de-DE' : 'en-US', { day: '2-digit', month: 'short', year: '2-digit' })
+              : dayKey;
+            longestBinge = { count, date: label };
           }
         }
 
@@ -1212,8 +1370,13 @@
           episodes: Number(epRes.TotalRecordCount) || episodesList.length,
           totalTicks,
           thisMonth,
+          avgRating: ratingCount ? ratingSum / ratingCount : 0,
+          longestBinge,
+          months,
           genres: [...genreCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5),
           studios: [...studioCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6),
+          directors: [...directorCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5),
+          actors: [...actorCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6),
           recent
         };
         cache = { userId, ts: Date.now(), data };
@@ -1276,7 +1439,455 @@
       const paper = list.closest('.MuiMenu-paper');
       if (paper) requestAnimationFrame(() => { paper.scrollTop = 0; });
     });
-    menuObserver.observe(document.body, { childList: true, subtree: true });
+    menuObserver.observe(document.body, { childList: true });
+
+    return { open, close, id: dialog.id };
+  }
+
+  function createShortcutsDialog() {
+    const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang || navigator.language);
+    const t = german ? {
+      title: 'Tastatur-Shortcuts',
+      subtitle: 'Schneller durch Mistral und den Video-Player navigieren.',
+      close: 'Schließen',
+      groups: [
+        {
+          heading: 'Navigation & Mistral',
+          items: [
+            [['Ctrl', 'K'], 'Command Palette öffnen / schließen'],
+            [['/'], 'Schnellsuche / Command Palette öffnen'],
+            [['?'], 'Diese Shortcut-Übersicht öffnen / schließen'],
+            [['Esc'], 'Aktiven Dialog oder Overlay schließen'],
+            [['Tab'], 'Zum nächsten interaktiven Element springen'],
+            [['Enter'], 'Fokussierten Titel oder Aktion öffnen']
+          ]
+        },
+        {
+          heading: 'Video-Player',
+          items: [
+            [['Space', 'K'], 'Wiedergabe starten / pausieren'],
+            [['F'], 'Vollbild umschalten'],
+            [['M'], 'Ton stummschalten'],
+            [['←', '→'], '10 Sekunden zurück / vor'],
+            [['↑', '↓'], 'Lautstärke anpassen'],
+            [['C'], 'Untertitel umschalten']
+          ]
+        }
+      ]
+    } : {
+      title: 'Keyboard Shortcuts',
+      subtitle: 'Navigate Mistral and the video player faster.',
+      close: 'Close',
+      groups: [
+        {
+          heading: 'Navigation & Mistral',
+          items: [
+            [['Ctrl', 'K'], 'Open or close Command Palette'],
+            [['/'], 'Open quick search / Command Palette'],
+            [['?'], 'Open or close this shortcuts guide'],
+            [['Esc'], 'Close active dialog or overlay'],
+            [['Tab'], 'Move to next interactive control'],
+            [['Enter'], 'Open focused title or control']
+          ]
+        },
+        {
+          heading: 'Video Player',
+          items: [
+            [['Space', 'K'], 'Play or pause playback'],
+            [['F'], 'Toggle fullscreen'],
+            [['M'], 'Mute or unmute audio'],
+            [['←', '→'], 'Seek backward / forward 10s'],
+            [['↑', '↓'], 'Adjust volume'],
+            [['C'], 'Toggle subtitles']
+          ]
+        }
+      ]
+    };
+
+    const dialog = document.createElement('dialog');
+    dialog.className = 'mistral-settings mistral-shortcuts';
+    dialog.id = 'mistral-shortcuts-dialog';
+    dialog.setAttribute('aria-label', t.title);
+
+    const header = document.createElement('header');
+    header.className = 'mistral-settings__header';
+    const titleWrap = document.createElement('div');
+    const titleEl = document.createElement('h2');
+    titleEl.className = 'mistral-settings__title';
+    titleEl.textContent = t.title;
+    const subEl = document.createElement('p');
+    subEl.className = 'mistral-shortcuts__sub';
+    subEl.textContent = t.subtitle;
+    titleWrap.append(titleEl, subEl);
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'mistral-settings__close';
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', t.close);
+    header.append(titleWrap, closeBtn);
+
+    const grid = document.createElement('div');
+    grid.className = 'mistral-shortcuts__grid';
+    for (const group of t.groups) {
+      const sec = document.createElement('section');
+      sec.className = 'mistral-stats__section';
+      const h3 = document.createElement('h3');
+      h3.className = 'mistral-stats__heading';
+      h3.textContent = group.heading;
+      const list = document.createElement('ul');
+      list.className = 'mistral-shortcuts__list';
+      for (const [keys, desc] of group.items) {
+        const li = document.createElement('li');
+        li.className = 'mistral-shortcuts__row';
+        const descEl = document.createElement('span');
+        descEl.className = 'mistral-shortcuts__desc';
+        descEl.textContent = desc;
+        const keysWrap = document.createElement('span');
+        keysWrap.className = 'mistral-shortcuts__keys';
+        for (const k of keys) {
+          const kbd = document.createElement('kbd');
+          kbd.className = 'mistral-shortcuts__kbd';
+          kbd.textContent = k;
+          keysWrap.append(kbd);
+        }
+        li.append(descEl, keysWrap);
+        list.append(li);
+      }
+      sec.append(h3, list);
+      grid.append(sec);
+    }
+
+    dialog.append(header, grid);
+    let activeTrigger = null;
+
+    function close(restoreFocus = true) {
+      if (dialog.open) dialog.close();
+      else dialog.removeAttribute('open');
+      if (restoreFocus) activeTrigger?.focus?.();
+    }
+    function open(trigger) {
+      activeTrigger = trigger || document.activeElement;
+      if (!dialog.isConnected) document.body.append(dialog);
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+    }
+
+    closeBtn.addEventListener('click', () => close());
+    dialog.addEventListener('click', ev => { if (ev.target === dialog) close(); });
+    dialog.addEventListener('cancel', ev => { ev.preventDefault(); close(); });
+    window.addEventListener('hashchange', () => close(false));
+
+    document.addEventListener('keydown', ev => {
+      if (ev.key !== '?' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (document.body?.classList.contains('dashboardDocument')) return;
+      const target = ev.target;
+      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      ev.preventDefault();
+      if (dialog.open) close();
+      else open();
+    });
+
+    return { open, close, id: dialog.id };
+  }
+
+  function createCommandPalette() {
+    const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang || navigator.language);
+    const t = german ? {
+      placeholder: 'Filme, Serien, Sammlungen oder Aktionen suchen …',
+      actionsHeading: 'Schnellaktionen',
+      resultsHeading: 'Mediathek',
+      empty: 'Keine passenden Einträge gefunden.',
+      searching: 'Suche läuft …',
+      hint: '↑↓ Navigieren · Enter Öffnen · Esc Schließen',
+      movie: 'Film',
+      series: 'Serie',
+      boxset: 'Sammlung',
+      home: 'Startseite / Discover',
+      favorites: 'Favoriten öffnen',
+      search: 'Suche öffnen',
+      collections: 'Sammlungen öffnen',
+      settings: 'Mistral Einstellungen',
+      stats: 'Dein Kino-Profil',
+      shortcuts: 'Tastatur-Shortcuts (?)',
+      randomMovie: 'Zufälligen ungesehenen Film öffnen',
+      randomEmpty: 'Kein ungesehener Film gefunden.'
+    } : {
+      placeholder: 'Search movies, series, collections, or actions…',
+      actionsHeading: 'Quick actions',
+      resultsHeading: 'Library',
+      empty: 'No matching entries found.',
+      searching: 'Searching…',
+      hint: '↑↓ Navigate · Enter Open · Esc Close',
+      movie: 'Movie',
+      series: 'Series',
+      boxset: 'Collection',
+      home: 'Home / Discover',
+      favorites: 'Open Favorites',
+      search: 'Open Search',
+      collections: 'Open Collections',
+      settings: 'Mistral Settings',
+      stats: 'Your Cinema Profile',
+      shortcuts: 'Keyboard Shortcuts (?)',
+      randomMovie: 'Open random unwatched movie',
+      randomEmpty: 'No unwatched movies found.'
+    };
+
+    const dialog = document.createElement('dialog');
+    dialog.className = 'mistral-cmd';
+    dialog.id = 'mistral-command-palette';
+    dialog.setAttribute('aria-label', 'Command Palette');
+
+    const inputWrap = document.createElement('div');
+    inputWrap.className = 'mistral-cmd__input-wrap';
+    const input = document.createElement('input');
+    input.className = 'mistral-cmd__input';
+    input.type = 'search';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.placeholder = t.placeholder;
+    input.setAttribute('aria-label', t.placeholder);
+    const escBadge = document.createElement('kbd');
+    escBadge.className = 'mistral-cmd__kbd';
+    escBadge.textContent = 'ESC';
+    inputWrap.append(input, escBadge);
+
+    const list = document.createElement('div');
+    list.className = 'mistral-cmd__list';
+    list.setAttribute('role', 'listbox');
+
+    const footer = document.createElement('div');
+    footer.className = 'mistral-cmd__footer';
+    footer.textContent = t.hint;
+
+    dialog.append(inputWrap, list, footer);
+
+    let activeIndex = 0;
+    let currentEntries = [];
+    let searchTimer;
+    let searchGen = 0;
+    let activeTrigger = null;
+
+    async function openRandomUnwatched() {
+      const api = window.ApiClient;
+      const userId = api?.getCurrentUserId?.();
+      if (!api || !userId) return;
+      try {
+        const res = await api.getItems(userId, {
+          IncludeItemTypes: 'Movie',
+          Recursive: true,
+          IsPlayed: false,
+          SortBy: 'Random',
+          Limit: 1,
+          EnableTotalRecordCount: false
+        });
+        const pick = res?.Items?.[0];
+        if (pick?.Id) {
+          close(false);
+          location.hash = `#/details?${new URLSearchParams({ id: pick.Id, serverId: api.serverId() })}`;
+        } else {
+          footer.textContent = t.randomEmpty;
+        }
+      } catch {}
+    }
+
+    const staticActions = [
+      { id: 'home', label: t.home, keywords: 'home discover startseite', run: () => { close(false); location.hash = '#/'; } },
+      { id: 'favorites', label: t.favorites, keywords: 'favorites favoriten', run: () => { close(false); location.hash = '#/home?tab=1'; } },
+      { id: 'search', label: t.search, keywords: 'search suche', run: () => { close(false); location.hash = '#/search'; } },
+      {
+        id: 'collections',
+        label: t.collections,
+        keywords: 'collections sammlungen boxsets',
+        run: () => {
+          close(false);
+          document.querySelector('.mistral-collections__trigger')?.click();
+        }
+      },
+      { id: 'settings', label: t.settings, keywords: 'settings einstellungen theme', run: () => { close(false); settingsDialog.open(); } },
+      { id: 'stats', label: t.stats, keywords: 'stats kino profil profile', run: () => { close(false); statsDialog.open(); } },
+      { id: 'shortcuts', label: t.shortcuts, keywords: 'shortcuts tastatur keyboard help ?', run: () => { close(false); shortcutsDialog.open(); } },
+      { id: 'random', label: t.randomMovie, keywords: 'random zufall film movie unwatched', run: openRandomUnwatched }
+    ];
+
+    function close(restoreFocus = true) {
+      clearTimeout(searchTimer);
+      searchGen++;
+      if (dialog.open) dialog.close();
+      else dialog.removeAttribute('open');
+      if (restoreFocus) activeTrigger?.focus?.();
+    }
+
+    function updateActive(nextIndex) {
+      if (!currentEntries.length) { activeIndex = -1; return; }
+      activeIndex = (nextIndex + currentEntries.length) % currentEntries.length;
+      const rows = list.querySelectorAll('.mistral-cmd__item');
+      rows.forEach((row, idx) => {
+        const selected = idx === activeIndex;
+        row.setAttribute('aria-selected', String(selected));
+        if (selected) row.scrollIntoView({ block: 'nearest' });
+      });
+    }
+
+    function renderEntries(actions, libraryItems, searching) {
+      list.replaceChildren();
+      currentEntries = [];
+
+      const addSection = (headingText, items) => {
+        if (!items.length) return;
+        const heading = document.createElement('div');
+        heading.className = 'mistral-cmd__heading';
+        heading.textContent = headingText;
+        list.append(heading);
+        for (const entry of items) {
+          const idx = currentEntries.length;
+          currentEntries.push(entry);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'mistral-cmd__item';
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('aria-selected', String(idx === 0));
+          if (entry.thumb) {
+            const img = document.createElement('img');
+            img.className = 'mistral-cmd__thumb';
+            img.alt = '';
+            img.decoding = 'async';
+            img.src = entry.thumb;
+            img.addEventListener('error', () => img.remove(), { once: true });
+            btn.append(img);
+          }
+          const textWrap = document.createElement('span');
+          textWrap.className = 'mistral-cmd__text';
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'mistral-cmd__title';
+          titleSpan.textContent = entry.label;
+          textWrap.append(titleSpan);
+          if (entry.meta) {
+            const metaSpan = document.createElement('span');
+            metaSpan.className = 'mistral-cmd__meta';
+            metaSpan.textContent = entry.meta;
+            textWrap.append(metaSpan);
+          }
+          btn.append(textWrap);
+          btn.addEventListener('mouseenter', () => updateActive(idx));
+          btn.addEventListener('click', () => entry.run());
+          list.append(btn);
+        }
+      };
+
+      addSection(t.resultsHeading, libraryItems);
+      addSection(t.actionsHeading, actions);
+
+      if (!currentEntries.length) {
+        const note = document.createElement('div');
+        note.className = 'mistral-cmd__empty';
+        note.textContent = searching ? t.searching : t.empty;
+        list.append(note);
+        activeIndex = -1;
+      } else {
+        activeIndex = 0;
+      }
+    }
+
+    function runQuery() {
+      const q = input.value.trim();
+      const lower = q.toLowerCase();
+      footer.textContent = t.hint;
+      const matchedActions = lower
+        ? staticActions.filter(a => a.label.toLowerCase().includes(lower) || a.keywords.includes(lower))
+        : staticActions;
+
+      if (q.length < 2) {
+        clearTimeout(searchTimer);
+        searchGen++;
+        renderEntries(matchedActions, [], false);
+        return;
+      }
+
+      renderEntries(matchedActions, [], true);
+      const gen = ++searchGen;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(async () => {
+        const api = window.ApiClient;
+        const userId = api?.getCurrentUserId?.();
+        if (!api || !userId) {
+          if (gen === searchGen) renderEntries(matchedActions, [], false);
+          return;
+        }
+        try {
+          const res = await api.getItems(userId, {
+            SearchTerm: q,
+            IncludeItemTypes: 'Movie,Series,BoxSet',
+            Recursive: true,
+            Limit: 10,
+            EnableImageTypes: 'Primary',
+            ImageTypeLimit: 1,
+            EnableTotalRecordCount: false
+          });
+          if (gen !== searchGen) return;
+          const libraryItems = (res?.Items || []).map(item => {
+            const typeLabel = item.Type === 'Series' ? t.series : item.Type === 'BoxSet' ? t.boxset : t.movie;
+            const meta = [typeLabel, item.ProductionYear].filter(Boolean).join(' · ');
+            const thumb = item.ImageTags?.Primary
+              ? api.getImageUrl(item.Id, { type: 'Primary', tag: item.ImageTags.Primary, maxWidth: 80, quality: 75 })
+              : '';
+            return {
+              label: item.Name || '',
+              meta,
+              thumb,
+              run: () => {
+                close(false);
+                if (item.Type === 'BoxSet' && typeof window.MistralCollections?.openCollectionById === 'function') {
+                  window.MistralCollections.openCollectionById(item.Id);
+                } else {
+                  location.hash = `#/details?${new URLSearchParams({ id: item.Id, serverId: api.serverId() })}`;
+                }
+              }
+            };
+          });
+          renderEntries(matchedActions, libraryItems, false);
+        } catch {
+          if (gen === searchGen) renderEntries(matchedActions, [], false);
+        }
+      }, 160);
+    }
+
+    function open() {
+      activeTrigger = document.activeElement;
+      if (!dialog.isConnected) document.body.append(dialog);
+      input.value = '';
+      runQuery();
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+      requestAnimationFrame(() => input.focus());
+    }
+
+    input.addEventListener('input', runQuery);
+    input.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        updateActive(activeIndex + 1);
+      } else if (ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        updateActive(activeIndex - 1);
+      } else if (ev.key === 'Enter' && activeIndex >= 0 && currentEntries[activeIndex]) {
+        ev.preventDefault();
+        currentEntries[activeIndex].run();
+      }
+    });
+    dialog.addEventListener('click', ev => { if (ev.target === dialog) close(); });
+    dialog.addEventListener('cancel', ev => { ev.preventDefault(); close(); });
+    window.addEventListener('hashchange', () => close(false));
+
+    document.addEventListener('keydown', ev => {
+      if (document.body?.classList.contains('dashboardDocument')) return;
+      const isCtrlK = (ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === 'k';
+      const isSlash = ev.key === '/' && !ev.ctrlKey && !ev.metaKey && !ev.altKey;
+      if (!isCtrlK && !isSlash) return;
+      const target = ev.target;
+      if (isSlash && target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      ev.preventDefault();
+      if (dialog.open) close();
+      else open();
+    });
 
     return { open, close, id: dialog.id };
   }
@@ -1284,7 +1895,9 @@
   applyThemeSettings(loadSettings());
   const ambient = createAmbient();
   const statsDialog = createStatsDialog();
+  const shortcutsDialog = createShortcutsDialog();
   const settingsDialog = createSettingsDialog();
+  createCommandPalette();
 
   let scrollFrame;
   function updateScrolled() {
@@ -1556,6 +2169,7 @@
     toolbar.setAttribute('data-mistral-navigation', '');
     toolbar.setAttribute('data-mistral-taskbar', '');
     rail.setAttribute('data-mistral-topbar', '');
+    document.body.setAttribute('data-mistral-taskbar-active', '');
 
     let activeTab;
     let selectionFrame;
@@ -1703,6 +2317,7 @@
         link.querySelector('.mistral-nav-custom-icon')?.remove();
       }
       document.body.removeAttribute('data-mistral-hide-topbar');
+      document.body.removeAttribute('data-mistral-taskbar-active');
       brand.remove();
       home.remove();
       favorites.remove();
@@ -1799,16 +2414,35 @@
     if (attached) attached.dispose();
     attached = rail ? { rail, hash: location.hash, ...mount(rail.parentElement, rail) } : null;
   }
-  const observer = new MutationObserver(records => {
-    if (attached?.hash === location.hash && !records.some(record => record.type === 'childList')) return;
-    if (frame) return;
-    frame = requestAnimationFrame(() => { frame = undefined; sync(); });
-  });
-  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-  const layoutObserver = new MutationObserver(sync);
-  layoutObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  layoutObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  if (wideHeader.addEventListener) wideHeader.addEventListener('change', sync);
-  else wideHeader.addListener(sync);
+  let syncTimer;
+  function scheduleSync(immediate = false) {
+    if (immediate) {
+      clearTimeout(syncTimer);
+      syncTimer = undefined;
+      if (frame === undefined) frame = requestAnimationFrame(() => { frame = undefined; sync(); });
+      return;
+    }
+    if (syncTimer !== undefined || frame !== undefined) return;
+    syncTimer = setTimeout(() => {
+      syncTimer = undefined;
+      sync();
+    }, 100);
+  }
+  const bus = window.MistralBus;
+  if (bus) {
+    bus.on('dom', () => scheduleSync(false));
+    bus.on('route', () => scheduleSync(true));
+  } else {
+    const observer = new MutationObserver(records => {
+      if (attached?.hash === location.hash && !records.some(record => record.type === 'childList' && !record.target.closest?.('.itemsContainer, .card, .mistral-ambient, .mistral-spotlight'))) return;
+      scheduleSync(false);
+    });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    const layoutObserver = new MutationObserver(() => scheduleSync(true));
+    layoutObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    layoutObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  }
+  if (wideHeader.addEventListener) wideHeader.addEventListener('change', () => scheduleSync(true));
+  else wideHeader.addListener(() => scheduleSync(true));
   sync();
 })();

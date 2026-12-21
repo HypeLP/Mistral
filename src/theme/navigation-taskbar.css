@@ -1,6 +1,6 @@
 /* The navigation plugin exposes the existing library links as a segmented bar
    and places the native action buttons on the left. */
-html:not(.layout-tv) body:not(.dashboardDocument):has(header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]) {
+html:not(.layout-tv) body[data-mistral-taskbar-active]:not(.dashboardDocument) {
   --mistral-taskbar-width: 62px;
   --mistral-taskbar-edge: 12px;
   --mistral-taskbar-space: calc(var(--mistral-taskbar-width) + 2 * var(--mistral-taskbar-edge));
@@ -9,31 +9,31 @@ html:not(.layout-tv) body:not(.dashboardDocument):has(header.MuiAppBar-root > .M
   --mistral-taskbar-step: clamp(46px, calc(46px + (100vh - 500px) / 9), 64px);
 }
 
-body:has(header.MuiAppBar-root [data-mistral-taskbar]) main:has(> .skinBody) {
+body[data-mistral-taskbar-active] main:has(> .skinBody) {
   width: calc(100% - var(--mistral-taskbar-space)) !important;
   margin-left: var(--mistral-taskbar-space);
 }
 
 /* Preserve the full-bleed hero while keeping its text and shelves accessible. */
-body:has(header.MuiAppBar-root [data-mistral-taskbar]) main:has(#homeTab.is-active > .mistral-spotlight) {
+body[data-mistral-taskbar-active][data-mistral-spotlight-active] main {
   width: 100% !important;
   margin-left: 0;
 }
-body:has(header.MuiAppBar-root [data-mistral-taskbar]) #homeTab.is-active > .mistral-spotlight {
+body[data-mistral-taskbar-active] #homeTab.is-active > .mistral-spotlight {
   padding-left: calc(var(--mistral-taskbar-space) + var(--spotlight-gap, 24px));
 }
-body:has(header.MuiAppBar-root [data-mistral-taskbar]) #homeTab.is-active > .mistral-spotlight ~ .homeSectionsContainer {
+body[data-mistral-taskbar-active] #homeTab.is-active > .mistral-spotlight ~ .homeSectionsContainer {
   padding-left: var(--mistral-taskbar-space);
   box-sizing: border-box;
 }
 
 /* A detail page's backdrop fade must span the viewport. Reserve sidebar space
    inside the content wrapper instead of narrowing the page that paints it. */
-body:has(header.MuiAppBar-root > [data-mistral-navigation][data-mistral-taskbar]) main:has(#itemDetailPage:not(.hide)) {
+body[data-mistral-taskbar-active][data-mistral-detail-active] main {
   width: 100% !important;
   margin-left: 0 !important;
 }
-body:has(header.MuiAppBar-root > [data-mistral-navigation][data-mistral-taskbar]) #itemDetailPage:not(.hide) > .detailPageWrapperContainer {
+body[data-mistral-taskbar-active] #itemDetailPage:not(.hide) > .detailPageWrapperContainer {
   box-sizing: border-box;
   padding-left: var(--mistral-taskbar-space) !important;
 }
@@ -299,7 +299,7 @@ header.MuiAppBar-root > [data-mistral-navigation][data-mistral-taskbar] > .MuiSt
 }
 
 @media (max-width: 1020px) {
-  html:not(.layout-tv) body:not(.dashboardDocument):has(header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]) {
+  html:not(.layout-tv) body[data-mistral-taskbar-active]:not(.dashboardDocument) {
     --mistral-taskbar-width: 54px;
     --mistral-taskbar-edge: 8px;
   }
@@ -318,7 +318,7 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data
 }
 
 /* Keep Search and User Settings focused by hiding the floating top library bar (sidebar stays active). */
-html body:is([data-mistral-hide-topbar], :has(:is(#searchPage, #myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide))) header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]:first-child > .MuiStack-root[data-mistral-topbar] {
+html body:is([data-mistral-hide-topbar], [data-mistral-hide-topbar-page]) header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]:first-child > .MuiStack-root[data-mistral-topbar] {
   display: none !important;
 }
 
@@ -446,7 +446,7 @@ header.MuiAppBar-root > [data-mistral-taskbar] .MuiBox-root [aria-controls="app-
 }
 
 @media (max-height: 680px) {
-  html:not(.layout-tv) body:not(.dashboardDocument):has(header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]) {
+  html:not(.layout-tv) body[data-mistral-taskbar-active]:not(.dashboardDocument) {
     --mistral-taskbar-center: calc(50vh - 82px);
     --mistral-taskbar-step: 44px;
   }
@@ -524,7 +524,7 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-taskbar] :is(.Mu
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  html:not(.layout-tv) body:not(.dashboardDocument):has(header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]) {
+  html:not(.layout-tv) body[data-mistral-taskbar-active]:not(.dashboardDocument) {
     --mistral-taskbar-sidebar: #0f0f12;
   }
   html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]:first-child > .MuiStack-root[data-mistral-topbar]:has(> a.MuiButton-root[href="#/"]) {

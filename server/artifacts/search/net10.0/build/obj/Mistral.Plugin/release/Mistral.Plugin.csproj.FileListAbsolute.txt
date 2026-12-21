@@ -1,0 +1,13 @@
+/repo/server/artifacts/search/net10.0/build/bin/Mistral.Plugin/release/Mistral.Plugin.search.deps.json
+/repo/server/artifacts/search/net10.0/build/bin/Mistral.Plugin/release/Mistral.Plugin.search.dll
+/repo/server/artifacts/search/net10.0/build/bin/Mistral.Plugin/release/Mistral.Plugin.search.pdb
+/repo/server/artifacts/search/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.csproj.AssemblyReference.cache
+/repo/server/artifacts/search/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.GeneratedMSBuildEditorConfig.editorconfig
+/repo/server/artifacts/search/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.AssemblyInfoInputs.cache
+/repo/server/artifacts/search/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.AssemblyInfo.cs
+/repo/server/artifacts/search/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.csproj.CoreCompileInputs.cache
+/repo/server/artifacts/search/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.sourcelink.json
+/repo/server/artifacts/search/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.search.dll
+/repo/server/artifacts/search/net10.0/build/obj/Mistral.Plugin/release/refint/Mistral.Plugin.search.dll
+/repo/server/artifacts/search/net10.0/build/obj/Mistral.Plugin/release/Mistral.Plugin.search.pdb
+/repo/server/artifacts/search/net10.0/build/obj/Mistral.Plugin/release/ref/Mistral.Plugin.search.dll
