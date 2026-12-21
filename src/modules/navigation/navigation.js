@@ -1001,9 +1001,14 @@
       title: 'Dein Kino-Profil',
       close: 'Schließen',
       refresh: 'Aktualisieren',
+      tabOverview: 'Übersicht',
+      tabTaste: 'Geschmack',
+      tabHistory: 'Verlauf',
       loading: 'Statistiken werden berechnet …',
       error: 'Statistiken konnten nicht geladen werden.',
       empty: 'Noch keine gesehenen Titel vorhanden.',
+      emptyTaste: 'Noch keine Genre- oder Personen-Daten vorhanden.',
+      emptyHistory: 'Noch kein Verlauf vorhanden.',
       watchTime: 'Geschaute Zeit',
       movies: 'Filme gesehen',
       episodes: 'Episoden gesehen',
@@ -1025,9 +1030,14 @@
       title: 'Your Cinema Profile',
       close: 'Close',
       refresh: 'Refresh',
+      tabOverview: 'Overview',
+      tabTaste: 'Taste',
+      tabHistory: 'History',
       loading: 'Calculating stats…',
       error: 'Could not load statistics.',
       empty: 'No watched items yet.',
+      emptyTaste: 'No genre or cast statistics yet.',
+      emptyHistory: 'No watch history yet.',
       watchTime: 'Watch time',
       movies: 'Movies watched',
       episodes: 'Episodes watched',
@@ -1076,8 +1086,78 @@
     headActions.append(refreshBtn, closeBtn);
     header.append(titleEl, headActions);
 
-    const body = el('div', 'body');
-    dialog.append(header, body);
+    const tabBar = document.createElement('div');
+    tabBar.className = 'mistral-settings__tabs';
+    tabBar.setAttribute('role', 'tablist');
+    const tabButtons = new Map();
+    const tabPanels = new Map();
+    let activeTabKey = 'overview';
+
+    function updateTabSlider(animate = true) {
+      const btn = tabButtons.get(activeTabKey);
+      if (!btn || btn.hidden) {
+        tabBar.removeAttribute('data-slider-visible');
+        return;
+      }
+      const barRect = tabBar.getBoundingClientRect();
+      const btnRect = btn.getBoundingClientRect();
+      if (!barRect.width || !btnRect.width) return;
+      const x = Math.round(btnRect.left - barRect.left + tabBar.scrollLeft);
+      const w = Math.round(btnRect.width);
+      if (!animate) tabBar.removeAttribute('data-slider-ready');
+      tabBar.style.setProperty('--tab-slider-x', `${x}px`);
+      tabBar.style.setProperty('--tab-slider-w', `${w}px`);
+      tabBar.setAttribute('data-slider-visible', '');
+      if (!animate) {
+        void tabBar.offsetWidth;
+        tabBar.setAttribute('data-slider-ready', '');
+      }
+    }
+
+    function selectTab(key, animate = true) {
+      activeTabKey = key;
+      for (const [k, btn] of tabButtons) {
+        const active = k === key;
+        btn.setAttribute('aria-selected', String(active));
+        btn.tabIndex = active ? 0 : -1;
+      }
+      for (const [k, panel] of tabPanels) {
+        panel.hidden = k !== key;
+      }
+      panelsWrap.scrollTop = 0;
+      updateTabSlider(animate);
+    }
+
+    const panelsWrap = document.createElement('div');
+    panelsWrap.className = 'mistral-settings__panels mistral-stats__panels';
+
+    for (const [key, label] of [
+      ['overview', t.tabOverview],
+      ['taste', t.tabTaste],
+      ['history', t.tabHistory]
+    ]) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mistral-settings__tab';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', 'false');
+      btn.textContent = label;
+      btn.addEventListener('click', () => selectTab(key, true));
+      tabButtons.set(key, btn);
+      tabBar.append(btn);
+
+      const panel = document.createElement('div');
+      panel.className = 'mistral-settings__panel mistral-stats__body';
+      panel.setAttribute('role', 'tabpanel');
+      panel.hidden = true;
+      tabPanels.set(key, panel);
+      panelsWrap.append(panel);
+    }
+
+    const statusNote = el('p', 'note');
+    statusNote.hidden = true;
+    dialog.append(header, tabBar, statusNote, panelsWrap);
+    selectTab('overview', false);
 
     let cache = null;
     let activeTrigger = null;
@@ -1088,12 +1168,29 @@
       if (restoreFocus) activeTrigger?.focus?.();
     }
 
+    function showNote(text) {
+      statusNote.textContent = text;
+      statusNote.hidden = false;
+      tabBar.hidden = true;
+      panelsWrap.hidden = true;
+    }
+
     function render(data, api) {
-      body.replaceChildren();
       if (!data.movies && !data.episodes) {
-        body.append(el('p', 'note', t.empty));
+        showNote(t.empty);
         return;
       }
+      statusNote.hidden = true;
+      tabBar.hidden = false;
+      panelsWrap.hidden = false;
+
+      const overviewPanel = tabPanels.get('overview');
+      const tastePanel = tabPanels.get('taste');
+      const historyPanel = tabPanels.get('history');
+      overviewPanel.replaceChildren();
+      tastePanel.replaceChildren();
+      historyPanel.replaceChildren();
+
       const locale = german ? 'de-DE' : 'en-US';
       const totalHours = Math.round(data.totalTicks / 36_000_000_000);
       const totalDays = (totalHours / 24).toLocaleString(locale, { maximumFractionDigits: 1 });
@@ -1118,7 +1215,7 @@
         heroInfo.append(el('span', 'hero-sub', `${t.hours(totalHours.toLocaleString(locale))} · #1 ${favGenre}`));
       }
       hero.append(avatar, heroInfo);
-      body.append(hero);
+      overviewPanel.append(hero);
 
       const kpis = el('div', 'kpis');
       const cards = [
@@ -1133,7 +1230,7 @@
         if (sub) card.append(el('span', 'kpi-sub', sub));
         kpis.append(card);
       }
-      body.append(kpis);
+      overviewPanel.append(kpis);
 
       if (data.months.length) {
         const sec = el('div', 'section');
@@ -1152,7 +1249,7 @@
           grid.append(cell);
         }
         sec.append(grid);
-        body.append(sec);
+        overviewPanel.append(sec);
       }
 
       const cols = el('div', 'cols');
@@ -1188,7 +1285,7 @@
         sec.append(chips);
         cols.append(sec);
       }
-      if (cols.childNodes.length) body.append(cols);
+      if (cols.childNodes.length) tastePanel.append(cols);
 
       const peopleCols = el('div', 'cols');
       const renderChipSection = (headingText, entries) => {
@@ -1206,7 +1303,8 @@
       };
       renderChipSection(t.topDirectors, data.directors);
       renderChipSection(t.topActors, data.actors);
-      if (peopleCols.childNodes.length) body.append(peopleCols);
+      if (peopleCols.childNodes.length) tastePanel.append(peopleCols);
+      if (!tastePanel.childNodes.length) tastePanel.append(el('p', 'note', t.emptyTaste));
 
       if (data.recent.length && api) {
         const sec = el('div', 'section');
@@ -1221,7 +1319,8 @@
             const img = document.createElement('img');
             img.alt = '';
             img.loading = 'lazy';
-            img.src = api.getImageUrl(it.imgId, { type: 'Primary', tag: it.tag, maxWidth: 180, quality: 82 });
+            img.decoding = 'async';
+            img.src = api.getImageUrl(it.imgId, { type: 'Primary', tag: it.tag, maxWidth: 220, quality: 80 });
             img.addEventListener('error', () => img.remove(), { once: true });
             art.append(img);
           }
@@ -1229,8 +1328,12 @@
           strip.append(a);
         }
         sec.append(strip);
-        body.append(sec);
+        historyPanel.append(sec);
+      } else {
+        historyPanel.append(el('p', 'note', t.emptyHistory));
       }
+
+      requestAnimationFrame(() => updateTabSlider(false));
     }
 
     async function load(force) {
@@ -1243,7 +1346,7 @@
         return;
       }
 
-      body.replaceChildren(el('p', 'note', t.loading));
+      showNote(t.loading);
       try {
         const [userObj, movRes, epRes] = await Promise.all([
           api.getCurrentUser?.().catch(() => null),
@@ -1357,7 +1460,7 @@
             seenRecent.add(it.id);
             return true;
           })
-          .slice(0, 5);
+          .slice(0, 10);
 
         const userImage = userObj?.PrimaryImageTag && typeof api.getUserImageUrl === 'function'
           ? api.getUserImageUrl(userId, { tag: userObj.PrimaryImageTag, maxWidth: 120, quality: 85 })
@@ -1373,16 +1476,16 @@
           avgRating: ratingCount ? ratingSum / ratingCount : 0,
           longestBinge,
           months,
-          genres: [...genreCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5),
-          studios: [...studioCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6),
-          directors: [...directorCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5),
-          actors: [...actorCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6),
+          genres: [...genreCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 7),
+          studios: [...studioCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8),
+          directors: [...directorCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8),
+          actors: [...actorCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8),
           recent
         };
         cache = { userId, ts: Date.now(), data };
         render(data, api);
       } catch {
-        body.replaceChildren(el('p', 'note', t.error));
+        showNote(t.error);
       }
     }
 
@@ -1391,8 +1494,14 @@
       if (!dialog.isConnected) document.body.append(dialog);
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
+      panelsWrap.scrollTop = 0;
+      requestAnimationFrame(() => updateTabSlider(false));
       load(false);
     }
+
+    window.addEventListener('resize', () => {
+      if (dialog.hasAttribute('open')) updateTabSlider(false);
+    });
 
     closeBtn.addEventListener('click', () => close());
     dialog.addEventListener('click', ev => { if (ev.target === dialog) close(); });

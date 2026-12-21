@@ -866,7 +866,15 @@ body[data-mistral-ambient-active] main {
 }
 
 .mistral-stats {
-  width: min(680px, calc(100vw - 32px));
+  width: min(860px, calc(100vw - 32px));
+  height: min(740px, calc(100vh - 40px));
+}
+
+.mistral-stats__panels {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .mistral-stats__body {
