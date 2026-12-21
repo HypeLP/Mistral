@@ -766,16 +766,25 @@
 
     const nav = document.createElement('div');
     nav.className = 'mistral-highlights__nav';
+    const makeChevron = d => {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('aria-hidden', 'true');
+      const path = document.createElementNS(svg.namespaceURI, 'path');
+      path.setAttribute('d', d);
+      svg.append(path);
+      return svg;
+    };
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
     prevBtn.className = 'mistral-highlights__scroll';
     prevBtn.setAttribute('aria-label', labels.scrollLeft);
-    prevBtn.textContent = '‹';
+    prevBtn.append(makeChevron('m15 18-6-6 6-6'));
     const nextBtn = document.createElement('button');
     nextBtn.type = 'button';
     nextBtn.className = 'mistral-highlights__scroll';
     nextBtn.setAttribute('aria-label', labels.scrollRight);
-    nextBtn.textContent = '›';
+    nextBtn.append(makeChevron('m9 18 6-6-6-6'));
     nav.append(prevBtn, nextBtn);
     head.append(heading, nav);
 
@@ -830,7 +839,14 @@
     nextBtn.addEventListener('click', () => scrollByStep(1));
 
     section.append(head, strip);
-    container.prepend(section);
+    // Insert below Continue Watching / Next Up shelves so it never crowds the Spotlight hero.
+    const playbackSections = [...container.querySelectorAll(':scope > .verticalSection')].filter(sec =>
+      sec.querySelector('.itemsContainer[data-monitor="videoplayback,markplayed"]')
+    );
+    const anchor = playbackSections[playbackSections.length - 1]
+      || container.querySelector(':scope > .verticalSection');
+    if (anchor) anchor.after(section);
+    else container.append(section);
     return () => section.remove();
   }
 

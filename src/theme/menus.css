@@ -6,10 +6,8 @@
   padding: 6px !important;
   border-radius: 14px !important;
   border: 1px solid var(--mistral-line) !important;
-  background: var(--mistral-glass) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(125%) !important;
-  backdrop-filter: blur(22px) saturate(125%) !important;
-  box-shadow: 0 20px 52px #000b, inset 0 1px #ffffff12 !important;
+  background: rgba(20, 20, 24, .96) !important;
+  box-shadow: 0 18px 44px #000b, inset 0 1px #ffffff12 !important;
 }
 .MuiPopover-paper .MuiMenu-list { padding: 0 !important; }
 .MuiPopover-paper .MuiMenuItem-root {
@@ -56,10 +54,8 @@
 /* Legacy action sheets (details, player settings, context menus). */
 .dialog.actionSheet {
   border-radius: 16px !important; border: 1px solid var(--mistral-line) !important;
-  background: var(--mistral-glass) !important; color: var(--mistral-text);
-  -webkit-backdrop-filter: blur(22px) saturate(125%) !important;
-  backdrop-filter: blur(22px) saturate(125%) !important;
-  box-shadow: 0 20px 52px #000b, inset 0 1px #ffffff12 !important;
+  background: rgba(20, 20, 24, .96) !important; color: var(--mistral-text);
+  box-shadow: 0 18px 44px #000b, inset 0 1px #ffffff12 !important;
   max-width: min(380px, calc(100vw - 24px));
 }
 .dialog.actionSheet:not(.actionsheet-fullscreen) { width: 320px; }
@@ -183,9 +179,7 @@ html .navMenuOption.show-focus:focus {
   padding: clamp(20px, 3vw, 32px) !important;
   border-radius: 20px;
   border: 1px solid var(--mistral-line);
-  background: var(--mistral-glass);
-  backdrop-filter: blur(20px) saturate(1.15);
-  -webkit-backdrop-filter: blur(20px) saturate(1.15);
+  background: var(--mistral-surface);
   box-shadow: var(--mistral-shadow);
 }
 

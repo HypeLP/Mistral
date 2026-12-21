@@ -380,7 +380,7 @@ body[data-mistral-spotlight-active] .skinHeader.skinHeader-withBackground {
 
 /* Unwatched Highlights shelf on Discover */
 .mistral-highlights {
-  margin-block-end: var(--mistral-shelf-space, 24px);
+  margin-block: var(--mistral-shelf-space, 24px);
 }
 
 .mistral-highlights__header {
@@ -389,7 +389,7 @@ body[data-mistral-spotlight-active] .skinHeader.skinHeader-withBackground {
   justify-content: space-between;
   gap: 12px;
   padding: 0 calc(var(--mistral-shelf-edge, 32px) + var(--mistral-shelf-card-gap, 8px));
-  margin-block-end: 10px;
+  margin-block-end: 12px;
 }
 
 .mistral-highlights__heading {
@@ -403,8 +403,9 @@ body[data-mistral-spotlight-active] .skinHeader.skinHeader-withBackground {
 }
 
 .mistral-highlights__scroll {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 34px;
   height: 34px;
   padding: 0;
@@ -412,9 +413,19 @@ body[data-mistral-spotlight-active] .skinHeader.skinHeader-withBackground {
   border-radius: 999px;
   background: rgba(18, 19, 23, .9);
   color: var(--mistral-text);
-  font: 500 1.25rem/1 var(--mistral-font);
   cursor: pointer;
   transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease;
+}
+
+.mistral-highlights__scroll svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .mistral-highlights__scroll:is(:hover, :focus-visible) {
@@ -425,6 +436,7 @@ body[data-mistral-spotlight-active] .skinHeader.skinHeader-withBackground {
 
 .mistral-highlights__strip {
   display: flex;
+  align-items: flex-start;
   gap: clamp(12px, 1.2vw, 18px);
   overflow-x: auto;
   overflow-y: hidden;
@@ -439,6 +451,7 @@ body[data-mistral-spotlight-active] .skinHeader.skinHeader-withBackground {
 
 .mistral-highlights__card {
   flex: 0 0 var(--mistral-poster-width, 180px);
+  width: var(--mistral-poster-width, 180px);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -455,6 +468,8 @@ body[data-mistral-spotlight-active] .skinHeader.skinHeader-withBackground {
 .mistral-highlights__art {
   position: relative;
   display: block;
+  width: 100%;
+  flex: 0 0 auto;
   aspect-ratio: 2 / 3;
   border-radius: var(--mistral-card-radius, 12px);
   background: var(--mistral-card-surface);
@@ -462,6 +477,8 @@ body[data-mistral-spotlight-active] .skinHeader.skinHeader-withBackground {
 }
 
 .mistral-highlights__art img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
