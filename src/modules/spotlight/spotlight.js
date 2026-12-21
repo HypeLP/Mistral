@@ -839,14 +839,7 @@
     nextBtn.addEventListener('click', () => scrollByStep(1));
 
     section.append(head, strip);
-    // Insert below Continue Watching / Next Up shelves so it never crowds the Spotlight hero.
-    const playbackSections = [...container.querySelectorAll(':scope > .verticalSection')].filter(sec =>
-      sec.querySelector('.itemsContainer[data-monitor="videoplayback,markplayed"]')
-    );
-    const anchor = playbackSections[playbackSections.length - 1]
-      || container.querySelector(':scope > .verticalSection');
-    if (anchor) anchor.after(section);
-    else container.append(section);
+    container.prepend(section);
     return () => section.remove();
   }
 

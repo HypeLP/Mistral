@@ -380,20 +380,25 @@ body[data-mistral-spotlight-active] .skinHeader.skinHeader-withBackground {
 
 /* Unwatched Highlights shelf on Discover */
 .mistral-highlights {
-  margin-block: var(--mistral-shelf-space, 24px);
+  --mistral-hl-inset: calc(var(--mistral-shelf-edge, clamp(16px, 3.3vw, 72px)) + var(--mistral-shelf-card-gap, clamp(6px, .7vw, 12px)));
+  margin-block-start: clamp(28px, 3.4vw, 52px);
+  margin-block-end: var(--mistral-shelf-space, clamp(18px, 1.65vw, 32px));
 }
 
 .mistral-highlights__header {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 calc(var(--mistral-shelf-edge, 32px) + var(--mistral-shelf-card-gap, 8px));
-  margin-block-end: 12px;
+  min-block-size: var(--mistral-shelf-heading-height, var(--mistral-control-height));
+  padding-inline: var(--mistral-hl-inset);
+  margin-block-end: 10px;
 }
 
 .mistral-highlights__heading {
-  margin: 0;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 .mistral-highlights__nav {
@@ -435,13 +440,15 @@ body[data-mistral-spotlight-active] .skinHeader.skinHeader-withBackground {
 }
 
 .mistral-highlights__strip {
+  box-sizing: border-box;
   display: flex;
   align-items: flex-start;
-  gap: clamp(12px, 1.2vw, 18px);
+  gap: calc(2 * var(--mistral-shelf-card-gap, clamp(6px, .7vw, 12px)));
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-  padding: 4px calc(var(--mistral-shelf-edge, 32px) + var(--mistral-shelf-card-gap, 8px)) 8px;
+  padding: 4px var(--mistral-hl-inset) 8px;
+  scroll-padding-inline: var(--mistral-hl-inset);
   scroll-snap-type: x proximity;
 }
 
