@@ -12,10 +12,12 @@
   const german = (config.language ?? navigator.language).toLowerCase().startsWith('de');
   const labels = german ? {
     spotlight: 'Aus deiner Mediathek', details: 'Details', movie: 'Film', series: 'Serie',
-    browse: 'Titel auswählen', rating: 'Community-Bewertung', critics: 'Kritik'
+    browse: 'Titel auswählen', rating: 'Community-Bewertung', critics: 'Kritik',
+    highlights: 'Ungesehene Highlights', scrollLeft: 'Nach links scrollen', scrollRight: 'Nach rechts scrollen'
   } : {
     spotlight: 'From your library', details: 'Details', movie: 'Film', series: 'Series',
-    browse: 'Select a title', rating: 'Community rating', critics: 'Critics'
+    browse: 'Select a title', rating: 'Community rating', critics: 'Critics',
+    highlights: 'Unwatched Highlights', scrollLeft: 'Scroll left', scrollRight: 'Scroll right'
   };
   const scoreFormat = new Intl.NumberFormat(german ? 'de' : 'en', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const styles = document.createElement('style');
@@ -27,6 +29,7 @@
   let queuedUpdate;
   let destroyed = false;
   let recentItems;
+  let recentHighlights;
   let firstArtwork;
   let firstLogo;
 
@@ -655,9 +658,96 @@
     return user && host ? { api, user, host, key: `${api.serverId()}:${user}` } : null;
   }
 
+  function renderHighlights(host, api, items) {
+    host.querySelector('.mistral-highlights')?.remove();
+    if (!items.length) return () => {};
+    const container = host.querySelector('.homeSectionsContainer');
+    if (!container) return () => {};
+
+    const section = document.createElement('section');
+    section.className = 'verticalSection mistral-highlights';
+    section.setAttribute('aria-label', labels.highlights);
+
+    const head = document.createElement('div');
+    head.className = 'mistral-highlights__header';
+    const heading = document.createElement('h2');
+    heading.className = 'sectionTitle mistral-highlights__heading';
+    heading.textContent = labels.highlights;
+
+    const nav = document.createElement('div');
+    nav.className = 'mistral-highlights__nav';
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'mistral-highlights__scroll';
+    prevBtn.setAttribute('aria-label', labels.scrollLeft);
+    prevBtn.textContent = '‹';
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'mistral-highlights__scroll';
+    nextBtn.setAttribute('aria-label', labels.scrollRight);
+    nextBtn.textContent = '›';
+    nav.append(prevBtn, nextBtn);
+    head.append(heading, nav);
+
+    const strip = document.createElement('div');
+    strip.className = 'mistral-highlights__strip';
+
+    for (const item of items) {
+      const card = document.createElement('a');
+      card.className = 'mistral-highlights__card';
+      card.dataset.id = item.Id;
+      card.href = `#/details?id=${encodeURIComponent(item.Id)}&serverId=${encodeURIComponent(api.serverId())}`;
+
+      const art = document.createElement('span');
+      art.className = 'mistral-highlights__art';
+      const img = document.createElement('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.src = api.getImageUrl(item.Id, {
+        type: 'Primary',
+        tag: item.ImageTags.Primary,
+        maxWidth: 300,
+        quality: 80
+      });
+      img.addEventListener('error', () => img.remove(), { once: true });
+      art.append(img);
+
+      if (Number.isFinite(item.CommunityRating) && item.CommunityRating > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'mistral-highlights__rating';
+        badge.textContent = `★ ${scoreFormat.format(item.CommunityRating)}`;
+        art.append(badge);
+      }
+
+      const name = document.createElement('span');
+      name.className = 'mistral-highlights__name';
+      name.textContent = item.Name;
+
+      const meta = document.createElement('span');
+      meta.className = 'mistral-highlights__meta';
+      meta.textContent = [item.ProductionYear, item.Type === 'Movie' ? labels.movie : labels.series].filter(Boolean).join(' · ');
+
+      card.append(art, name, meta);
+      strip.append(card);
+    }
+
+    const scrollByStep = dir => {
+      const step = Math.max(320, Math.round(strip.clientWidth * 0.78));
+      strip.scrollBy({ left: dir * step, behavior: 'smooth' });
+    };
+    prevBtn.addEventListener('click', () => scrollByStep(-1));
+    nextBtn.addEventListener('click', () => scrollByStep(1));
+
+    section.append(head, strip);
+    container.prepend(section);
+    return () => section.remove();
+  }
+
   function clear() {
     clearTimeout(session?.retry);
     session?.dispose?.();
+    session?.disposeHighlights?.();
     session?.spotlight?.dispose();
     session = undefined;
   }
@@ -709,6 +799,38 @@
       const selectedItems = items.slice(0, limit);
       recentItems = { key: active.key, api: active.api, items: selectedItems };
       setItems(active, selectedItems);
+
+      if (recentHighlights?.key === active.key && recentHighlights.api === active.api) {
+        active.disposeHighlights?.();
+        active.disposeHighlights = renderHighlights(active.host, active.api, recentHighlights.items);
+      } else {
+        active.api.getItems(active.user, {
+          IncludeItemTypes: 'Movie,Series',
+          Recursive: true,
+          IsPlayed: false,
+          MinCommunityRating: 7.4,
+          SortBy: 'Random',
+          Limit: 24,
+          EnableImageTypes: 'Primary',
+          ImageTypeLimit: 1,
+          EnableImages: true,
+          EnableUserData: true,
+          EnableTotalRecordCount: false
+        }).then(hiRes => {
+          const check = getContext();
+          if (session !== active || check?.key !== active.key || check?.host !== active.host) return;
+          const picks = (hiRes.Items ?? []).filter(item =>
+            item.Id && item.Name && item.ImageTags?.Primary &&
+            !item.IsPlaceHolder && item.LocationType !== 'Virtual' &&
+            !item.UserData?.Played && !(item.UserData?.PlayedPercentage > 0) &&
+            !(item.UserData?.PlaybackPositionTicks > 0) &&
+            Number.isFinite(item.CommunityRating) && item.CommunityRating >= 7.4
+          ).slice(0, 14);
+          recentHighlights = { key: active.key, api: active.api, items: picks };
+          active.disposeHighlights?.();
+          active.disposeHighlights = renderHighlights(active.host, active.api, picks);
+        }).catch(() => {});
+      }
     } catch {
       // An unavailable or restricted library should leave the normal page usable.
       if (session === active) {
