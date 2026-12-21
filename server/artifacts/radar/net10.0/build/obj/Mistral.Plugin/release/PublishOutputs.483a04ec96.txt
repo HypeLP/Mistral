@@ -1,3 +1,0 @@
-/repo/server/artifacts/radar/net10.0/publish/Mistral.Plugin.radar.dll
-/repo/server/artifacts/radar/net10.0/publish/Mistral.Plugin.radar.deps.json
-/repo/server/artifacts/radar/net10.0/publish/Mistral.Plugin.radar.pdb

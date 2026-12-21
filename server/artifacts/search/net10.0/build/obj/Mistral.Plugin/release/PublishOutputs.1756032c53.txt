@@ -1,3 +1,0 @@
-/repo/server/artifacts/search/net10.0/publish/Mistral.Plugin.search.dll
-/repo/server/artifacts/search/net10.0/publish/Mistral.Plugin.search.deps.json
-/repo/server/artifacts/search/net10.0/publish/Mistral.Plugin.search.pdb

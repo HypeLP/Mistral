@@ -1,3 +1,0 @@
-/repo/server/artifacts/intermission/net10.0/publish/Mistral.Plugin.intermission.dll
-/repo/server/artifacts/intermission/net10.0/publish/Mistral.Plugin.intermission.deps.json
-/repo/server/artifacts/intermission/net10.0/publish/Mistral.Plugin.intermission.pdb

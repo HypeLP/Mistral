@@ -1,3 +1,0 @@
-/repo/server/artifacts/extras/net10.0/publish/Mistral.Plugin.extras.dll
-/repo/server/artifacts/extras/net10.0/publish/Mistral.Plugin.extras.deps.json
-/repo/server/artifacts/extras/net10.0/publish/Mistral.Plugin.extras.pdb

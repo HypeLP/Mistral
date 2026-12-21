@@ -1,3 +1,0 @@
-/repo/server/artifacts/seasons/net10.0/publish/Mistral.Plugin.seasons.dll
-/repo/server/artifacts/seasons/net10.0/publish/Mistral.Plugin.seasons.deps.json
-/repo/server/artifacts/seasons/net10.0/publish/Mistral.Plugin.seasons.pdb
