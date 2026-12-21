@@ -472,10 +472,16 @@
       close(false);
       statsDialog.open(activeTrigger);
     });
+    const shortcutsBtn = el('button', 'stats-launch', german ? 'Shortcuts (?)' : 'Shortcuts (?)');
+    shortcutsBtn.type = 'button';
+    shortcutsBtn.addEventListener('click', () => {
+      close(false);
+      shortcutsDialog.open(activeTrigger);
+    });
     const closeBtn = el('button', 'close');
     closeBtn.type = 'button';
     closeBtn.setAttribute('aria-label', t.close);
-    headActions.append(statsBtn, closeBtn);
+    headActions.append(statsBtn, shortcutsBtn, closeBtn);
     header.append(title, headActions);
 
     // Section 1: Library background
@@ -862,9 +868,16 @@
       movies: 'Filme gesehen',
       episodes: 'Episoden gesehen',
       thisMonth: 'Diesen Monat',
+      avgRating: 'Ø Bewertung',
+      longestBinge: 'Längster Binge',
+      bingeEpisodes: n => `${n} Ep.`,
+      activity12m: 'Aktivität (12 Monate)',
       topGenres: 'Top-Genres',
       topStudios: 'Top-Studios',
+      topDirectors: 'Top-Regisseure',
+      topActors: 'Top-Schauspieler',
       recentlyWatched: 'Zuletzt gesehen',
+      itemsUnit: n => n === 1 ? '1 Titel' : `${n} Titel`,
       hours: h => `${h} Std.`,
       days: d => `${d} Tage`,
       rank: h => h >= 500 ? 'Heimkino-Legende' : h >= 200 ? 'Kino-Kenner' : h >= 60 ? 'Film-Enthusiast' : h >= 15 ? 'Stammgast' : 'Einsteiger'
@@ -879,9 +892,16 @@
       movies: 'Movies watched',
       episodes: 'Episodes watched',
       thisMonth: 'This month',
+      avgRating: 'Avg. rating',
+      longestBinge: 'Longest binge',
+      bingeEpisodes: n => `${n} ep.`,
+      activity12m: 'Activity (12 months)',
       topGenres: 'Top genres',
       topStudios: 'Top studios',
+      topDirectors: 'Top directors',
+      topActors: 'Top actors',
       recentlyWatched: 'Recently watched',
+      itemsUnit: n => n === 1 ? '1 title' : `${n} titles`,
       hours: h => `${h} h`,
       days: d => `${d} days`,
       rank: h => h >= 500 ? 'Cinema Legend' : h >= 200 ? 'Cinephile' : h >= 60 ? 'Film Enthusiast' : h >= 15 ? 'Regular' : 'Newcomer'
@@ -963,9 +983,9 @@
       const kpis = el('div', 'kpis');
       const cards = [
         [t.watchTime, t.hours(totalHours.toLocaleString(locale)), totalHours >= 48 ? t.days(totalDays) : ''],
-        [t.movies, data.movies.toLocaleString(locale), ''],
-        [t.episodes, data.episodes.toLocaleString(locale), ''],
-        [t.thisMonth, data.thisMonth.toLocaleString(locale), '']
+        [t.movies, data.movies.toLocaleString(locale), data.avgRating ? `★ ${data.avgRating.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${t.avgRating}` : ''],
+        [t.episodes, data.episodes.toLocaleString(locale), data.longestBinge.count >= 2 ? `${t.longestBinge}: ${t.bingeEpisodes(data.longestBinge.count)}` : ''],
+        [t.thisMonth, data.thisMonth.toLocaleString(locale), data.longestBinge.date && data.longestBinge.count >= 2 ? data.longestBinge.date : '']
       ];
       for (const [label, value, sub] of cards) {
         const card = el('div', 'kpi');
@@ -974,6 +994,26 @@
         kpis.append(card);
       }
       body.append(kpis);
+
+      if (data.months.length) {
+        const sec = el('div', 'section');
+        sec.append(el('h3', 'heading', t.activity12m));
+        const maxMonth = Math.max(1, ...data.months.map(m => m.count));
+        const grid = el('div', 'heatmap');
+        for (const m of data.months) {
+          const level = m.count === 0 ? 0 : Math.min(4, Math.ceil((m.count / maxMonth) * 4));
+          const cell = el('div', 'heat-cell');
+          cell.dataset.level = String(level);
+          cell.title = `${m.fullLabel}: ${t.itemsUnit(m.count)}`;
+          cell.append(
+            el('span', 'heat-val', m.count ? String(m.count) : '·'),
+            el('span', 'heat-label', m.label)
+          );
+          grid.append(cell);
+        }
+        sec.append(grid);
+        body.append(sec);
+      }
 
       const cols = el('div', 'cols');
       if (data.genres.length) {
@@ -1009,6 +1049,24 @@
         cols.append(sec);
       }
       if (cols.childNodes.length) body.append(cols);
+
+      const peopleCols = el('div', 'cols');
+      const renderChipSection = (headingText, entries) => {
+        if (!entries.length) return;
+        const sec = el('div', 'section');
+        sec.append(el('h3', 'heading', headingText));
+        const chips = el('div', 'chips');
+        entries.forEach(([name, count], idx) => {
+          const chip = el('span', 'chip');
+          chip.append(el('span', 'chip-rank', `#${idx + 1}`), document.createTextNode(` ${name}`), el('span', 'chip-count', String(count)));
+          chips.append(chip);
+        });
+        sec.append(chips);
+        peopleCols.append(sec);
+      };
+      renderChipSection(t.topDirectors, data.directors);
+      renderChipSection(t.topActors, data.actors);
+      if (peopleCols.childNodes.length) body.append(peopleCols);
 
       if (data.recent.length && api) {
         const sec = el('div', 'section');
@@ -1053,7 +1111,7 @@
             IncludeItemTypes: 'Movie',
             Filters: 'IsPlayed',
             Recursive: true,
-            Fields: 'Genres,Studios,RunTimeTicks',
+            Fields: 'Genres,Studios,RunTimeTicks,People,CommunityRating',
             Limit: 1000,
             EnableUserData: true,
             EnableTotalRecordCount: true
@@ -1076,20 +1134,71 @@
 
         let totalTicks = 0;
         let thisMonth = 0;
+        let ratingSum = 0;
+        let ratingCount = 0;
         const genreCounts = new Map();
         const studioCounts = new Map();
+        const directorCounts = new Map();
+        const actorCounts = new Map();
+        const monthCounts = new Map();
+        const episodeDayCounts = new Map();
         const combined = [...moviesList, ...episodesList];
+
+        for (const it of moviesList) {
+          if (Number.isFinite(it.CommunityRating) && it.CommunityRating > 0 && it.CommunityRating <= 10) {
+            ratingSum += it.CommunityRating;
+            ratingCount++;
+          }
+          for (const p of it.People || []) {
+            if (!p?.Name) continue;
+            if (p.Type === 'Director') directorCounts.set(p.Name, (directorCounts.get(p.Name) || 0) + 1);
+            else if (p.Type === 'Actor') actorCounts.set(p.Name, (actorCounts.get(p.Name) || 0) + 1);
+          }
+        }
 
         for (const it of combined) {
           totalTicks += Number(it.RunTimeTicks) || 0;
           const lp = it.UserData?.LastPlayedDate || '';
-          if (lp.startsWith(ym)) thisMonth++;
+          if (lp) {
+            const monthKey = lp.slice(0, 7);
+            monthCounts.set(monthKey, (monthCounts.get(monthKey) || 0) + 1);
+            if (lp.startsWith(ym)) thisMonth++;
+            if (it.Type === 'Episode') {
+              const dayKey = lp.slice(0, 10);
+              episodeDayCounts.set(dayKey, (episodeDayCounts.get(dayKey) || 0) + 1);
+            }
+          }
           for (const g of it.Genres || []) {
             genreCounts.set(g, (genreCounts.get(g) || 0) + 1);
           }
           for (const s of it.Studios || []) {
             const name = typeof s === 'string' ? s : s?.Name;
             if (name) studioCounts.set(name, (studioCounts.get(name) || 0) + 1);
+          }
+        }
+
+        const monthFmt = new Intl.DateTimeFormat(german ? 'de-DE' : 'en-US', { month: 'short' });
+        const fullMonthFmt = new Intl.DateTimeFormat(german ? 'de-DE' : 'en-US', { month: 'long', year: 'numeric' });
+        const months = [];
+        for (let offset = 11; offset >= 0; offset--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          months.push({
+            key,
+            label: monthFmt.format(d).replace('.', ''),
+            fullLabel: fullMonthFmt.format(d),
+            count: monthCounts.get(key) || 0
+          });
+        }
+
+        let longestBinge = { count: 0, date: '' };
+        for (const [dayKey, count] of episodeDayCounts) {
+          if (count > longestBinge.count) {
+            const parsed = Date.parse(dayKey);
+            const label = Number.isFinite(parsed)
+              ? new Date(parsed).toLocaleDateString(german ? 'de-DE' : 'en-US', { day: '2-digit', month: 'short', year: '2-digit' })
+              : dayKey;
+            longestBinge = { count, date: label };
           }
         }
 
@@ -1121,8 +1230,13 @@
           episodes: Number(epRes.TotalRecordCount) || episodesList.length,
           totalTicks,
           thisMonth,
+          avgRating: ratingCount ? ratingSum / ratingCount : 0,
+          longestBinge,
+          months,
           genres: [...genreCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5),
           studios: [...studioCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6),
+          directors: [...directorCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5),
+          actors: [...actorCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6),
           recent
         };
         cache = { userId, ts: Date.now(), data };
@@ -1176,9 +1290,151 @@
     return { open, close, id: dialog.id };
   }
 
+  function createShortcutsDialog() {
+    const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang || navigator.language);
+    const t = german ? {
+      title: 'Tastatur-Shortcuts',
+      subtitle: 'Schneller durch Mistral und den Video-Player navigieren.',
+      close: 'Schließen',
+      groups: [
+        {
+          heading: 'Navigation & Mistral',
+          items: [
+            [['?'], 'Diese Shortcut-Übersicht öffnen / schließen'],
+            [['Esc'], 'Aktiven Dialog oder Overlay schließen'],
+            [['Tab'], 'Zum nächsten interaktiven Element springen'],
+            [['Enter'], 'Fokussierten Titel oder Aktion öffnen']
+          ]
+        },
+        {
+          heading: 'Video-Player',
+          items: [
+            [['Space', 'K'], 'Wiedergabe starten / pausieren'],
+            [['F'], 'Vollbild umschalten'],
+            [['M'], 'Ton stummschalten'],
+            [['←', '→'], '10 Sekunden zurück / vor'],
+            [['↑', '↓'], 'Lautstärke anpassen'],
+            [['C'], 'Untertitel umschalten']
+          ]
+        }
+      ]
+    } : {
+      title: 'Keyboard Shortcuts',
+      subtitle: 'Navigate Mistral and the video player faster.',
+      close: 'Close',
+      groups: [
+        {
+          heading: 'Navigation & Mistral',
+          items: [
+            [['?'], 'Open or close this shortcuts guide'],
+            [['Esc'], 'Close active dialog or overlay'],
+            [['Tab'], 'Move to next interactive control'],
+            [['Enter'], 'Open focused title or control']
+          ]
+        },
+        {
+          heading: 'Video Player',
+          items: [
+            [['Space', 'K'], 'Play or pause playback'],
+            [['F'], 'Toggle fullscreen'],
+            [['M'], 'Mute or unmute audio'],
+            [['←', '→'], 'Seek backward / forward 10s'],
+            [['↑', '↓'], 'Adjust volume'],
+            [['C'], 'Toggle subtitles']
+          ]
+        }
+      ]
+    };
+
+    const dialog = document.createElement('dialog');
+    dialog.className = 'mistral-settings mistral-shortcuts';
+    dialog.id = 'mistral-shortcuts-dialog';
+    dialog.setAttribute('aria-label', t.title);
+
+    const header = document.createElement('header');
+    header.className = 'mistral-settings__header';
+    const titleWrap = document.createElement('div');
+    const titleEl = document.createElement('h2');
+    titleEl.className = 'mistral-settings__title';
+    titleEl.textContent = t.title;
+    const subEl = document.createElement('p');
+    subEl.className = 'mistral-shortcuts__sub';
+    subEl.textContent = t.subtitle;
+    titleWrap.append(titleEl, subEl);
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'mistral-settings__close';
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', t.close);
+    header.append(titleWrap, closeBtn);
+
+    const grid = document.createElement('div');
+    grid.className = 'mistral-shortcuts__grid';
+    for (const group of t.groups) {
+      const sec = document.createElement('section');
+      sec.className = 'mistral-stats__section';
+      const h3 = document.createElement('h3');
+      h3.className = 'mistral-stats__heading';
+      h3.textContent = group.heading;
+      const list = document.createElement('ul');
+      list.className = 'mistral-shortcuts__list';
+      for (const [keys, desc] of group.items) {
+        const li = document.createElement('li');
+        li.className = 'mistral-shortcuts__row';
+        const descEl = document.createElement('span');
+        descEl.className = 'mistral-shortcuts__desc';
+        descEl.textContent = desc;
+        const keysWrap = document.createElement('span');
+        keysWrap.className = 'mistral-shortcuts__keys';
+        for (const k of keys) {
+          const kbd = document.createElement('kbd');
+          kbd.className = 'mistral-shortcuts__kbd';
+          kbd.textContent = k;
+          keysWrap.append(kbd);
+        }
+        li.append(descEl, keysWrap);
+        list.append(li);
+      }
+      sec.append(h3, list);
+      grid.append(sec);
+    }
+
+    dialog.append(header, grid);
+    let activeTrigger = null;
+
+    function close(restoreFocus = true) {
+      if (dialog.open) dialog.close();
+      else dialog.removeAttribute('open');
+      if (restoreFocus) activeTrigger?.focus?.();
+    }
+    function open(trigger) {
+      activeTrigger = trigger || document.activeElement;
+      if (!dialog.isConnected) document.body.append(dialog);
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+    }
+
+    closeBtn.addEventListener('click', () => close());
+    dialog.addEventListener('click', ev => { if (ev.target === dialog) close(); });
+    dialog.addEventListener('cancel', ev => { ev.preventDefault(); close(); });
+    window.addEventListener('hashchange', () => close(false));
+
+    document.addEventListener('keydown', ev => {
+      if (ev.key !== '?' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (document.body?.classList.contains('dashboardDocument')) return;
+      const target = ev.target;
+      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      ev.preventDefault();
+      if (dialog.open) close();
+      else open();
+    });
+
+    return { open, close, id: dialog.id };
+  }
+
   applyThemeSettings(loadSettings());
   const ambient = createAmbient();
   const statsDialog = createStatsDialog();
+  const shortcutsDialog = createShortcutsDialog();
   const settingsDialog = createSettingsDialog();
 
   let scrollFrame;
