@@ -1,6 +1,6 @@
 /* Prevent a brief flash of Jellyfin's legacy detail layout while item metadata loads. */
-html:has(#itemDetailPage[data-mistral-detail-pending]:not(.hide)),
-body:has(#itemDetailPage[data-mistral-detail-pending]:not(.hide)) {
+html[data-mistral-detail-pending],
+html[data-mistral-detail-pending] body {
   background-color: var(--mistral-bg) !important;
 }
 #itemDetailPage[data-mistral-detail-pending]:not(.hide) {
@@ -30,25 +30,25 @@ body:has(#itemDetailPage[data-mistral-detail-pending]:not(.hide)) {
   bottom: auto !important;
 }
 
-html:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) {
+html[data-mistral-detail-type] {
   background-color: var(--mistral-bg) !important;
 }
-body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) {
+body[data-mistral-detail-active] {
   background-color: transparent !important;
 }
-body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backgroundContainer {
+body[data-mistral-detail-active] .backgroundContainer {
   background: var(--mistral-bg) !important;
 }
-body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backgroundContainer.withBackdrop {
+body[data-mistral-detail-active] .backgroundContainer.withBackdrop {
   background: transparent !important;
 }
-body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContainer {
+body[data-mistral-detail-active] .backdropContainer {
   width: 100vw;
   height: clamp(600px, 80vh, 1500px) !important;
   overflow: hidden !important;
   background: var(--mistral-bg);
 }
-body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContainer::after {
+body[data-mistral-detail-active] .backdropContainer::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -58,7 +58,7 @@ body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContaine
     linear-gradient(180deg, rgba(0, 0, 0, .28) 0%, rgba(0, 0, 0, .1) 20%, rgba(0, 0, 0, .22) 38%, rgba(0, 0, 0, .66) 66%, var(--mistral-bg) 94%),
     linear-gradient(90deg, var(--mistral-bg) 0%, rgba(0, 0, 0, .76) 34%, rgba(0, 0, 0, .46) 60%, rgba(0, 0, 0, .16) 100%);
 }
-body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
+body[data-mistral-detail-active] .backdropImage {
   filter: none !important;
   -webkit-filter: none !important;
 }
@@ -78,14 +78,13 @@ body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
   opacity: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.layout-tv) body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContainer {
-    --mistral-backdrop-shift: 0px;
-    --mistral-backdrop-scale: 1.16;
+  html:not(.layout-tv) body[data-mistral-detail-active] .backdropContainer {
     contain: layout paint style;
   }
-  html:not(.layout-tv) body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
-    transform: translate3d(0, var(--mistral-backdrop-shift, 0px), 0) scale(var(--mistral-backdrop-scale, 1.16)) !important;
+  html:not(.layout-tv) body[data-mistral-detail-active] .backdropImage {
+    transform: translate3d(0, 0, 0) scale(1.16);
     transform-origin: center top;
+    will-change: transform;
   }
 }
 
@@ -630,7 +629,7 @@ body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
 #itemDetailPage[data-mistral-detail-type="person"] .itemBackdrop {
   height: clamp(64px, 7vh, 110px) !important;
 }
-body:has(#itemDetailPage[data-mistral-detail-type="person"]:not(.hide)) .backgroundContainer {
+body[data-mistral-detail-active="person"] .backgroundContainer {
   background:
     radial-gradient(ellipse 65% 45% at 22% 14%, rgba(132, 152, 188, .18), transparent 68%),
     #080809 !important;
@@ -723,10 +722,10 @@ body:has(#itemDetailPage[data-mistral-detail-type="person"]:not(.hide)) .backgro
   }
   #itemDetailPage[data-mistral-detail-type] .itemBackdrop { height: clamp(130px, 24vh, 230px) !important; }
   #itemDetailPage[data-mistral-detail-type="episode"] .itemBackdrop { height: clamp(70px, 12vh, 110px) !important; }
-  body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContainer {
+  body[data-mistral-detail-active] .backdropContainer {
     height: clamp(420px, 66vh, 700px) !important;
   }
-  body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContainer::after {
+  body[data-mistral-detail-active] .backdropContainer::after {
     background: linear-gradient(180deg, #0003, #0003 25%, #0009 48%, #000 92%);
   }
   @supports (display: contents) and (display: grid) {

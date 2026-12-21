@@ -1,6 +1,18 @@
-.cardScalable { border-radius: var(--mistral-card-radius, 20px) !important; overflow: hidden !important; isolation: isolate; }
+.itemsContainer > .card { contain: layout style; }
+.cardScalable { border-radius: var(--mistral-card-radius, 20px) !important; overflow: hidden !important; isolation: isolate; background-color: var(--mistral-card-surface); }
 .cardScalable > :is(.cardPadder, .cardImageContainer, .cardOverlayContainer, .blurhash-canvas) { border-radius: inherit !important; }
-.cardScalable > .blurhash-canvas { inset: 0; max-width: 100%; max-height: 100%; }
+.cardScalable > .blurhash-canvas { inset: 0; max-width: 100%; max-height: 100%; transition: opacity var(--mistral-motion-fast) ease; }
+@keyframes mistral-thumb-in {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cardScalable > .cardImageContainer[style*="background-image"],
+  .cardScalable > .cardImageContainer > img,
+  .mistral-seasons__art > img,
+  .mistral-search__art > img {
+    animation: mistral-thumb-in var(--mistral-motion-fast) ease-out;
+  }
+}
 .cardBox:not(.visualCardBox) { background: transparent !important; }
 /* Cards: pointer hover has no outline, pale border or inset highlight. */
 .card :is(.cardBox, .cardScalable, .cardImageContainer),

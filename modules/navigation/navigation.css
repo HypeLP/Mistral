@@ -132,12 +132,12 @@ body[data-mistral-ambient-active] main {
   object-fit: cover;
   object-position: center 22%;
   opacity: 0;
-  transition: opacity 420ms ease;
+  will-change: opacity;
+  transition: opacity 320ms ease;
 }
 
 .mistral-ambient[data-mode="backdrop"] .mistral-ambient__layer {
-  filter: blur(10px) saturate(1.15) brightness(.72);
-  transform: translate3d(0, 0, 0) scale(1.12);
+  transform: translate3d(0, 0, 0) scale(1.06);
 }
 
 .mistral-ambient[data-mode="backdrop"] .mistral-ambient__layer--visible {
@@ -145,8 +145,7 @@ body[data-mistral-ambient-active] main {
 }
 
 .mistral-ambient[data-mode="glow"] .mistral-ambient__layer {
-  filter: blur(28px) saturate(1.75) brightness(.86);
-  transform: translate3d(0, 0, 0) scale(1.32) translateY(-8%);
+  transform: translate3d(0, 0, 0) scale(1.18) translateY(-6%);
 }
 
 .mistral-ambient[data-mode="glow"] .mistral-ambient__layer--visible {

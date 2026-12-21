@@ -10,6 +10,10 @@
   --mistral-shelf-radius: var(--mistral-card-radius);
 }
 
+#homeTab .homeSectionsContainer .verticalSection {
+  contain: layout style;
+}
+
 #homeTab .homeSectionsContainer .verticalSection:has(.itemsContainer > :is(.card, .homeLibraryButton)) {
   margin-block-end: var(--mistral-shelf-space);
 }

@@ -463,7 +463,7 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation]:firs
 /* navigation-taskbar.css */
 /* The navigation plugin exposes the existing library links as a segmented bar
    and places the native action buttons on the left. */
-html:not(.layout-tv) body:not(.dashboardDocument):has(header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]) {
+html:not(.layout-tv) body[data-mistral-taskbar-active]:not(.dashboardDocument) {
   --mistral-taskbar-width: 62px;
   --mistral-taskbar-edge: 12px;
   --mistral-taskbar-space: calc(var(--mistral-taskbar-width) + 2 * var(--mistral-taskbar-edge));
@@ -472,31 +472,31 @@ html:not(.layout-tv) body:not(.dashboardDocument):has(header.MuiAppBar-root > .M
   --mistral-taskbar-step: clamp(46px, calc(46px + (100vh - 500px) / 9), 64px);
 }
 
-body:has(header.MuiAppBar-root [data-mistral-taskbar]) main:has(> .skinBody) {
+body[data-mistral-taskbar-active] main:has(> .skinBody) {
   width: calc(100% - var(--mistral-taskbar-space)) !important;
   margin-left: var(--mistral-taskbar-space);
 }
 
 /* Preserve the full-bleed hero while keeping its text and shelves accessible. */
-body:has(header.MuiAppBar-root [data-mistral-taskbar]) main:has(#homeTab.is-active > .mistral-spotlight) {
+body[data-mistral-taskbar-active][data-mistral-spotlight-active] main {
   width: 100% !important;
   margin-left: 0;
 }
-body:has(header.MuiAppBar-root [data-mistral-taskbar]) #homeTab.is-active > .mistral-spotlight {
+body[data-mistral-taskbar-active] #homeTab.is-active > .mistral-spotlight {
   padding-left: calc(var(--mistral-taskbar-space) + var(--spotlight-gap, 24px));
 }
-body:has(header.MuiAppBar-root [data-mistral-taskbar]) #homeTab.is-active > .mistral-spotlight ~ .homeSectionsContainer {
+body[data-mistral-taskbar-active] #homeTab.is-active > .mistral-spotlight ~ .homeSectionsContainer {
   padding-left: var(--mistral-taskbar-space);
   box-sizing: border-box;
 }
 
 /* A detail page's backdrop fade must span the viewport. Reserve sidebar space
    inside the content wrapper instead of narrowing the page that paints it. */
-body:has(header.MuiAppBar-root > [data-mistral-navigation][data-mistral-taskbar]) main:has(#itemDetailPage:not(.hide)) {
+body[data-mistral-taskbar-active][data-mistral-detail-active] main {
   width: 100% !important;
   margin-left: 0 !important;
 }
-body:has(header.MuiAppBar-root > [data-mistral-navigation][data-mistral-taskbar]) #itemDetailPage:not(.hide) > .detailPageWrapperContainer {
+body[data-mistral-taskbar-active] #itemDetailPage:not(.hide) > .detailPageWrapperContainer {
   box-sizing: border-box;
   padding-left: var(--mistral-taskbar-space) !important;
 }
@@ -724,7 +724,7 @@ header.MuiAppBar-root > [data-mistral-navigation][data-mistral-taskbar] > .MuiSt
 }
 
 @media (max-width: 1020px) {
-  html:not(.layout-tv) body:not(.dashboardDocument):has(header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]) {
+  html:not(.layout-tv) body[data-mistral-taskbar-active]:not(.dashboardDocument) {
     --mistral-taskbar-width: 54px;
     --mistral-taskbar-edge: 8px;
   }
@@ -743,7 +743,7 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data
 }
 
 /* Keep Search and User Settings focused by hiding the floating top library bar (sidebar stays active). */
-html body:is([data-mistral-hide-topbar], :has(:is(#searchPage, #myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide))) header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]:first-child > .MuiStack-root[data-mistral-topbar] {
+html body:is([data-mistral-hide-topbar], [data-mistral-hide-topbar-page]) header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]:first-child > .MuiStack-root[data-mistral-topbar] {
   display: none !important;
 }
 
@@ -862,7 +862,7 @@ header.MuiAppBar-root > [data-mistral-taskbar] .MuiBox-root [aria-controls="app-
 }
 
 @media (max-height: 680px) {
-  html:not(.layout-tv) body:not(.dashboardDocument):has(header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]) {
+  html:not(.layout-tv) body[data-mistral-taskbar-active]:not(.dashboardDocument) {
     --mistral-taskbar-center: calc(50vh - 82px);
     --mistral-taskbar-step: 44px;
   }
@@ -937,7 +937,7 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-taskbar] :is(.Mu
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  html:not(.layout-tv) body:not(.dashboardDocument):has(header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]) {
+  html:not(.layout-tv) body[data-mistral-taskbar-active]:not(.dashboardDocument) {
     --mistral-taskbar-sidebar: #0f0f12;
   }
   html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation][data-mistral-taskbar]:first-child > .MuiStack-root[data-mistral-topbar]:has(> a.MuiButton-root[href="#/"]) {
@@ -956,9 +956,21 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-taskbar] :is(.Mu
 }
 
 /* cards.css */
-.cardScalable { border-radius: var(--mistral-card-radius, 20px) !important; overflow: hidden !important; isolation: isolate; }
+.itemsContainer > .card { contain: layout style; }
+.cardScalable { border-radius: var(--mistral-card-radius, 20px) !important; overflow: hidden !important; isolation: isolate; background-color: var(--mistral-card-surface); }
 .cardScalable > :is(.cardPadder, .cardImageContainer, .cardOverlayContainer, .blurhash-canvas) { border-radius: inherit !important; }
-.cardScalable > .blurhash-canvas { inset: 0; max-width: 100%; max-height: 100%; }
+.cardScalable > .blurhash-canvas { inset: 0; max-width: 100%; max-height: 100%; transition: opacity var(--mistral-motion-fast) ease; }
+@keyframes mistral-thumb-in {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cardScalable > .cardImageContainer[style*="background-image"],
+  .cardScalable > .cardImageContainer > img,
+  .mistral-seasons__art > img,
+  .mistral-search__art > img {
+    animation: mistral-thumb-in var(--mistral-motion-fast) ease-out;
+  }
+}
 .cardBox:not(.visualCardBox) { background: transparent !important; }
 /* Cards: pointer hover has no outline, pale border or inset highlight. */
 .card :is(.cardBox, .cardScalable, .cardImageContainer),
@@ -1142,13 +1154,13 @@ html .homeSectionsContainer .card:hover :is(.cardText-first, .cardText-first a, 
 
 /* library.css */
 /* The movie and show library toolbar is rendered outside the page container. */
-body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+body[data-mistral-view="library"]
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) {
   padding-inline: var(--mistral-gutter);
   gap: var(--mistral-space-2);
 }
 
-body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+body[data-mistral-view="library"]
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) > .MuiButton-root {
   min-width: 0;
   text-align: start;
@@ -1162,13 +1174,13 @@ body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
   transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease;
 }
 
-body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+body[data-mistral-view="library"]
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) > .MuiButton-root:is(:hover, :focus-visible, [aria-expanded="true"]) {
   background: rgba(20, 21, 26, .9) !important;
   border-color: var(--mistral-line);
 }
 
-body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+body[data-mistral-view="library"]
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiChip-root {
   border: 1px solid var(--mistral-line);
   background: rgba(20, 21, 26, .9);
@@ -1177,14 +1189,14 @@ body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
   font-variant-numeric: tabular-nums;
 }
 
-body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+body[data-mistral-view="library"]
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-root {
   align-items: center;
   gap: 6px;
   box-shadow: none;
 }
 
-body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+body[data-mistral-view="library"]
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-contained {
   position: relative;
   gap: 2px;
@@ -1194,7 +1206,7 @@ body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
   padding: 3px;
 }
 
-body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+body[data-mistral-view="library"]
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped {
   border: 0 !important;
   border-radius: 999px !important;
@@ -1208,12 +1220,12 @@ body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
   transition: background-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease;
 }
 
-body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+body[data-mistral-view="library"]
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped.MuiButton-containedPrimary {
   color: var(--mistral-text);
 }
 
-body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+body[data-mistral-view="library"]
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiIconButton-root {
   width: 36px;
   height: 36px;
@@ -1225,7 +1237,7 @@ body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
   transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease, transform var(--mistral-motion-fast) ease;
 }
 
-body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+body[data-mistral-view="library"]
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiIconButton-root:not(.Mui-disabled):is(:hover, .Mui-focusVisible, [aria-expanded="true"]) {
   background: var(--mistral-hover) !important;
   border-color: var(--mistral-focus);
@@ -1233,33 +1245,33 @@ body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
   transform: scale(1.05);
 }
 
-body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+body[data-mistral-view="library"]
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiIconButton-root.Mui-disabled {
   opacity: .28;
   border-color: transparent;
   background: transparent;
 }
 
-body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+body[data-mistral-view="library"]
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) :is(.MuiButtonGroup-grouped, .MuiIconButton-root) .MuiSvgIcon-root {
   font-size: 1.15rem;
 }
 
-body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+body[data-mistral-view="library"]
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) :is(.MuiButtonGroup-grouped, .MuiIconButton-root, .MuiButton-root) .MuiTouchRipple-root {
   display: none;
 }
 
-body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+body[data-mistral-view="library"]
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped:not(.Mui-disabled):is(:hover, .Mui-focusVisible, [aria-expanded="true"]) {
   color: var(--mistral-accent);
   background: var(--mistral-hover);
 }
 
-body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+body[data-mistral-view="library"]
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) .MuiButtonGroup-grouped.Mui-disabled { color: var(--mistral-muted); opacity: .35; }
 
-body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+body[data-mistral-view="library"]
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) :is(button:focus-visible, .Mui-focusVisible) {
   outline: 2px solid var(--mistral-focus);
   outline-offset: -2px;
@@ -1273,7 +1285,7 @@ body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
 }
 
 @media (max-width: 680px) {
-  body:has(:is(#moviesPage, #tvshowsPage, #tvRecommendedPage):not(.hide))
+  body[data-mistral-view="library"]
     header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) { padding-inline: .6rem; gap: .2rem; }
 
   :is(#moviesPage, #tvshowsPage, #tvRecommendedPage) .itemsContainer.vertical-wrap:has(> .portraitCard) {
@@ -2704,8 +2716,8 @@ body:has(#itemDetailPage:not(.hide)) .backgroundContainer.withBackdrop {
 
 /* detail-cinema.css */
 /* Prevent a brief flash of Jellyfin's legacy detail layout while item metadata loads. */
-html:has(#itemDetailPage[data-mistral-detail-pending]:not(.hide)),
-body:has(#itemDetailPage[data-mistral-detail-pending]:not(.hide)) {
+html[data-mistral-detail-pending],
+html[data-mistral-detail-pending] body {
   background-color: var(--mistral-bg) !important;
 }
 #itemDetailPage[data-mistral-detail-pending]:not(.hide) {
@@ -2735,25 +2747,25 @@ body:has(#itemDetailPage[data-mistral-detail-pending]:not(.hide)) {
   bottom: auto !important;
 }
 
-html:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) {
+html[data-mistral-detail-type] {
   background-color: var(--mistral-bg) !important;
 }
-body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) {
+body[data-mistral-detail-active] {
   background-color: transparent !important;
 }
-body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backgroundContainer {
+body[data-mistral-detail-active] .backgroundContainer {
   background: var(--mistral-bg) !important;
 }
-body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backgroundContainer.withBackdrop {
+body[data-mistral-detail-active] .backgroundContainer.withBackdrop {
   background: transparent !important;
 }
-body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContainer {
+body[data-mistral-detail-active] .backdropContainer {
   width: 100vw;
   height: clamp(600px, 80vh, 1500px) !important;
   overflow: hidden !important;
   background: var(--mistral-bg);
 }
-body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContainer::after {
+body[data-mistral-detail-active] .backdropContainer::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -2763,7 +2775,7 @@ body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContaine
     linear-gradient(180deg, rgba(0, 0, 0, .28) 0%, rgba(0, 0, 0, .1) 20%, rgba(0, 0, 0, .22) 38%, rgba(0, 0, 0, .66) 66%, var(--mistral-bg) 94%),
     linear-gradient(90deg, var(--mistral-bg) 0%, rgba(0, 0, 0, .76) 34%, rgba(0, 0, 0, .46) 60%, rgba(0, 0, 0, .16) 100%);
 }
-body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
+body[data-mistral-detail-active] .backdropImage {
   filter: none !important;
   -webkit-filter: none !important;
 }
@@ -2783,14 +2795,13 @@ body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
   opacity: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.layout-tv) body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContainer {
-    --mistral-backdrop-shift: 0px;
-    --mistral-backdrop-scale: 1.16;
+  html:not(.layout-tv) body[data-mistral-detail-active] .backdropContainer {
     contain: layout paint style;
   }
-  html:not(.layout-tv) body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
-    transform: translate3d(0, var(--mistral-backdrop-shift, 0px), 0) scale(var(--mistral-backdrop-scale, 1.16)) !important;
+  html:not(.layout-tv) body[data-mistral-detail-active] .backdropImage {
+    transform: translate3d(0, 0, 0) scale(1.16);
     transform-origin: center top;
+    will-change: transform;
   }
 }
 
@@ -3335,7 +3346,7 @@ body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropImage {
 #itemDetailPage[data-mistral-detail-type="person"] .itemBackdrop {
   height: clamp(64px, 7vh, 110px) !important;
 }
-body:has(#itemDetailPage[data-mistral-detail-type="person"]:not(.hide)) .backgroundContainer {
+body[data-mistral-detail-active="person"] .backgroundContainer {
   background:
     radial-gradient(ellipse 65% 45% at 22% 14%, rgba(132, 152, 188, .18), transparent 68%),
     #080809 !important;
@@ -3428,10 +3439,10 @@ body:has(#itemDetailPage[data-mistral-detail-type="person"]:not(.hide)) .backgro
   }
   #itemDetailPage[data-mistral-detail-type] .itemBackdrop { height: clamp(130px, 24vh, 230px) !important; }
   #itemDetailPage[data-mistral-detail-type="episode"] .itemBackdrop { height: clamp(70px, 12vh, 110px) !important; }
-  body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContainer {
+  body[data-mistral-detail-active] .backdropContainer {
     height: clamp(420px, 66vh, 700px) !important;
   }
-  body:has(#itemDetailPage[data-mistral-detail-type]:not(.hide)) .backdropContainer::after {
+  body[data-mistral-detail-active] .backdropContainer::after {
     background: linear-gradient(180deg, #0003, #0003 25%, #0009 48%, #000 92%);
   }
   @supports (display: contents) and (display: grid) {
@@ -3491,6 +3502,10 @@ body:has(#itemDetailPage[data-mistral-detail-type="person"]:not(.hide)) .backgro
   --mistral-card-title: clamp(1rem, 1.15vw, 1.2rem);
   --mistral-card-detail: clamp(.9rem, 1.05vw, 1.05rem);
   --mistral-shelf-radius: var(--mistral-card-radius);
+}
+
+#homeTab .homeSectionsContainer .verticalSection {
+  contain: layout style;
 }
 
 #homeTab .homeSectionsContainer .verticalSection:has(.itemsContainer > :is(.card, .homeLibraryButton)) {
