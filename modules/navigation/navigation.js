@@ -1176,10 +1176,311 @@
     return { open, close, id: dialog.id };
   }
 
+  function createCommandPalette() {
+    const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang || navigator.language);
+    const t = german ? {
+      placeholder: 'Filme, Serien, Sammlungen oder Aktionen suchen …',
+      actionsHeading: 'Schnellaktionen',
+      resultsHeading: 'Mediathek',
+      empty: 'Keine passenden Einträge gefunden.',
+      searching: 'Suche läuft …',
+      hint: '↑↓ Navigieren · Enter Öffnen · Esc Schließen',
+      movie: 'Film',
+      series: 'Serie',
+      boxset: 'Sammlung',
+      home: 'Startseite / Discover',
+      favorites: 'Favoriten öffnen',
+      search: 'Suche öffnen',
+      collections: 'Sammlungen öffnen',
+      settings: 'Mistral Einstellungen',
+      stats: 'Dein Kino-Profil',
+      randomMovie: 'Zufälligen ungesehenen Film öffnen',
+      randomEmpty: 'Kein ungesehener Film gefunden.'
+    } : {
+      placeholder: 'Search movies, series, collections, or actions…',
+      actionsHeading: 'Quick actions',
+      resultsHeading: 'Library',
+      empty: 'No matching entries found.',
+      searching: 'Searching…',
+      hint: '↑↓ Navigate · Enter Open · Esc Close',
+      movie: 'Movie',
+      series: 'Series',
+      boxset: 'Collection',
+      home: 'Home / Discover',
+      favorites: 'Open Favorites',
+      search: 'Open Search',
+      collections: 'Open Collections',
+      settings: 'Mistral Settings',
+      stats: 'Your Cinema Profile',
+      randomMovie: 'Open random unwatched movie',
+      randomEmpty: 'No unwatched movies found.'
+    };
+
+    const dialog = document.createElement('dialog');
+    dialog.className = 'mistral-cmd';
+    dialog.id = 'mistral-command-palette';
+    dialog.setAttribute('aria-label', 'Command Palette');
+
+    const inputWrap = document.createElement('div');
+    inputWrap.className = 'mistral-cmd__input-wrap';
+    const input = document.createElement('input');
+    input.className = 'mistral-cmd__input';
+    input.type = 'search';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.placeholder = t.placeholder;
+    input.setAttribute('aria-label', t.placeholder);
+    const escBadge = document.createElement('kbd');
+    escBadge.className = 'mistral-cmd__kbd';
+    escBadge.textContent = 'ESC';
+    inputWrap.append(input, escBadge);
+
+    const list = document.createElement('div');
+    list.className = 'mistral-cmd__list';
+    list.setAttribute('role', 'listbox');
+
+    const footer = document.createElement('div');
+    footer.className = 'mistral-cmd__footer';
+    footer.textContent = t.hint;
+
+    dialog.append(inputWrap, list, footer);
+
+    let activeIndex = 0;
+    let currentEntries = [];
+    let searchTimer;
+    let searchGen = 0;
+    let activeTrigger = null;
+
+    async function openRandomUnwatched() {
+      const api = window.ApiClient;
+      const userId = api?.getCurrentUserId?.();
+      if (!api || !userId) return;
+      try {
+        const res = await api.getItems(userId, {
+          IncludeItemTypes: 'Movie',
+          Recursive: true,
+          IsPlayed: false,
+          SortBy: 'Random',
+          Limit: 1,
+          EnableTotalRecordCount: false
+        });
+        const pick = res?.Items?.[0];
+        if (pick?.Id) {
+          close(false);
+          location.hash = `#/details?${new URLSearchParams({ id: pick.Id, serverId: api.serverId() })}`;
+        } else {
+          footer.textContent = t.randomEmpty;
+        }
+      } catch {}
+    }
+
+    const staticActions = [
+      { id: 'home', label: t.home, keywords: 'home discover startseite', run: () => { close(false); location.hash = '#/'; } },
+      { id: 'favorites', label: t.favorites, keywords: 'favorites favoriten', run: () => { close(false); location.hash = '#/home?tab=1'; } },
+      { id: 'search', label: t.search, keywords: 'search suche', run: () => { close(false); location.hash = '#/search'; } },
+      {
+        id: 'collections',
+        label: t.collections,
+        keywords: 'collections sammlungen boxsets',
+        run: () => {
+          close(false);
+          document.querySelector('.mistral-collections__trigger')?.click();
+        }
+      },
+      { id: 'settings', label: t.settings, keywords: 'settings einstellungen theme', run: () => { close(false); settingsDialog.open(); } },
+      { id: 'stats', label: t.stats, keywords: 'stats kino profil profile', run: () => { close(false); statsDialog.open(); } },
+      { id: 'random', label: t.randomMovie, keywords: 'random zufall film movie unwatched', run: openRandomUnwatched }
+    ];
+
+    function close(restoreFocus = true) {
+      clearTimeout(searchTimer);
+      searchGen++;
+      if (dialog.open) dialog.close();
+      else dialog.removeAttribute('open');
+      if (restoreFocus) activeTrigger?.focus?.();
+    }
+
+    function updateActive(nextIndex) {
+      if (!currentEntries.length) { activeIndex = -1; return; }
+      activeIndex = (nextIndex + currentEntries.length) % currentEntries.length;
+      const rows = list.querySelectorAll('.mistral-cmd__item');
+      rows.forEach((row, idx) => {
+        const selected = idx === activeIndex;
+        row.setAttribute('aria-selected', String(selected));
+        if (selected) row.scrollIntoView({ block: 'nearest' });
+      });
+    }
+
+    function renderEntries(actions, libraryItems, searching) {
+      list.replaceChildren();
+      currentEntries = [];
+
+      const addSection = (headingText, items) => {
+        if (!items.length) return;
+        const heading = document.createElement('div');
+        heading.className = 'mistral-cmd__heading';
+        heading.textContent = headingText;
+        list.append(heading);
+        for (const entry of items) {
+          const idx = currentEntries.length;
+          currentEntries.push(entry);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'mistral-cmd__item';
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('aria-selected', String(idx === 0));
+          if (entry.thumb) {
+            const img = document.createElement('img');
+            img.className = 'mistral-cmd__thumb';
+            img.alt = '';
+            img.decoding = 'async';
+            img.src = entry.thumb;
+            img.addEventListener('error', () => img.remove(), { once: true });
+            btn.append(img);
+          }
+          const textWrap = document.createElement('span');
+          textWrap.className = 'mistral-cmd__text';
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'mistral-cmd__title';
+          titleSpan.textContent = entry.label;
+          textWrap.append(titleSpan);
+          if (entry.meta) {
+            const metaSpan = document.createElement('span');
+            metaSpan.className = 'mistral-cmd__meta';
+            metaSpan.textContent = entry.meta;
+            textWrap.append(metaSpan);
+          }
+          btn.append(textWrap);
+          btn.addEventListener('mouseenter', () => updateActive(idx));
+          btn.addEventListener('click', () => entry.run());
+          list.append(btn);
+        }
+      };
+
+      addSection(t.resultsHeading, libraryItems);
+      addSection(t.actionsHeading, actions);
+
+      if (!currentEntries.length) {
+        const note = document.createElement('div');
+        note.className = 'mistral-cmd__empty';
+        note.textContent = searching ? t.searching : t.empty;
+        list.append(note);
+        activeIndex = -1;
+      } else {
+        activeIndex = 0;
+      }
+    }
+
+    function runQuery() {
+      const q = input.value.trim();
+      const lower = q.toLowerCase();
+      footer.textContent = t.hint;
+      const matchedActions = lower
+        ? staticActions.filter(a => a.label.toLowerCase().includes(lower) || a.keywords.includes(lower))
+        : staticActions;
+
+      if (q.length < 2) {
+        clearTimeout(searchTimer);
+        searchGen++;
+        renderEntries(matchedActions, [], false);
+        return;
+      }
+
+      renderEntries(matchedActions, [], true);
+      const gen = ++searchGen;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(async () => {
+        const api = window.ApiClient;
+        const userId = api?.getCurrentUserId?.();
+        if (!api || !userId) {
+          if (gen === searchGen) renderEntries(matchedActions, [], false);
+          return;
+        }
+        try {
+          const res = await api.getItems(userId, {
+            SearchTerm: q,
+            IncludeItemTypes: 'Movie,Series,BoxSet',
+            Recursive: true,
+            Limit: 10,
+            EnableImageTypes: 'Primary',
+            ImageTypeLimit: 1,
+            EnableTotalRecordCount: false
+          });
+          if (gen !== searchGen) return;
+          const libraryItems = (res?.Items || []).map(item => {
+            const typeLabel = item.Type === 'Series' ? t.series : item.Type === 'BoxSet' ? t.boxset : t.movie;
+            const meta = [typeLabel, item.ProductionYear].filter(Boolean).join(' · ');
+            const thumb = item.ImageTags?.Primary
+              ? api.getImageUrl(item.Id, { type: 'Primary', tag: item.ImageTags.Primary, maxWidth: 80, quality: 75 })
+              : '';
+            return {
+              label: item.Name || '',
+              meta,
+              thumb,
+              run: () => {
+                close(false);
+                if (item.Type === 'BoxSet' && typeof window.MistralCollections?.openCollectionById === 'function') {
+                  window.MistralCollections.openCollectionById(item.Id);
+                } else {
+                  location.hash = `#/details?${new URLSearchParams({ id: item.Id, serverId: api.serverId() })}`;
+                }
+              }
+            };
+          });
+          renderEntries(matchedActions, libraryItems, false);
+        } catch {
+          if (gen === searchGen) renderEntries(matchedActions, [], false);
+        }
+      }, 160);
+    }
+
+    function open() {
+      activeTrigger = document.activeElement;
+      if (!dialog.isConnected) document.body.append(dialog);
+      input.value = '';
+      runQuery();
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+      requestAnimationFrame(() => input.focus());
+    }
+
+    input.addEventListener('input', runQuery);
+    input.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        updateActive(activeIndex + 1);
+      } else if (ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        updateActive(activeIndex - 1);
+      } else if (ev.key === 'Enter' && activeIndex >= 0 && currentEntries[activeIndex]) {
+        ev.preventDefault();
+        currentEntries[activeIndex].run();
+      }
+    });
+    dialog.addEventListener('click', ev => { if (ev.target === dialog) close(); });
+    dialog.addEventListener('cancel', ev => { ev.preventDefault(); close(); });
+    window.addEventListener('hashchange', () => close(false));
+
+    document.addEventListener('keydown', ev => {
+      if (document.body?.classList.contains('dashboardDocument')) return;
+      const isCtrlK = (ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === 'k';
+      const isSlash = ev.key === '/' && !ev.ctrlKey && !ev.metaKey && !ev.altKey;
+      if (!isCtrlK && !isSlash) return;
+      const target = ev.target;
+      if (isSlash && target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      ev.preventDefault();
+      if (dialog.open) close();
+      else open();
+    });
+
+    return { open, close, id: dialog.id };
+  }
+
   applyThemeSettings(loadSettings());
   const ambient = createAmbient();
   const statsDialog = createStatsDialog();
   const settingsDialog = createSettingsDialog();
+  createCommandPalette();
 
   let scrollFrame;
   let lastScrolled = false;
