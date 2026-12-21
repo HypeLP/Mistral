@@ -9,12 +9,12 @@
     "imageUrl": "https://raw.githubusercontent.com/HypeLP/Mistral/main/docs/plugins/mistral.png",
     "versions": [
       {
-        "version": "2.0.1.0",
+        "version": "2.1.0.0",
         "targetAbi": "10.11.5.0",
-        "timestamp": "2026-12-20T21:48:36Z",
-        "changelog": "Mistral 2.0.1.0 for Jellyfin Server ABI 10.11.5.0.",
-        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/v2.0.1-beta.1/Mistral.2.0.1.0.zip",
-        "checksum": "d4def06408e378d1c2c027fc5011f7b7"
+        "timestamp": "2026-12-21T23:17:55Z",
+        "changelog": "Mistral 2.1.0.0 for Jellyfin Server ABI 10.11.5.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/v2.1.0/Mistral.2.1.0.0.zip",
+        "checksum": "f3c57afc9b619733cfdc9dd45ee8f837"
       }
     ]
   },
@@ -28,12 +28,12 @@
     "imageUrl": "https://raw.githubusercontent.com/HypeLP/Mistral/main/docs/plugins/radar.png",
     "versions": [
       {
-        "version": "2.0.1.0",
+        "version": "2.1.0.0",
         "targetAbi": "10.11.5.0",
-        "timestamp": "2026-12-20T21:48:36Z",
-        "changelog": "Mistral Release Radar 2.0.1.0 for Jellyfin Server ABI 10.11.5.0.",
-        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/v2.0.1-beta.1/Mistral.Radar.2.0.1.0.zip",
-        "checksum": "8637bd619cf16fe56804ad5b1fb35f47"
+        "timestamp": "2026-12-21T23:17:55Z",
+        "changelog": "Mistral Release Radar 2.1.0.0 for Jellyfin Server ABI 10.11.5.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/v2.1.0/Mistral.Radar.2.1.0.0.zip",
+        "checksum": "4cd4216e18601b8c417f1f441b044885"
       }
     ]
   },
@@ -47,12 +47,12 @@
     "imageUrl": "https://raw.githubusercontent.com/HypeLP/Mistral/main/docs/plugins/requests.png",
     "versions": [
       {
-        "version": "2.0.1.0",
+        "version": "2.1.0.0",
         "targetAbi": "10.11.5.0",
-        "timestamp": "2026-12-20T21:48:36Z",
-        "changelog": "Mistral Requests 2.0.1.0 for Jellyfin Server ABI 10.11.5.0.",
-        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/v2.0.1-beta.1/Mistral.Requests.2.0.1.0.zip",
-        "checksum": "037056fb1f053f81d5b7be0623f2d0a1"
+        "timestamp": "2026-12-21T23:17:55Z",
+        "changelog": "Mistral Requests 2.1.0.0 for Jellyfin Server ABI 10.11.5.0.",
+        "sourceUrl": "https://github.com/HypeLP/Mistral/releases/download/v2.1.0/Mistral.Requests.2.1.0.0.zip",
+        "checksum": "8a6162051a7bbaf0762e2063d8acec9b"
       }
     ]
   }
