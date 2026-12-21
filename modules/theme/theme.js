@@ -120,10 +120,12 @@
   const bodyObserver = new MutationObserver(() => schedule(true));
   if (document.body) bodyObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   const pageObserver = new MutationObserver(records => {
+    // Once signed in, auth cards are not mounted during normal library/home browsing.
+    const signedIn = Boolean(window.ApiClient?.getCurrentUserId?.());
     for (const record of records) {
       if (record.type === 'attributes') {
         if (AUTH_IDS.has(record.target.id)) { schedule(false); return; }
-      } else if (record.addedNodes.length) {
+      } else if (!signedIn && record.addedNodes.length) {
         for (const node of record.addedNodes) {
           if (node instanceof Element && (AUTH_IDS.has(node.id) || node.querySelector?.('#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage'))) {
             schedule(false);

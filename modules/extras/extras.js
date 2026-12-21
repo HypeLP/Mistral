@@ -122,7 +122,7 @@
       image.alt = '';
       image.loading = 'lazy';
       image.decoding = 'async';
-      image.src = active.api.getImageUrl(item.Id, { type: 'Primary', tag, maxWidth: 480, quality: 85 });
+      image.src = active.api.getImageUrl(item.Id, { type: 'Primary', tag, maxWidth: 400, quality: 80 });
       image.addEventListener('error', () => image.remove(), { once: true });
       art.append(image);
     }

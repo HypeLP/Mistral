@@ -54,7 +54,7 @@
     img.alt = '';
     img.decoding = 'async';
     try { img.fetchPriority = 'high'; } catch {}
-    img.src = api.getImageUrl(itemId, { type: 'Backdrop', index: 0, maxWidth: 1920, quality: 80 });
+    img.src = api.getImageUrl(itemId, { type: 'Backdrop', index: 0, maxWidth: 1600, quality: 78 });
     img.addEventListener('load', () => {
       if (fastBackdrop === img) img.classList.add('mistral-detail__fast-backdrop--ready');
     }, { once: true });
@@ -170,7 +170,7 @@
         }
       };
       try {
-        logo.src = active.api.getImageUrl(item.Id, { type: 'Logo', tag: item.ImageTags.Logo, maxWidth: 1280 });
+        logo.src = active.api.getImageUrl(item.Id, { type: 'Logo', tag: item.ImageTags.Logo, maxWidth: 720 });
       } catch {
         // The native title stays visible when artwork cannot be requested.
       }
@@ -202,8 +202,8 @@
     let parallaxFrame;
     let parallaxOn = true;
     let backdropHost = null;
-    let lastShift = '';
-    let lastScale = '';
+    let lastTransform = '';
+    let parallaxListening = false;
     function readParallaxSetting() {
       if (reduceMotion.matches || document.documentElement.classList.contains('layout-tv')) return false;
       try {
@@ -219,19 +219,19 @@
       }
       return backdropHost;
     }
-    function applyBackdropVars(shift, scale) {
-      if (shift === lastShift && scale === lastScale) return;
+    function applyBackdropTransform(transform) {
+      if (transform === lastTransform) return;
       const host = getBackdropHost();
       if (!host) return;
-      lastShift = shift;
-      lastScale = scale;
-      host.style.setProperty('--mistral-backdrop-shift', shift);
-      host.style.setProperty('--mistral-backdrop-scale', scale);
+      lastTransform = transform;
+      for (const img of host.querySelectorAll('.backdropImage')) {
+        img.style.setProperty('transform', transform, 'important');
+      }
     }
     function updateParallax() {
       parallaxFrame = undefined;
       if (disposed || !parallaxOn) {
-        applyBackdropVars('0px', '1');
+        applyBackdropTransform('translate3d(0, 0px, 0) scale(1)');
         return;
       }
       const scrollY = Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0, page.scrollTop || 0);
@@ -239,7 +239,7 @@
       const shift = -Math.min(maxShift, Math.round(scrollY * 0.38 * 10) / 10);
       const progress = Math.min(1, scrollY / Math.max(500, window.innerHeight * 0.85));
       const scale = (1.16 + progress * 0.08).toFixed(4);
-      applyBackdropVars(`${shift}px`, scale);
+      applyBackdropTransform(`translate3d(0, ${shift}px, 0) scale(${scale})`);
     }
     function scheduleParallax(event) {
       if (event && event.type === 'scroll') {
@@ -248,13 +248,24 @@
       }
       if (parallaxFrame === undefined) parallaxFrame = requestAnimationFrame(updateParallax);
     }
+    function syncParallaxListeners() {
+      if (parallaxOn && !parallaxListening) {
+        window.addEventListener('scroll', scheduleParallax, { passive: true, capture: true });
+        window.addEventListener('resize', scheduleParallax, { passive: true });
+        parallaxListening = true;
+      } else if (!parallaxOn && parallaxListening) {
+        window.removeEventListener('scroll', scheduleParallax, { capture: true });
+        window.removeEventListener('resize', scheduleParallax);
+        parallaxListening = false;
+      }
+    }
     function onParallaxSettingChange() {
       parallaxOn = readParallaxSetting();
+      syncParallaxListeners();
       scheduleParallax();
     }
     parallaxOn = readParallaxSetting();
-    window.addEventListener('scroll', scheduleParallax, { passive: true, capture: true });
-    window.addEventListener('resize', scheduleParallax, { passive: true });
+    syncParallaxListeners();
     window.addEventListener('mistral:settings-changed', onParallaxSettingChange);
     if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', onParallaxSettingChange);
     updateParallax();
@@ -402,13 +413,19 @@
       dispose() {
         disposed = true;
         disposeTracks();
-        window.removeEventListener('scroll', scheduleParallax, true);
-        window.removeEventListener('resize', scheduleParallax);
+        if (parallaxListening) {
+          window.removeEventListener('scroll', scheduleParallax, true);
+          window.removeEventListener('resize', scheduleParallax);
+          parallaxListening = false;
+        }
         window.removeEventListener('mistral:settings-changed', onParallaxSettingChange);
         if (reduceMotion.removeEventListener) reduceMotion.removeEventListener('change', onParallaxSettingChange);
         if (parallaxFrame !== undefined) cancelAnimationFrame(parallaxFrame);
-        backdropHost?.style.removeProperty('--mistral-backdrop-shift');
-        backdropHost?.style.removeProperty('--mistral-backdrop-scale');
+        if (backdropHost) {
+          for (const img of backdropHost.querySelectorAll('.backdropImage')) {
+            img.style.removeProperty('transform');
+          }
+        }
         if (logo) logo.onload = null;
         logoHeading?.remove();
         episodeContext?.remove();
@@ -479,7 +496,7 @@
       image.loading = 'lazy';
       image.decoding = 'async';
       image.src = active.api.getImageUrl(item.Id, {
-        type: 'Primary', tag: item.ImageTags.Primary, maxWidth: 960, quality: 88
+        type: 'Primary', tag: item.ImageTags.Primary, maxWidth: 480, quality: 80
       });
       image.addEventListener('error', () => image.remove(), { once: true });
       art.append(image);

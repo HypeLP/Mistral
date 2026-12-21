@@ -133,7 +133,7 @@
     if (type === 'Backdrop') tag = item.BackdropImageTags?.[0];
     else tag = item.ImageTags?.[type];
     if (!tag) return '';
-    return api.getImageUrl(item.Id, { type, tag, maxWidth, quality: 85 });
+    return api.getImageUrl(item.Id, { type, tag, maxWidth, quality: 80 });
   }
 
   function makeImg(src, className) {
@@ -391,9 +391,9 @@
         card.classList.add('show-focus');
 
         const art = el('div', 'card-art');
-        const src = itemImage(api, boxSet, 'Backdrop', 640)
-          || itemImage(api, boxSet, 'Thumb', 640)
-          || itemImage(api, boxSet, 'Primary', 480);
+        const src = itemImage(api, boxSet, 'Backdrop', 480)
+          || itemImage(api, boxSet, 'Thumb', 480)
+          || itemImage(api, boxSet, 'Primary', 360);
         const img = makeImg(src, 'card-img');
         if (img) art.append(img);
 

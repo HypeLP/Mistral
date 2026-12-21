@@ -173,12 +173,11 @@
     host.setAttribute('aria-hidden', 'true');
     const studio = document.createElement('div');
     studio.className = 'mistral-ambient__studio';
-    const layerA = document.createElement('img');
-    const layerB = document.createElement('img');
-    for (const img of [layerA, layerB]) {
-      img.className = 'mistral-ambient__layer';
-      img.alt = '';
-      img.decoding = 'async';
+    const layerA = document.createElement('canvas');
+    const layerB = document.createElement('canvas');
+    for (const canvas of [layerA, layerB]) {
+      canvas.className = 'mistral-ambient__layer';
+      canvas.setAttribute('aria-hidden', 'true');
     }
     const vignette = document.createElement('div');
     vignette.className = 'mistral-ambient__vignette';
@@ -200,6 +199,7 @@
     let staleUntil = 0;
     let hoverTimer;
     let seedTimer;
+    let scrollCooldownUntil = 0;
     let loadSeq = 0;
     const failedBackdrops = new Set();
 
@@ -222,15 +222,44 @@
       if (!api || !itemId || !/^[A-Za-z0-9-]{1,64}$/.test(itemId)) return '';
       const isGlow = mode === 'glow';
       if (!fallbackPrimary && !failedBackdrops.has(itemId)) {
-        return api.getImageUrl(itemId, { type: 'Backdrop', index: 0, maxWidth: isGlow ? 120 : 480, quality: isGlow ? 55 : 65 });
+        return api.getImageUrl(itemId, { type: 'Backdrop', index: 0, maxWidth: isGlow ? 96 : 240, quality: isGlow ? 50 : 60 });
       }
-      return api.getImageUrl(itemId, { type: 'Primary', maxWidth: isGlow ? 120 : 360, quality: 65 });
+      return api.getImageUrl(itemId, { type: 'Primary', maxWidth: isGlow ? 96 : 200, quality: 60 });
     }
 
     function detailBackdropUrlFor(itemId) {
       const api = window.ApiClient;
       if (!api || !itemId || !/^[A-Za-z0-9-]{1,64}$/.test(itemId)) return '';
-      return api.getImageUrl(itemId, { type: 'Backdrop', index: 0, maxWidth: 1920, quality: 80 });
+      return api.getImageUrl(itemId, { type: 'Backdrop', index: 0, maxWidth: 1600, quality: 78 });
+    }
+
+    function paintAmbientCanvas(canvas, img, isGlow) {
+      const w = isGlow ? 96 : 240;
+      const h = isGlow ? 54 : 135;
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
+      const ctx = canvas.getContext('2d', { alpha: false });
+      if (!ctx) return false;
+      const iw = img.naturalWidth || w;
+      const ih = img.naturalHeight || h;
+      const scale = Math.max(w / iw, h / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      const dx = (w - dw) * 0.5;
+      const dy = (h - dh) * 0.22;
+      ctx.save();
+      ctx.fillStyle = '#080809';
+      ctx.fillRect(0, 0, w, h);
+      // Pre-blur once on a tiny offscreen-sized canvas instead of running a
+      // live full-viewport CSS blur shader on every composited frame.
+      try {
+        ctx.filter = isGlow
+          ? 'blur(8px) saturate(1.75) brightness(0.86)'
+          : 'blur(3px) saturate(1.15) brightness(0.72)';
+      } catch {}
+      ctx.drawImage(img, dx, dy, dw, dh);
+      ctx.restore();
+      return true;
     }
 
     function clearLayers() {
@@ -254,10 +283,11 @@
       const prev = activeLayer === 0 ? layerA : layerB;
       const probe = new Image();
       probe.decoding = 'async';
+      try { probe.fetchPriority = 'low'; } catch {}
       probe.onload = () => {
         if (seq !== loadSeq || mode === 'studio' || !activeLibraryPage()) return;
         currentUrl = url;
-        next.src = url;
+        paintAmbientCanvas(next, probe, mode === 'glow');
         next.classList.add('mistral-ambient__layer--visible');
         prev.classList.remove('mistral-ambient__layer--visible');
         activeLayer = activeLayer === 0 ? 1 : 0;
@@ -334,8 +364,17 @@
       }
     }
 
+    function onScrollActivity() {
+      scrollCooldownUntil = Date.now() + 260;
+      if (hoverTimer) {
+        clearTimeout(hoverTimer);
+        hoverTimer = undefined;
+      }
+    }
+
     function onInteract(event) {
       if (!ambientActive || mode === 'studio') return;
+      if (Date.now() < scrollCooldownUntil) return;
       const card = event.target?.closest?.(CARD_SELECTOR);
       if (!card || !card.dataset.id) return;
       const page = cachedPage && cachedPage.isConnected ? cachedPage : activeLibraryPage();
@@ -344,7 +383,10 @@
       if (id === currentId) return;
       staleFirstId = '';
       clearTimeout(hoverTimer);
-      hoverTimer = setTimeout(() => showItem(id), 140);
+      hoverTimer = setTimeout(() => {
+        hoverTimer = undefined;
+        if (Date.now() >= scrollCooldownUntil) showItem(id);
+      }, 240);
     }
 
     function onPointerDown(event) {
@@ -355,10 +397,12 @@
       if (url) {
         const warm = new Image();
         warm.decoding = 'async';
+        try { warm.fetchPriority = 'low'; } catch {}
         warm.src = url;
       }
     }
 
+    window.addEventListener('scroll', onScrollActivity, { passive: true });
     document.addEventListener('pointerover', onInteract, { passive: true });
     document.addEventListener('focusin', onInteract, { passive: true });
     document.addEventListener('pointerdown', onPointerDown, { passive: true });

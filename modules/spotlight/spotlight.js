@@ -43,11 +43,12 @@
 
   function imageWidth(media) {
     const { width, height } = media.getBoundingClientRect();
-    const pixels = Math.max(width, height * 16 / 9) * (window.devicePixelRatio || 1);
-    return [640, 960, 1280, 1920, 2560, 3840].find(size => size >= pixels) ?? 3840;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const pixels = Math.max(width, height * 16 / 9) * dpr;
+    return [640, 960, 1280, 1600, 1920].find(size => size >= pixels) ?? 1920;
   }
 
-  function loadImage(url, signal, name = 'image') {
+  function loadImage(url, signal, name = 'image', priority = '') {
     return new Promise(resolve => {
       if (signal.aborted) {
         resolve();
@@ -57,6 +58,9 @@
       const image = el('img', name);
       image.alt = '';
       image.decoding = 'async';
+      if (priority) {
+        try { image.fetchPriority = priority; } catch {}
+      }
       function finish(result) {
         image.onload = image.onerror = null;
         signal.removeEventListener('abort', abort);
@@ -82,8 +86,8 @@
     let bestScore = 0;
     for (const source of sources) {
       if (signal.aborted) break;
-      const maxWidth = source.type === 'Backdrop' ? width : Math.min(width, 1280);
-      const image = await loadImage(api.getImageUrl(item.Id, { ...source, maxWidth, quality: 92 }), signal);
+      const maxWidth = source.type === 'Backdrop' ? width : Math.min(width, 960);
+      const image = await loadImage(api.getImageUrl(item.Id, { ...source, maxWidth, quality: 82 }), signal, 'image', 'high');
       if (!image?.naturalHeight) continue;
 
       const isWide = image.naturalWidth >= image.naturalHeight * 1.25;
@@ -93,7 +97,7 @@
         best = image;
         bestScore = score;
       }
-      if (isWide && image.naturalWidth >= width * .65) break;
+      if (isWide && image.naturalWidth >= Math.min(960, width * .55)) break;
     }
 
     if (best?.decode) await best.decode().catch(() => {});
@@ -184,13 +188,16 @@
       }
     }
     let alignFrame;
+    let alignTimer;
     function scheduleAlign() {
-      if (alignFrame === undefined) {
+      if (alignTimer !== undefined || alignFrame !== undefined) return;
+      alignTimer = setTimeout(() => {
+        alignTimer = undefined;
         alignFrame = requestAnimationFrame(() => {
           alignFrame = undefined;
           alignToViewport();
         });
-      }
+      }, 120);
     }
     alignToViewport();
     const layout = new ResizeObserver(scheduleAlign);
@@ -201,8 +208,8 @@
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let parallaxFrame;
     let parallaxOn = true;
-    let lastShift = '';
-    let lastScale = '';
+    let lastTransform = '';
+    let parallaxListening = false;
     function readParallaxSetting() {
       if (tv || reduceMotion.matches) return false;
       try {
@@ -213,49 +220,67 @@
       } catch {}
       return true;
     }
-    function applyMediaParallax(shift, scale) {
-      if (shift === lastShift && scale === lastScale) return;
-      lastShift = shift;
-      lastScale = scale;
-      media.style.setProperty('--spotlight-parallax', shift);
-      media.style.setProperty('--spotlight-scale', scale);
+    function applyMediaTransform(transform) {
+      if (transform === lastTransform) return;
+      lastTransform = transform;
+      for (const child of media.children) {
+        child.style.transform = transform;
+      }
     }
     function updateParallax() {
       parallaxFrame = undefined;
       if (!parallaxOn) {
-        applyMediaParallax('0px', '1');
+        applyMediaTransform('translate3d(0, 0px, 0) scale(1)');
         return;
       }
       const scrollY = Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0);
       const maxShift = Math.round(Math.max(110, Math.min(220, window.innerHeight * 0.16)));
       const shift = Math.min(maxShift, Math.round(scrollY * 0.34 * 10) / 10);
       const progress = Math.min(1, scrollY / Math.max(480, window.innerHeight * 0.8));
-      applyMediaParallax(`${shift}px`, (1.14 + progress * 0.06).toFixed(4));
+      applyMediaTransform(`translate3d(0, ${shift}px, 0) scale(${(1.14 + progress * 0.06).toFixed(4)})`);
     }
     function scheduleParallax() {
       if (parallaxFrame === undefined) parallaxFrame = requestAnimationFrame(updateParallax);
     }
+    function syncParallaxListeners() {
+      if (parallaxOn && !parallaxListening) {
+        window.addEventListener('scroll', scheduleParallax, { passive: true });
+        window.addEventListener('resize', scheduleParallax, { passive: true });
+        parallaxListening = true;
+      } else if (!parallaxOn && parallaxListening) {
+        window.removeEventListener('scroll', scheduleParallax);
+        window.removeEventListener('resize', scheduleParallax);
+        parallaxListening = false;
+      }
+    }
     function onSettingsChanged() {
       parallaxOn = readParallaxSetting();
+      syncParallaxListeners();
       scheduleAlign();
       scheduleParallax();
     }
     parallaxOn = readParallaxSetting();
-    window.addEventListener('scroll', scheduleParallax, { passive: true });
-    window.addEventListener('resize', scheduleParallax, { passive: true });
+    syncParallaxListeners();
     window.addEventListener('mistral:settings-changed', onSettingsChanged);
     if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', onSettingsChanged);
     updateParallax();
 
     return {
       hero, media, alignToViewport: scheduleAlign,
+      syncMediaTransform(node) {
+        if (node && lastTransform) node.style.transform = lastTransform;
+      },
       dispose() {
-        window.removeEventListener('scroll', scheduleParallax);
-        window.removeEventListener('resize', scheduleParallax);
+        if (parallaxListening) {
+          window.removeEventListener('scroll', scheduleParallax);
+          window.removeEventListener('resize', scheduleParallax);
+          parallaxListening = false;
+        }
         window.removeEventListener('mistral:settings-changed', onSettingsChanged);
         if (reduceMotion.removeEventListener) reduceMotion.removeEventListener('change', onSettingsChanged);
         if (parallaxFrame !== undefined) cancelAnimationFrame(parallaxFrame);
         if (alignFrame !== undefined) cancelAnimationFrame(alignFrame);
+        clearTimeout(alignTimer);
         layout.disconnect();
         hero.remove();
         host.classList.remove('mistral-spotlight-host');
@@ -268,7 +293,7 @@
     const previousFocus = document.activeElement;
     const setInitialFocus = tv && window.scrollY < 2 &&
       (previousFocus === document.body || host.contains(previousFocus));
-    const { hero, media, alignToViewport } = spotlight;
+    const { hero, media, alignToViewport, syncMediaTransform } = spotlight;
 
     const body = el('div', 'body');
     const title = el('h2', 'title');
@@ -425,6 +450,7 @@
           if (!paused && items.length > 1) change(1);
         });
         video = preview;
+        syncMediaTransform(preview);
         media.append(preview);
         // Use the active Jellyfin connection's normal authenticated stream URL.
         // No remote or embedded third-party trailer is loaded.
@@ -459,6 +485,7 @@
 
     function displayArtwork(nextImage) {
       settleArtwork();
+      if (nextImage) syncMediaTransform(nextImage);
       if (nextImage && image && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         outgoingImage = image;
         image = nextImage;
@@ -517,7 +544,7 @@
       const artworkKey = JSON.stringify([api.serverId(), user, item.Id, requestedWidth,
         item.BackdropImageTags, item.ImageTags?.Primary]);
       const logoTag = item.ImageTags?.Logo;
-      const logoWidth = Math.max(240, Math.min(1280, Math.ceil(Math.min(520, body.getBoundingClientRect().width) * (window.devicePixelRatio || 1))));
+      const logoWidth = Math.max(240, Math.min(720, Math.ceil(Math.min(520, body.getBoundingClientRect().width) * Math.min(window.devicePixelRatio || 1, 1.5))));
       const logoKey = JSON.stringify([api.serverId(), user, item.Id, logoTag, logoWidth]);
       const cachedLogo = logoTag && firstLogo?.key === logoKey &&
         (!firstLogo.image.isConnected || title.contains(firstLogo.image)) ? firstLogo.image : undefined;

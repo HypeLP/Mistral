@@ -1,3 +1,4 @@
+.itemsContainer > .card { contain: layout style; }
 .cardScalable { border-radius: var(--mistral-card-radius, 20px) !important; overflow: hidden !important; isolation: isolate; }
 .cardScalable > :is(.cardPadder, .cardImageContainer, .cardOverlayContainer, .blurhash-canvas) { border-radius: inherit !important; }
 .cardScalable > .blurhash-canvas { inset: 0; max-width: 100%; max-height: 100%; }

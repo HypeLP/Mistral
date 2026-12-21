@@ -61,8 +61,9 @@ body:has(#homeTab.is-active > .mistral-spotlight) .skinHeader.skinHeader-withBac
 @media (prefers-reduced-motion: no-preference) {
   html:not(.layout-tv) .mistral-spotlight__image,
   html:not(.layout-tv) .mistral-spotlight__video {
-    transform: translate3d(0, var(--spotlight-parallax, 0px), 0) scale(var(--spotlight-scale, 1.14));
+    transform: translate3d(0, 0, 0) scale(1.14);
     transform-origin: center bottom;
+    will-change: transform;
   }
 }
 .mistral-spotlight__image--portrait { object-fit: contain; object-position: 72% center; }
