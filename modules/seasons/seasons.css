@@ -139,6 +139,57 @@
   color: #fff;
 }
 .mistral-seasons__watched-indicator > svg { inline-size: 15px; block-size: 15px; }
+.mistral-seasons__quick-actions {
+  position: absolute;
+  inset-block-end: 8px;
+  inset-inline-end: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity var(--mistral-motion-fast) ease;
+}
+.mistral-seasons__episode:is(:hover, :focus-within) .mistral-seasons__quick-actions {
+  opacity: 1;
+}
+.mistral-seasons__quick-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--mistral-line);
+  border-radius: 999px;
+  background: rgba(14, 14, 17, .88);
+  color: var(--mistral-text);
+  cursor: pointer;
+  transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease, color var(--mistral-motion-fast) ease, transform var(--mistral-motion-fast) ease;
+}
+.mistral-seasons__quick-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.mistral-seasons__quick-play svg path {
+  fill: currentColor;
+  stroke: none;
+}
+.mistral-seasons__quick-btn:is(:hover, :focus-visible) {
+  background: var(--mistral-accent);
+  border-color: var(--mistral-accent);
+  color: var(--mistral-bg);
+  transform: scale(1.06);
+}
+.mistral-seasons__quick-watch[aria-pressed="true"] {
+  background: var(--mistral-accent-surface);
+  border-color: var(--mistral-accent);
+  color: var(--mistral-accent);
+}
+@media (hover: none) {
+  .mistral-seasons__quick-actions {
+    opacity: 1;
+  }
+}
 .mistral-seasons__progress {
   position: absolute;
   inset-inline: 0;
