@@ -1155,12 +1155,22 @@
     return /^\/?search\/?$/.test(route);
   }
 
-  const observer = new MutationObserver(() => {
-    if (!attached && !isSearchHash()) return;
-    if (attached?.page?.isConnected && isSearchHash() && !attached.page.classList.contains('hide')) return;
-    schedule(false);
-  });
-  observer.observe(document.body, { childList: true, subtree: true });
-  window.addEventListener('hashchange', () => schedule(true));
+  const bus = window.MistralBus;
+  if (bus) {
+    bus.on('dom', () => {
+      if (!attached && !isSearchHash()) return;
+      if (attached?.page?.isConnected && isSearchHash() && !attached.page.classList.contains('hide')) return;
+      schedule(false);
+    });
+    bus.on('route', () => schedule(true));
+  } else {
+    const observer = new MutationObserver(() => {
+      if (!attached && !isSearchHash()) return;
+      if (attached?.page?.isConnected && isSearchHash() && !attached.page.classList.contains('hide')) return;
+      schedule(false);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('hashchange', () => schedule(true));
+  }
   schedule(true);
 })();

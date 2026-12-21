@@ -1370,6 +1370,7 @@
     toolbar.setAttribute('data-mistral-navigation', '');
     toolbar.setAttribute('data-mistral-taskbar', '');
     rail.setAttribute('data-mistral-topbar', '');
+    document.body.setAttribute('data-mistral-taskbar-active', '');
 
     let activeTab;
     let selectionFrame;
@@ -1528,6 +1529,7 @@
         link.querySelector('.mistral-nav-custom-icon')?.remove();
       }
       document.body.removeAttribute('data-mistral-hide-topbar');
+      document.body.removeAttribute('data-mistral-taskbar-active');
       brand.remove();
       home.remove();
       favorites.remove();
@@ -1576,20 +1578,26 @@
       sync();
     }, 120);
   }
-  const observer = new MutationObserver(records => {
-    if (attached?.rail?.isConnected && attached.hash === location.hash) {
-      const relevant = records.some(r => r.type === 'childList' && !r.target.closest?.('.itemsContainer, .card, .mistral-ambient, .mistral-spotlight'));
-      if (!relevant) return;
-      scheduleSync(false);
-      return;
-    }
-    scheduleSync(true);
-  });
-  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-  const layoutObserver = new MutationObserver(() => scheduleSync(true));
-  layoutObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  layoutObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  window.addEventListener('hashchange', () => scheduleSync(true));
+  const bus = window.MistralBus;
+  if (bus) {
+    bus.on('dom', () => scheduleSync(false));
+    bus.on('route', () => scheduleSync(true));
+  } else {
+    const observer = new MutationObserver(records => {
+      if (attached?.rail?.isConnected && attached.hash === location.hash) {
+        const relevant = records.some(r => r.type === 'childList' && !r.target.closest?.('.itemsContainer, .card, .mistral-ambient, .mistral-spotlight'));
+        if (!relevant) return;
+        scheduleSync(false);
+        return;
+      }
+      scheduleSync(true);
+    });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    const layoutObserver = new MutationObserver(() => scheduleSync(true));
+    layoutObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    layoutObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('hashchange', () => scheduleSync(true));
+  }
   if (wideHeader.addEventListener) wideHeader.addEventListener('change', () => scheduleSync(true));
   else wideHeader.addListener(() => scheduleSync(true));
   sync();

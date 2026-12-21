@@ -158,6 +158,7 @@
     hero.append(media);
     host.classList.add('mistral-spotlight-host');
     host.prepend(hero);
+    document.body?.setAttribute('data-mistral-spotlight-active', '');
     const background = document.querySelector('.backgroundContainer');
     const nativeColor = background && getComputedStyle(background).backgroundColor;
     if (nativeColor && nativeColor !== 'rgba(0, 0, 0, 0)') {
@@ -284,6 +285,7 @@
         layout.disconnect();
         hero.remove();
         host.classList.remove('mistral-spotlight-host');
+        document.body?.removeAttribute('data-mistral-spotlight-active');
       }
     };
   }
@@ -747,29 +749,43 @@
     return /^\/?(?:home)?$/.test(route) && (!tab || tab === '0');
   }
 
-  const observer = new MutationObserver(records => {
-    if (!session && !isHomeHash()) return;
-    if (session?.host?.isConnected && isHomeHash() && session.host.classList.contains('is-active')) {
-      const relevant = records.some(record => {
-        const t = record.target;
-        return t && (t.id === 'indexPage' || t.id === 'homeTab' || !t.closest?.('.mistral-spotlight, .itemsContainer, .card'));
-      });
-      if (!relevant) return;
-    } else if (!records.some(record => !record.target.closest?.('.mistral-spotlight'))) {
-      return;
-    }
-    queue(false);
-  });
-  observer.observe(document.documentElement, {
-    childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']
-  });
+  const bus = window.MistralBus;
+  let observer = null;
+  let unsubDom = null;
+  let unsubRoute = null;
   const onHash = () => queue(true);
-  window.addEventListener('hashchange', onHash);
+  if (bus) {
+    unsubDom = bus.on('dom', () => {
+      if (!session && !isHomeHash()) return;
+      queue(false);
+    });
+    unsubRoute = bus.on('route', onHash);
+  } else {
+    observer = new MutationObserver(records => {
+      if (!session && !isHomeHash()) return;
+      if (session?.host?.isConnected && isHomeHash() && session.host.classList.contains('is-active')) {
+        const relevant = records.some(record => {
+          const t = record.target;
+          return t && (t.id === 'indexPage' || t.id === 'homeTab' || !t.closest?.('.mistral-spotlight, .itemsContainer, .card'));
+        });
+        if (!relevant) return;
+      } else if (!records.some(record => !record.target.closest?.('.mistral-spotlight'))) {
+        return;
+      }
+      queue(false);
+    });
+    observer.observe(document.documentElement, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']
+    });
+    window.addEventListener('hashchange', onHash);
+  }
   window.MistralSpotlight = {
     destroy() {
       destroyed = true;
       clearTimeout(queueTimer);
-      observer.disconnect();
+      observer?.disconnect();
+      unsubDom?.();
+      unsubRoute?.();
       window.removeEventListener('hashchange', onHash);
       clear();
       recentItems = undefined;

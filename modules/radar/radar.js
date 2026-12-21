@@ -457,13 +457,19 @@
     if (syncTimer !== undefined || frame !== undefined) return;
     syncTimer = setTimeout(sync, 120);
   }
-  new MutationObserver(records => {
-    if (mounted && lastHash === location.hash) {
-      const relevant = records.some(record => record.attributeName === 'data-mistral-taskbar' || record.target.id === 'homeTab');
-      if (!relevant) return;
-    }
-    if (records.some(record => (record.type === 'childList' && !record.target.closest?.('.itemsContainer, .card')) || record.attributeName === 'data-mistral-taskbar' || record.target.id === 'homeTab')) schedule(false);
-  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-mistral-taskbar'] });
-  window.addEventListener('hashchange', () => schedule(true));
+  const bus = window.MistralBus;
+  if (bus) {
+    bus.on('dom', () => schedule(false));
+    bus.on('route', () => schedule(true));
+  } else {
+    new MutationObserver(records => {
+      if (mounted && lastHash === location.hash) {
+        const relevant = records.some(record => record.attributeName === 'data-mistral-taskbar' || record.target.id === 'homeTab');
+        if (!relevant) return;
+      }
+      if (records.some(record => (record.type === 'childList' && !record.target.closest?.('.itemsContainer, .card')) || record.attributeName === 'data-mistral-taskbar' || record.target.id === 'homeTab')) schedule(false);
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-mistral-taskbar'] });
+    window.addEventListener('hashchange', () => schedule(true));
+  }
   schedule(true);
 })();

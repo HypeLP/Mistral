@@ -33,7 +33,7 @@
   z-index: 1;
 }
 
-body:has(#homeTab.is-active > .mistral-spotlight) .skinHeader.skinHeader-withBackground {
+body[data-mistral-spotlight-active] .skinHeader.skinHeader-withBackground {
   background: #0e0e1166 !important;
 }
 

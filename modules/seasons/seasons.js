@@ -125,7 +125,10 @@
 
   function mountDetailHero(active, item) {
     const page = active.page;
-    page.dataset.mistralDetailType = item.Type.toLowerCase();
+    const detailType = item.Type.toLowerCase();
+    page.dataset.mistralDetailType = detailType;
+    document.documentElement.dataset.mistralDetailType = detailType;
+    document.body?.setAttribute('data-mistral-detail-active', detailType);
     let names;
     let disposed = false;
     let logoReady = false;
@@ -433,6 +436,8 @@
         names?.removeAttribute('data-mistral-episode-title');
         names?.removeAttribute('data-mistral-detail-logo');
         delete page.dataset.mistralDetailType;
+        delete document.documentElement.dataset.mistralDetailType;
+        document.body?.removeAttribute('data-mistral-detail-active');
         page.removeAttribute('data-mistral-detail-art');
       }
     };
@@ -742,6 +747,7 @@
 
   function clear() {
     session?.page?.removeAttribute('data-mistral-detail-pending');
+    document.documentElement.removeAttribute('data-mistral-detail-pending');
     session?.dispose?.();
     session?.hero?.dispose();
     session = undefined;
@@ -757,6 +763,7 @@
     clear();
     const active = session = context;
     active.page.setAttribute('data-mistral-detail-pending', '');
+    document.documentElement.setAttribute('data-mistral-detail-pending', '');
     showFastBackdrop(active.api, active.id);
     try {
       const item = await active.api.getItem(active.user, active.id);
@@ -771,6 +778,7 @@
       }
       if (['Movie', 'Series', 'Season', 'Episode', 'Person'].includes(item.Type)) active.hero = mountDetailHero(active, item);
       active.page.removeAttribute('data-mistral-detail-pending');
+      document.documentElement.removeAttribute('data-mistral-detail-pending');
       if (!['Series', 'Season', 'Episode'].includes(item.Type)) return;
       active.itemType = item.Type;
       active.seriesId = item.Type === 'Series' ? item.Id : item.SeriesId;
@@ -789,6 +797,7 @@
       if (matches(active)) active.dispose = render(active, seasons, first, episodes);
     } catch {
       active.page.removeAttribute('data-mistral-detail-pending');
+      document.documentElement.removeAttribute('data-mistral-detail-pending');
       // The native series page stays available when the API or module cannot load.
     }
   }
@@ -811,6 +820,7 @@
       const detailPage = document.querySelector('#itemDetailPage');
       if (detailPage && getContext()?.key !== session?.key) {
         detailPage.setAttribute('data-mistral-detail-pending', '');
+        document.documentElement.setAttribute('data-mistral-detail-pending', '');
       }
       const id = new URLSearchParams(query).get('id');
       if (id && window.ApiClient) showFastBackdrop(window.ApiClient, id);
@@ -820,21 +830,36 @@
       return;
     }
     document.querySelector('#itemDetailPage[data-mistral-detail-pending]')?.removeAttribute('data-mistral-detail-pending');
+    document.documentElement.removeAttribute('data-mistral-detail-pending');
     queue();
   }
 
-  const observer = new MutationObserver(records => {
-    if (!session && !/^#!?\/details\b/.test(location.hash)) return;
-    if (records.some(record => !record.target.closest?.('.mistral-seasons, .mistral-seasons__jump, .mistral-select, .itemsContainer, .card'))) queue();
-  });
-  observer.observe(document.documentElement, {
-    childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']
-  });
-  window.addEventListener('hashchange', onRouteChange);
-  window.addEventListener('popstate', onRouteChange);
+  const bus = window.MistralBus;
+  let observer = null;
+  let unsubDom = null;
+  let unsubRoute = null;
+  if (bus) {
+    unsubDom = bus.on('dom', () => {
+      if (!session && !/^#!?\/details\b/.test(location.hash)) return;
+      queue();
+    });
+    unsubRoute = bus.on('route', onRouteChange);
+  } else {
+    observer = new MutationObserver(records => {
+      if (!session && !/^#!?\/details\b/.test(location.hash)) return;
+      if (records.some(record => !record.target.closest?.('.mistral-seasons, .mistral-seasons__jump, .mistral-select, .itemsContainer, .card'))) queue();
+    });
+    observer.observe(document.documentElement, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']
+    });
+    window.addEventListener('hashchange', onRouteChange);
+    window.addEventListener('popstate', onRouteChange);
+  }
   window.MistralSeasons = {
     destroy() {
-      observer.disconnect();
+      observer?.disconnect();
+      unsubDom?.();
+      unsubRoute?.();
       window.removeEventListener('hashchange', onRouteChange);
       window.removeEventListener('popstate', onRouteChange);
       clearTimeout(queuedUpdate);

@@ -1011,27 +1011,38 @@
     syncTimer = setTimeout(sync, 120);
   }
 
-  const observer = new MutationObserver(records => {
-    if (mounted && lastHash === location.hash && !/^#!?\/details\b/.test(location.hash)) {
-      const relevant = records.some(record => record.attributeName === 'data-mistral-taskbar' || record.target.id === 'homeTab' || record.target.id === 'itemDetailPage');
-      if (!relevant) return;
-    }
-    if (records.some(record => (record.type === 'childList' && !record.target.closest?.('.itemsContainer, .card')) || record.attributeName === 'data-mistral-taskbar' || record.target.id === 'homeTab' || record.target.id === 'itemDetailPage')) {
-      schedule(false);
-    }
-  });
-  observer.observe(document.body, {
-    childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-mistral-taskbar']
-  });
+  const bus = window.MistralBus;
+  let observer = null;
+  let unsubDom = null;
+  let unsubRoute = null;
   const onHash = () => schedule(true);
-  window.addEventListener('hashchange', onHash);
+  if (bus) {
+    unsubDom = bus.on('dom', () => schedule(false));
+    unsubRoute = bus.on('route', onHash);
+  } else {
+    observer = new MutationObserver(records => {
+      if (mounted && lastHash === location.hash && !/^#!?\/details\b/.test(location.hash)) {
+        const relevant = records.some(record => record.attributeName === 'data-mistral-taskbar' || record.target.id === 'homeTab' || record.target.id === 'itemDetailPage');
+        if (!relevant) return;
+      }
+      if (records.some(record => (record.type === 'childList' && !record.target.closest?.('.itemsContainer, .card')) || record.attributeName === 'data-mistral-taskbar' || record.target.id === 'homeTab' || record.target.id === 'itemDetailPage')) {
+        schedule(false);
+      }
+    });
+    observer.observe(document.body, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-mistral-taskbar']
+    });
+    window.addEventListener('hashchange', onHash);
+  }
 
   window.MistralCollections = {
     openCollectionById(id) {
       mounted?.openById(id);
     },
     destroy() {
-      observer.disconnect();
+      observer?.disconnect();
+      unsubDom?.();
+      unsubRoute?.();
       window.removeEventListener('hashchange', onHash);
       clearTimeout(syncTimer);
       if (frame !== undefined) cancelAnimationFrame(frame);
