@@ -316,3 +316,212 @@ html .navMenuOption.show-focus:focus {
   border-color: var(--mistral-accent) !important;
   color: var(--mistral-bg) !important;
 }
+
+/* Mistral styling for Jellyfin modal dialogs (Edit metadata, Edit images, Edit subtitles, Identify, Media Info, Refresh metadata, Add to collection/playlist). */
+.dialogBackdropOpened {
+  background-color: rgba(8, 8, 9, .8) !important;
+}
+
+.dialog:not(.actionSheet) {
+  border-radius: 20px !important;
+  border: 1px solid var(--mistral-line) !important;
+  background: var(--mistral-bg) !important;
+  color: var(--mistral-text) !important;
+  box-shadow: var(--mistral-shadow) !important;
+  font-family: var(--mistral-font) !important;
+  overflow: hidden;
+}
+
+.dialog:not(.actionSheet) :is(.formDialogHeader, .dialogHeader) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 12px 20px !important;
+  background: var(--mistral-surface) !important;
+  border-bottom: 1px solid var(--mistral-line) !important;
+  color: var(--mistral-text) !important;
+}
+
+.dialog:not(.actionSheet) .formDialogHeaderTitle {
+  margin: 0 !important;
+  color: var(--mistral-text) !important;
+  font: 650 1.2rem/1.25 var(--mistral-font) !important;
+  letter-spacing: var(--mistral-title-tracking);
+}
+
+.dialog:not(.actionSheet) :is(.formDialogHeader, .dialogHeader) .paper-icon-button-light {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--mistral-line);
+  background: var(--mistral-card-surface);
+  color: var(--mistral-text);
+  transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease;
+}
+
+.dialog:not(.actionSheet) :is(.formDialogHeader, .dialogHeader) .paper-icon-button-light:hover {
+  background: var(--mistral-hover) !important;
+  border-color: var(--mistral-focus);
+}
+
+.dialog:not(.actionSheet) .formDialogContent {
+  background: var(--mistral-bg) !important;
+  color: var(--mistral-text) !important;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mistral-line) transparent;
+}
+
+.dialog:not(.actionSheet) .dialogContentInner {
+  padding: 20px 24px !important;
+}
+
+.dialog:not(.actionSheet) .formDialogFooter {
+  background: var(--mistral-surface) !important;
+  border-top: 1px solid var(--mistral-line) !important;
+  padding: 14px 24px !important;
+  gap: 10px;
+}
+
+.dialog:not(.actionSheet) :is(h1, h2, h3, .sectionTitle) {
+  color: var(--mistral-text) !important;
+  font-family: var(--mistral-font) !important;
+  letter-spacing: var(--mistral-title-tracking);
+}
+
+.dialog:not(.actionSheet) :is(.inputLabel, .selectLabel, .checkboxLabel, .textareaLabel) {
+  color: var(--mistral-text) !important;
+  font-family: var(--mistral-font) !important;
+  font-weight: 500;
+}
+
+.dialog:not(.actionSheet) :is(.fieldDescription, .listItemBodyText.secondary, .secondary) {
+  color: var(--mistral-muted) !important;
+  font-family: var(--mistral-font) !important;
+}
+
+.dialog:not(.actionSheet) :is(.emby-input, .emby-select, .emby-select-withcolor, .emby-textarea) {
+  border-radius: 10px !important;
+  border: 1px solid var(--mistral-line) !important;
+  background-color: var(--mistral-card-surface) !important;
+  color: var(--mistral-text) !important;
+  padding: 10px 14px !important;
+  color-scheme: dark;
+  font-family: var(--mistral-font) !important;
+  transition: border-color var(--mistral-motion-fast) ease, background-color var(--mistral-motion-fast) ease;
+}
+
+.dialog:not(.actionSheet) :is(.emby-input, .emby-select, .emby-select-withcolor, .emby-textarea):focus {
+  border-color: var(--mistral-focus) !important;
+  background-color: var(--mistral-panel) !important;
+  outline: none !important;
+}
+
+.dialog:not(.actionSheet) select option {
+  background: var(--mistral-panel);
+  color: var(--mistral-text);
+}
+
+.dialog:not(.actionSheet) .checkboxOutline {
+  border-radius: 6px !important;
+  border-color: var(--mistral-line) !important;
+  background: var(--mistral-card-surface) !important;
+}
+
+.dialog:not(.actionSheet) .emby-checkbox:checked + span + .checkboxOutline {
+  background: var(--mistral-accent) !important;
+  border-color: var(--mistral-accent) !important;
+  color: var(--mistral-bg) !important;
+}
+
+.dialog:not(.actionSheet) :is(.button-submit, .raised.button-submit, .btnSubmit) {
+  min-height: 40px;
+  padding: 0 22px !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  background: var(--mistral-accent) !important;
+  color: var(--mistral-bg) !important;
+  font: 650 .9rem/1 var(--mistral-font) !important;
+}
+
+.dialog:not(.actionSheet) :is(.button-submit, .raised.button-submit, .btnSubmit):hover {
+  opacity: .9;
+}
+
+.dialog:not(.actionSheet) .raised:not(.button-submit):not(.btnSubmit) {
+  min-height: 38px;
+  padding: 0 18px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--mistral-line) !important;
+  background: var(--mistral-card-surface) !important;
+  color: var(--mistral-text) !important;
+  font: 550 .88rem/1 var(--mistral-font) !important;
+}
+
+.dialog:not(.actionSheet) .raised:not(.button-submit):not(.btnSubmit):hover {
+  background: var(--mistral-panel) !important;
+  border-color: var(--mistral-focus) !important;
+}
+
+.dialog:not(.actionSheet) .paperList {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.dialog:not(.actionSheet) .listItem {
+  padding: 10px 14px !important;
+  border-radius: var(--mistral-card-radius) !important;
+  border: 1px solid var(--mistral-line) !important;
+  background: var(--mistral-card-surface) !important;
+  color: var(--mistral-text) !important;
+  margin-bottom: 6px;
+}
+
+.dialog:not(.actionSheet) .listItem-border {
+  border-bottom: 0 !important;
+}
+
+.dialog:not(.actionSheet) .listItem:hover {
+  background: var(--mistral-panel) !important;
+  border-color: var(--mistral-focus) !important;
+}
+
+.dialog:not(.actionSheet) .mediaInfoStream {
+  padding: 14px 16px;
+  border-radius: var(--mistral-card-radius);
+  border: 1px solid var(--mistral-line);
+  background: var(--mistral-card-surface);
+  margin-bottom: 12px;
+}
+
+.dialog:not(.actionSheet) .mediaInfoStreamType {
+  color: var(--mistral-accent);
+  font: 650 .95rem/1.3 var(--mistral-font);
+  margin-bottom: 8px;
+}
+
+.dialog:not(.actionSheet) .mediaInfoAttribute {
+  color: var(--mistral-text);
+  font: 450 .86rem/1.5 var(--mistral-font);
+}
+
+.dialog:not(.actionSheet) .mediaInfoLabel {
+  color: var(--mistral-muted);
+}
+
+.dialog:not(.actionSheet) .emby-collapsible-button {
+  padding: 10px 14px !important;
+  border-radius: var(--mistral-control-radius) !important;
+  border: 1px solid var(--mistral-line) !important;
+  background: var(--mistral-card-surface) !important;
+  color: var(--mistral-text) !important;
+  margin-bottom: 8px;
+}
+
+.dialog:not(.actionSheet) .cardScalable {
+  border: 1px solid var(--mistral-line) !important;
+  border-radius: var(--mistral-card-radius) !important;
+  background: var(--mistral-card-surface) !important;
+}
