@@ -3,10 +3,11 @@ body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPassword
   background: var(--mistral-bg) !important;
 }
 
-/* Hide top & side navigation bars on standalone auth, loading/unauthenticated and active video player screens. */
-body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage, #videoOsdPage):not(.hide)) :is(header.MuiAppBar-root, .skinHeader),
-body:has(.videoPlayerContainer) :is(header.MuiAppBar-root, .skinHeader),
-body:not(.dashboardDocument):has(header.MuiAppBar-root):not(:has(header.MuiAppBar-root [aria-controls="app-user-menu"])):not(:has(header.MuiAppBar-root a[href="#/"] ~ a[href^="#/"])) :is(header.MuiAppBar-root, .skinHeader) {
+/* Hide top & side navigation bars on standalone auth, loading/unauthenticated and active video player screens,
+   while keeping Jellyfin's .osdHeader (back button, title & episode name) visible during playback. */
+body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage, #videoOsdPage):not(.hide)) :is(header.MuiAppBar-root, .skinHeader):not(.osdHeader),
+body:has(.videoPlayerContainer) :is(header.MuiAppBar-root, .skinHeader):not(.osdHeader),
+body:not(.dashboardDocument):has(header.MuiAppBar-root):not(:has(header.MuiAppBar-root [aria-controls="app-user-menu"])):not(:has(header.MuiAppBar-root a[href="#/"] ~ a[href^="#/"])) :is(header.MuiAppBar-root, .skinHeader):not(.osdHeader) {
   display: none !important;
 }
 
