@@ -2511,7 +2511,8 @@
     favoritesEmpty.sync();
     mobileNav.sync();
     const canUseTaskbar = wideHeader.matches && !document.documentElement.classList.contains('layout-tv') &&
-      !document.body.classList.contains('dashboardDocument');
+      !document.body.classList.contains('dashboardDocument') &&
+      !document.querySelector('#videoOsdPage:not(.hide), .videoPlayerContainer');
     const rail = canUseTaskbar ? document.querySelector('header.MuiAppBar-root > .MuiToolbar-root:first-child > .MuiStack-root:has(> a[href="#/"]):has(> a[href^="#/"]:not([href="#/"]))') : null;
     if (attached?.rail === rail) {
       if (attached.hash !== location.hash) {
