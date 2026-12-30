@@ -17,8 +17,9 @@
     hideMyMedia: true,
     spotlightInterval: 10500,
     spotlightTrailers: true,
-    autoSkipIntro: false,
-    upNextEnabled: true,
+    skipIntro: 'button',
+    skipRecap: 'button',
+    nextMode: 'card',
     intermissionEnabled: true,
     showFillerBadges: true,
     brandLogo: 'mistral',
@@ -116,6 +117,9 @@
         const brandLogo = ['mistral', 'jellyfin', 'custom'].includes(raw.brandLogo)
           ? raw.brandLogo : SETTINGS_DEFAULTS.brandLogo;
         const customLogoUrl = safeLogoUrl(raw.customLogoUrl);
+        // Up to 2.2 one switch covered intros and recaps, and another the credits card.
+        const skipMode = value => ['button', 'auto', 'off'].includes(value)
+          ? value : raw.autoSkipIntro === true ? 'auto' : 'button';
         const libraryIcons = raw.libraryIcons && typeof raw.libraryIcons === 'object' ? { ...raw.libraryIcons } : {};
         return {
           libraryBackground: bg,
@@ -125,8 +129,10 @@
           hideMyMedia: typeof raw.hideMyMedia === 'boolean' ? raw.hideMyMedia : SETTINGS_DEFAULTS.hideMyMedia,
           spotlightInterval,
           spotlightTrailers: typeof raw.spotlightTrailers === 'boolean' ? raw.spotlightTrailers : SETTINGS_DEFAULTS.spotlightTrailers,
-          autoSkipIntro: typeof raw.autoSkipIntro === 'boolean' ? raw.autoSkipIntro : SETTINGS_DEFAULTS.autoSkipIntro,
-          upNextEnabled: typeof raw.upNextEnabled === 'boolean' ? raw.upNextEnabled : SETTINGS_DEFAULTS.upNextEnabled,
+          skipIntro: skipMode(raw.skipIntro),
+          skipRecap: skipMode(raw.skipRecap),
+          nextMode: ['card', 'auto', 'off'].includes(raw.nextMode)
+            ? raw.nextMode : raw.upNextEnabled === false ? 'off' : SETTINGS_DEFAULTS.nextMode,
           intermissionEnabled: typeof raw.intermissionEnabled === 'boolean' ? raw.intermissionEnabled : SETTINGS_DEFAULTS.intermissionEnabled,
           showFillerBadges: typeof raw.showFillerBadges === 'boolean' ? raw.showFillerBadges : SETTINGS_DEFAULTS.showFillerBadges,
           brandLogo,
@@ -699,18 +705,37 @@
 
     // --- Tab 3: Playback & Series ---
     const playbackSection = el('section', 'section');
+    const skipSection = el('section', 'section');
+    const skipModes = [
+      ['button', german ? 'Button zeigen' : 'Show button'],
+      ['auto', german ? 'Automatisch' : 'Automatic'],
+      ['off', german ? 'Aus' : 'Off']
+    ];
+    skipSection.append(
+      el('h3', 'heading', german ? 'Überspringen' : 'Skipping'),
+      el('p', 'sub', german
+        ? 'Automatisch springt direkt weiter, mit kurzer Rückgängig-Option.'
+        : 'Automatic jumps ahead right away, with a brief undo option.'),
+      makePillRow('Intro', 'skipIntro', skipModes),
+      makePillRow('Recap', 'skipRecap', skipModes)
+    );
+
+    const nextSection = el('section', 'section');
+    nextSection.append(
+      el('h3', 'heading', german ? 'Abspann & nächste Folge' : 'Credits & next episode'),
+      el('p', 'sub', german
+        ? 'Automatisch startet die nächste Folge 5 Sekunden nach Beginn eines erkannten Abspanns. Bei „Aus“ gilt Jellyfins eigener Hinweis.'
+        : 'Automatic starts the next episode 5 seconds into detected credits. With “Off”, Jellyfin shows its own prompt.'),
+      makePillRow('', 'nextMode', [
+        ['card', german ? 'Karte zeigen' : 'Show card'],
+        ['auto', german ? 'Automatisch' : 'Automatic'],
+        ['off', german ? 'Aus' : 'Off']
+      ])
+    );
+    nextSection.querySelector('[role="radiogroup"]').setAttribute('aria-label', german ? 'Abspann & nächste Folge' : 'Credits & next episode');
+
     playbackSection.append(
       el('h3', 'heading', german ? 'Player & Wiedergabe' : 'Player & playback'),
-      makeToggle(
-        'autoSkipIntro',
-        german ? 'Intro & Recap automatisch überspringen' : 'Auto-skip intro & recap',
-        german ? 'Überspringt erkannte Intros und Recaps direkt mit kurzer Rückgängig-Option.' : 'Automatically skips detected intros and recaps with a brief undo option.'
-      ),
-      makeToggle(
-        'upNextEnabled',
-        german ? 'Up-Next-Karte im Abspann' : 'Up Next credits card',
-        german ? 'Zeigt am Ende einer Folge oder eines Films eine Karte für den nächsten Titel.' : 'Shows a compact card near the end to jump to the next episode or sequel.'
-      ),
       makeToggle(
         'intermissionEnabled',
         german ? 'Pausenbildschirm (Intermission)' : 'Pause overlay (Intermission)',
@@ -727,7 +752,7 @@
         german ? 'Markiert Filler- und Recap-Episoden auf Serienseiten (via AniList / Jikan).' : 'Labels filler and recap episodes on anime series pages (via AniList / Jikan).'
       )
     );
-    tabPanels.get('playback').append(playbackSection, seriesSection);
+    tabPanels.get('playback').append(skipSection, nextSection, playbackSection, seriesSection);
 
     // --- Tab 4: Libraries ---
     const iconsSection = el('section', 'section');
@@ -784,9 +809,8 @@
         row.setAttribute('aria-checked', String(Boolean(settings[key])));
       }
       toggles.get('detailParallax').hidden = !document.getElementById('mistral-seasons-styles') && !document.getElementById('mistral-spotlight-styles');
-      toggles.get('autoSkipIntro').hidden = !document.getElementById('mistral-upnext-styles');
-      toggles.get('upNextEnabled').hidden = !document.getElementById('mistral-upnext-styles');
-      toggles.get('intermissionEnabled').hidden = !document.getElementById('mistral-intermission-styles');
+      skipSection.hidden = nextSection.hidden = !document.getElementById('mistral-upnext-styles');
+      playbackSection.hidden = !document.getElementById('mistral-intermission-styles');
       toggles.get('showFillerBadges').hidden = !document.getElementById('mistral-seasons-styles');
       spotlightSection.hidden = !document.getElementById('mistral-spotlight-styles');
     }

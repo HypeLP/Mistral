@@ -135,7 +135,7 @@ Install **one** plugin and toggle any module on or off in **Dashboard → Plugin
 | **Preview** | Compact hover preview card with synopsis and muted local trailer preview. |
 | **Collections** | Dedicated franchise & collection browser with chronological order and watch progress. |
 | **Intermission** | Calm pause overlay showing remaining runtime and estimated finish time. |
-| **Up Next** | Skip button (or auto-skip) for intros and recaps, and a compact credits card for jumping straight to the next episode or next film in a collection. Includes its own intro & credits detection. |
+| **Up Next** | Skip button or auto-skip for intros and recaps, set separately, and a compact credits card for jumping straight to the next episode or next film in a collection. Includes its own intro & credits detection. |
 
 #### Intro & credits detection
 

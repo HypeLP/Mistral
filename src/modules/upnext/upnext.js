@@ -43,6 +43,7 @@
     undo: 'Undo'
   };
 
+  const AUTO_NEXT_SECONDS = 5;
   const RETRY_DELAYS = [1000, 3000, 8000];
   const listeners = new AbortController();
   const wrappedClients = new Map();
@@ -120,13 +121,18 @@
     }
   }
 
-  function isAutoSkipEnabled() {
-    return Boolean(readUserSettings().autoSkipIntro);
+  // Up to 2.2 one switch covered intros and recaps, and another the credits card.
+  function skipModeFor(type) {
+    const raw = readUserSettings();
+    const mode = type === 'recap' ? raw.skipRecap : raw.skipIntro;
+    if (['button', 'auto', 'off'].includes(mode)) return mode;
+    return raw.autoSkipIntro === true ? 'auto' : 'button';
   }
 
-  function isUpNextEnabled() {
-    const raw = readUserSettings().upNextEnabled;
-    return typeof raw === 'boolean' ? raw : true;
+  function nextMode() {
+    const raw = readUserSettings();
+    if (['card', 'auto', 'off'].includes(raw.nextMode)) return raw.nextMode;
+    return raw.upNextEnabled === false ? 'off' : 'card';
   }
 
   function clearOverlays() {
@@ -331,6 +337,7 @@
       nextRun: 0,
       autoplay: true,
       dismissed: false,
+      autoNextFrom: null,
       autoTriggered: false,
       handledSkips: new Set(),
       dismissedSkips: new Set()
@@ -414,11 +421,11 @@
     }, 3000);
   }
 
-  function countdownText(candidate, remaining) {
+  function countdownText(candidate, remaining, autoNext) {
     const mins = Math.round((candidate.item.RunTimeTicks || 0) / 600_000_000);
     const parts = candidate.kind === 'episode' ? [] : [candidate.item.ProductionYear];
     if (mins) parts.push(`${mins} ${t.min}`);
-    if (startsAlone(candidate)) parts.push(t.startsIn(Math.max(1, Math.ceil(remaining))));
+    if (autoNext || startsAlone(candidate)) parts.push(t.startsIn(Math.max(1, Math.ceil(remaining))));
     return parts.filter(Boolean).join(' · ');
   }
 
@@ -427,8 +434,8 @@
     return Boolean(playback?.autoplay) && (candidate.queued || candidate.kind === 'episode');
   }
 
-  function showCard(api, candidate, remaining) {
-    if (card || !isUpNextEnabled()) return;
+  function showCard(api, candidate, remaining, autoNext) {
+    if (card) return;
     const { item, kind } = candidate;
     const isMovie = kind !== 'episode';
     card = el('aside');
@@ -457,7 +464,7 @@
     card.setAttribute('aria-label', eyebrow);
     body.append(el('span', 'eyebrow', eyebrow), el('h3', 'title', item.Name || ''));
 
-    countdownNode = el('span', 'meta', countdownText(candidate, remaining));
+    countdownNode = el('span', 'meta', countdownText(candidate, remaining, autoNext));
     body.append(countdownNode);
 
     const actions = el('div', 'actions');
@@ -539,13 +546,14 @@
   function updateSkip(video) {
     const now = video.currentTime;
     const seg = playback.segments.find(s => s.type !== 'outro' && now >= s.start && now < s.end - 0.8);
-    if (!seg || playback.dismissedSkips.has(seg.id)) {
+    const mode = seg && skipModeFor(seg.type);
+    if (!seg || mode === 'off' || playback.dismissedSkips.has(seg.id)) {
       if (skipPill) removeSkipPill();
-      // Dismissed means Jellyfin's own button stays away as well.
+      // Dismissed or switched off means Jellyfin's own button stays away as well.
       document.body.classList.toggle('mistral-skip-active', Boolean(seg));
       return;
     }
-    if (isAutoSkipEnabled() && !playback.handledSkips.has(seg.id) && !video.paused) {
+    if (mode === 'auto' && !playback.handledSkips.has(seg.id) && !video.paused) {
       skipTo(video, seg);
       showUndoToast(video, seg);
       return;
@@ -561,7 +569,8 @@
 
   function updateNext(api, video, player) {
     const candidate = playback.next;
-    if (!candidate || !isUpNextEnabled() || !Number.isFinite(video.duration) || video.duration < 90) {
+    const mode = nextMode();
+    if (!candidate || mode === 'off' || !Number.isFinite(video.duration) || video.duration < 90) {
       removeCard();
       return;
     }
@@ -571,15 +580,36 @@
     const threshold = outro ? outro.start : video.duration - (candidate.kind === 'episode' ? 45 : 90);
     if (video.currentTime < threshold) {
       removeCard();
+      playback.autoNextFrom = null;
       return;
     }
 
     closeNativeDialog(player);
     if (playback.dismissed) return;
-    showCard(api, candidate, remaining);
-    const span = Math.max(1, video.duration - threshold);
-    if (barFill) barFill.style.width = `${Math.min(100, Math.max(0, ((video.currentTime - threshold) / span) * 100))}%`;
-    if (countdownNode) countdownNode.textContent = countdownText(candidate, remaining);
+
+    // Automatic: leave detected credits after a short countdown that can still be dismissed.
+    // Suggested films always wait for a click.
+    const autoNext = mode === 'auto' && outro && (candidate.queued || candidate.kind === 'episode');
+    let from = threshold;
+    let until = video.duration;
+    if (autoNext) {
+      const last = playback.autoNextFrom;
+      // Seeking within the credits starts the countdown again.
+      if (last === null || video.currentTime < last || video.currentTime > last + AUTO_NEXT_SECONDS + 2) {
+        playback.autoNextFrom = video.currentTime;
+      }
+      from = playback.autoNextFrom;
+      until = Math.min(video.duration, from + AUTO_NEXT_SECONDS);
+    }
+    const left = until - video.currentTime;
+    showCard(api, candidate, left, autoNext);
+    const span = Math.max(1, until - from);
+    if (barFill) barFill.style.width = `${Math.min(100, Math.max(0, ((video.currentTime - from) / span) * 100))}%`;
+    if (countdownNode) countdownNode.textContent = countdownText(candidate, left, autoNext);
+    if (autoNext && left <= 0 && !video.paused) {
+      playItem(api, candidate);
+      return;
+    }
 
     // Jellyfin starts queued titles itself when the video ends.
     if (!candidate.queued && startsAlone(candidate) && remaining <= 1.2 && !playback.autoTriggered && !video.paused) {

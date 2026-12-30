@@ -8,7 +8,7 @@ const TICKS = 10_000_000;
 const settle = (ms = 20) => new Promise(resolve => setTimeout(resolve, ms));
 const segment = (Type, start, end) => ({ Type, StartTicks: start * TICKS, EndTicks: end * TICKS });
 
-function createPlayer(t, { segments = {}, failFirst = false, autoplay = true } = {}) {
+function createPlayer(t, { segments = {}, failFirst = false, autoplay = true, settings = null } = {}) {
   const { window } = new JSDOM(`<!DOCTYPE html><html lang="en"><body>
     <div class="videoPlayerContainer"><video></video></div>
     <div id="videoOsdPage"><button class="btnNextTrack"></button>
@@ -51,6 +51,7 @@ function createPlayer(t, { segments = {}, failFirst = false, autoplay = true } =
     async reportPlaybackStopped() {}
   }
   window.ApiClient = new Client();
+  if (settings) window.localStorage.setItem('mistral:settings:server:user', JSON.stringify(settings));
   window.eval(bundle);
 
   const queue = Object.keys(items).map(Id => ({ Id, PlaylistItemId: `p-${Id}` }));
@@ -151,4 +152,46 @@ test('up next: a playback that began before the module loaded is picked up from 
   await settle(3100);
   player.at(20);
   assert.ok(player.find('skip'));
+});
+
+test('up next: intro and recap follow their own setting', async t => {
+  const segments = { e1: { list: [segment('Recap', 5, 40), segment('Intro', 50, 110)] } };
+  const player = createPlayer(t, { segments, settings: { skipIntro: 'auto', skipRecap: 'off' } });
+  player.start('e1');
+  await settle();
+  player.at(10);
+  assert.equal(player.find('skip'), null);
+  assert.equal(player.media.currentTime, 10);
+  player.at(51);
+  assert.equal(player.media.currentTime, 110);
+  assert.ok(player.find('undo'));
+});
+
+test('up next: automatic next episode counts down in the credits and can be dismissed', async t => {
+  const segments = { e1: { list: [segment('Outro', 1290, 1390)] } };
+  for (const dismiss of [false, true]) {
+    const player = createPlayer(t, { segments, autoplay: false, settings: { nextMode: 'auto' } });
+    let nextClicks = 0;
+    player.window.document.querySelector('.btnNextTrack').addEventListener('click', () => { nextClicks++; });
+    player.start('e1');
+    await settle();
+    player.at(1291);
+    assert.match(player.find('meta').textContent, /Starts in 5s/);
+    if (dismiss) player.find('dismiss').click();
+    player.at(1294);
+    assert.equal(nextClicks, 0);
+    player.at(1296.1);
+    assert.equal(nextClicks, dismiss ? 0 : 1);
+  }
+});
+
+test('up next: settings saved before 2.3 keep their meaning', async t => {
+  const segments = { e1: { list: [segment('Recap', 5, 40), segment('Outro', 1290, 1390)] } };
+  const player = createPlayer(t, { segments, settings: { autoSkipIntro: true, upNextEnabled: false } });
+  player.start('e1');
+  await settle();
+  player.at(6);
+  assert.equal(player.media.currentTime, 40);
+  player.at(1300);
+  assert.equal(player.find('title'), null);
 });
