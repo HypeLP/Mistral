@@ -57,3 +57,9 @@ test('module sources and plugin config page avoid unsafe DOM sinks and external 
     assert.doesNotMatch(configHtml, unsafeJs, `unsafe sink in ${configPath}`);
   }
 });
+
+test('the Release Radar dialog does not blur the page playing behind it', () => {
+  postcss.parse(readFileSync('src/modules/radar/radar.css', 'utf8')).walkDecls(/backdrop-filter$/, decl => {
+    assert.equal(decl.parent.selector, '.mistral-radar__trigger', `costly ${decl.prop} on ${decl.parent.selector}`);
+  });
+});
