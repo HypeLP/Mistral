@@ -97,22 +97,27 @@
     }).catch(() => { quickConnectEnabled = undefined; });
   }
 
-  function syncUserSettings() {
-    const page = document.querySelector('.userPreferencesPage:not(.hide)');
-    if (!page) return;
+  /* Jellyfin replaces the whole page on every tab change. The header is therefore placed
+     before the next paint, a shell bridges the moment without any page, and the pill's
+     slide is a shared animation that each new header picks up where the last one was. */
+  const SETTINGS_SHELL = 'mistral-user-settings-shell';
+  const SLIDE_MS = 300;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let settingsState = null;
+  let settingsShell = null;
+
+  function settingsLocation() {
     const [path, query] = location.hash.replace(/^#!?\/?/, '').split('?');
     const route = path.toLowerCase();
-    if (!SETTINGS_TABS.some(([id]) => id === route)) return;
+    if (!SETTINGS_TABS.some(([id]) => id === route)) return null;
     const userId = new URLSearchParams(query).get('userId') || window.ApiClient?.getCurrentUserId?.() || '';
-    const key = `${route}|${userId}`;
-    let header = page.querySelector(':scope > .mistral-user-settings');
-    if (header?.dataset.key === key) return;
-    header?.remove();
-    loadQuickConnectState();
+    return { route, userId };
+  }
 
-    header = document.createElement('div');
+  function buildSettingsHeader(userId) {
+    const header = document.createElement('div');
     header.className = 'mistral-user-settings';
-    header.dataset.key = key;
+    header.dataset.user = userId;
     const title = document.createElement('h1');
     title.className = 'mistral-user-settings__title';
     title.textContent = german ? 'Einstellungen' : 'Settings';
@@ -125,15 +130,135 @@
       link.dataset.route = id;
       link.href = `#/${id}${userId ? `?${new URLSearchParams({ userId })}` : ''}`;
       link.textContent = german ? de : en;
-      if (id === route) link.setAttribute('aria-current', 'page');
-      else if (id === 'quickconnect') link.hidden = !quickConnectEnabled;
-      else if (id === 'mypreferencescontrols') link.hidden = document.documentElement.classList.contains('layout-mobile');
       nav.append(link);
     }
+    nav.addEventListener('scroll', () => {
+      if (settingsState && nav.isConnected) settingsState.scroll = nav.scrollLeft;
+    }, { passive: true });
     header.append(title, nav);
-    page.prepend(header);
+    return header;
+  }
+
+  function markSettingsTab(nav, route) {
+    for (const link of nav.querySelectorAll('.mistral-user-settings__tab')) {
+      const id = link.dataset.route;
+      if (id === route) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+      link.hidden = id !== route && (
+        (id === 'quickconnect' && !quickConnectEnabled) ||
+        (id === 'mypreferencescontrols' && document.documentElement.classList.contains('layout-mobile'))
+      );
+    }
+  }
+
+  function startSettingsSlide(nav, from, to) {
+    const tabs = [...nav.children];
+    const previous = nav.querySelector(`[data-route="${from}"]`);
+    const pill = nav.querySelector('.mistral-user-settings__pill');
+    // A click during a running slide continues from wherever the pill is.
+    const origin = pill
+      ? { x: pill.getBoundingClientRect().left - nav.getBoundingClientRect().left - nav.clientLeft + nav.scrollLeft, w: pill.offsetWidth }
+      : { x: previous.offsetLeft, w: previous.offsetWidth };
+    const forward = tabs.indexOf(nav.querySelector(`[data-route="${to}"]`)) > tabs.indexOf(previous);
+    document.documentElement.style.setProperty('--settings-slide', forward ? '1' : '-1');
+    settingsState.slide = { origin, start: document.timeline.currentTime ?? performance.now() };
+  }
+
+  function playSettingsSlide(nav) {
+    nav.querySelector('.mistral-user-settings__pill')?.remove();
+    nav.removeAttribute('data-sliding');
+    const slide = settingsState.slide;
     const active = nav.querySelector('[aria-current]');
-    nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+    const target = Math.max(0, active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2);
+    const elapsed = slide ? (document.timeline.currentTime ?? performance.now()) - slide.start : Infinity;
+    if (elapsed >= SLIDE_MS || reducedMotion.matches) {
+      settingsState.slide = null;
+      nav.scrollLeft = settingsState.scroll = target;
+      return;
+    }
+    nav.scrollLeft = settingsState.scroll;
+    nav.scrollTo({ left: target, behavior: 'smooth' });
+    const pill = document.createElement('span');
+    pill.className = 'mistral-user-settings__pill';
+    pill.setAttribute('aria-hidden', 'true');
+    nav.append(pill);
+    nav.setAttribute('data-sliding', '');
+    const animation = pill.animate([
+      { transform: `translateX(${slide.origin.x}px)`, width: `${slide.origin.w}px` },
+      { transform: `translateX(${active.offsetLeft}px)`, width: `${active.offsetWidth}px` }
+    ], { duration: SLIDE_MS, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' });
+    animation.startTime = slide.start;
+    animation.onfinish = () => {
+      pill.remove();
+      nav.removeAttribute('data-sliding');
+      if (settingsState?.slide === slide) settingsState.slide = null;
+    };
+  }
+
+  function placeSettingsHeader(host, { route, userId }) {
+    let header = host.querySelector(':scope > .mistral-user-settings');
+    if (header && header.dataset.user !== userId) {
+      header.remove();
+      header = null;
+    }
+    if (header?.dataset.route === route) return header;
+    const isNew = !header;
+    if (isNew) {
+      header = buildSettingsHeader(userId);
+      host.prepend(header);
+    }
+    const nav = header.lastElementChild;
+    settingsState ??= { route, scroll: 0, slide: null };
+    // Both tabs have to be visible while the distance between them is measured.
+    if (isNew) markSettingsTab(nav, settingsState.route);
+    if (settingsState.route !== route) {
+      startSettingsSlide(nav, settingsState.route, route);
+      settingsState.route = route;
+    }
+    markSettingsTab(nav, route);
+    header.dataset.route = route;
+    playSettingsSlide(nav);
+    return header;
+  }
+
+  function removeSettingsShell() {
+    settingsShell?.remove();
+    settingsShell = null;
+  }
+
+  function syncUserSettings() {
+    const target = settingsLocation();
+    if (!target) {
+      settingsState = null;
+      removeSettingsShell();
+      return;
+    }
+    const page = document.querySelector('.userPreferencesPage:not(.hide)');
+    if (page) {
+      loadQuickConnectState();
+      const header = placeSettingsHeader(page, target);
+      removeSettingsShell();
+      const box = header.getBoundingClientRect();
+      if (box.width) {
+        settingsState.box = {
+          left: box.left, top: box.top + window.scrollY, width: box.width,
+          height: header.nextElementSibling?.getBoundingClientRect().height || 0
+        };
+      }
+      return;
+    }
+    if (!settingsState?.box) return;
+    if (!settingsShell) {
+      const { left, top, width, height } = settingsState.box;
+      settingsShell = document.createElement('div');
+      settingsShell.className = SETTINGS_SHELL;
+      Object.assign(settingsShell.style, { left: `${left}px`, top: `${top}px`, width: `${width}px` });
+      const panel = document.createElement('div');
+      panel.style.height = `${Math.min(height, window.innerHeight)}px`;
+      settingsShell.append(panel);
+      document.body.append(settingsShell);
+    }
+    placeSettingsHeader(settingsShell, target);
   }
 
   const DASHBOARD_ROUTE = /^\/?(dashboard|configurationpage|addplugin|plugins|users|libraries|scheduledtasks|networking|playback|logs|apikeys|devices|activity|branding|server|metadata|dlna|livetvsetup|encodingsettings|wizard)\b/i;
@@ -152,7 +277,7 @@
   let busTimer;
   const AUTH_IDS = new Set(['loginPage', 'selectServerPage', 'forgotPasswordPage', 'forgotPasswordPinPage']);
   const NOISE_SELECTOR = '.itemsContainer, .card, .cardBox, .cardScalable, .cardImageContainer, .mistral-ambient, .mistral-spotlight, .mistral-seasons, .mistral-extras, .mistral-specs, .mistral-select';
-  const HIDE_TOPBAR_SELECTOR = ':is(#searchPage, .userPreferencesPage):not(.hide)';
+  const HIDE_TOPBAR_SELECTOR = `:is(#searchPage, .userPreferencesPage):not(.hide), .${SETTINGS_SHELL}`;
 
   const listeners = { route: new Set(), dom: new Set() };
   function emit(type, detail) {
@@ -250,6 +375,8 @@
     const signedIn = Boolean(window.ApiClient?.getCurrentUserId?.());
     let shouldNotifyDom = false;
     let shouldCheckAuth = false;
+    // Runs before the browser paints, so a new settings page never shows without its header.
+    if (settingsState || document.querySelector('.userPreferencesPage')) syncUserSettings();
     for (const record of records) {
       const target = record.target;
       if (record.type === 'attributes') {
@@ -283,6 +410,7 @@
   });
 
   function onRoute() {
+    syncUserSettings();
     schedule(true);
     clearTimeout(busTimer);
     busTimer = undefined;

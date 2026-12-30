@@ -100,7 +100,7 @@ body[data-mistral-ambient-active] .mistral-ambient {
 }
 
 body[data-mistral-ambient-active] .backgroundContainer,
-body[data-mistral-ambient-active] :is(#moviesPage, #tvshowsPage, #tvRecommendedPage, #musicPage, #listPage, #livetvPage, #homePage, #searchPage):not(.hide) {
+body[data-mistral-ambient-active] :is(#moviesPage, #tvshowsPage, #tvRecommendedPage, #musicPage, #listPage, #livetvPage, #homePage, #indexPage, #searchPage):not(.hide) {
   background-color: transparent !important;
   background-image: none !important;
 }
@@ -164,6 +164,12 @@ body[data-mistral-ambient-active] main {
 
 .mistral-ambient[data-mode="studio"] .mistral-ambient__vignette {
   background: linear-gradient(180deg, transparent 0%, transparent 55%, var(--mistral-bg) 100%);
+}
+
+/* On Discover the hero covers the top of the screen, so the glow reaches further down. */
+.mistral-ambient[data-mode="glow"][data-discover] .mistral-ambient__layer { object-position: center; }
+.mistral-ambient[data-mode="glow"][data-discover] .mistral-ambient__vignette {
+  background: linear-gradient(180deg, #0808094d 0%, #0808091f 45%, #08080959 100%);
 }
 
 /* Mistral Settings dialog */

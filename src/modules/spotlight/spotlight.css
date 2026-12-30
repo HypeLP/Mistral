@@ -77,6 +77,13 @@ body[data-mistral-spotlight-active] .skinHeader.skinHeader-withBackground {
     linear-gradient(90deg, #080809c4, #08080979 31%, transparent 74%);
 }
 
+/* The glow lies behind the whole page: the hero stays opaque and only its lower
+   edge, below the slider, fades out into it. */
+body[data-mistral-ambient-active] .mistral-spotlight__media {
+  -webkit-mask-image: linear-gradient(180deg, #000 66%, transparent);
+  mask-image: linear-gradient(180deg, #000 66%, transparent);
+}
+
 .mistral-spotlight__image--incoming {
   animation: mistral-spotlight-dissolve var(--mistral-motion-feature, 280ms) var(--mistral-motion-ease) both;
 }
@@ -363,6 +370,16 @@ body[data-mistral-spotlight-active] .skinHeader.skinHeader-withBackground {
   }
   .mistral-spotlight__media::after {
     background: linear-gradient(180deg, transparent 48%, #0808097a 77%, var(--spotlight-page));
+  }
+  /* The narrow hero is a solid block, so it runs out into the glow underneath itself. */
+  body[data-mistral-ambient-active] .mistral-spotlight__media { -webkit-mask-image: none; mask-image: none; }
+  body[data-mistral-ambient-active] .mistral-spotlight::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    block-size: 180px;
+    background: linear-gradient(180deg, var(--spotlight-page), transparent);
+    pointer-events: none;
   }
   .mistral-spotlight__body {
     padding-block-start: calc(var(--spotlight-art-height) - 42px);
