@@ -246,11 +246,22 @@
     try {
       if (!boxSetCache) {
         const sets = await api.getItems(userId, { IncludeItemTypes: 'BoxSet', Recursive: true, Limit: 40 });
-        boxSetCache = sets.Items || [];
+        boxSetCache = (sets.Items || []).map(set => ({ ParentId: set.Id }));
+        // Detected film collections come first, so a mixed collection does not decide what follows.
+        try {
+          const res = await fetch(api.getUrl('Mistral/Collections'), {
+            headers: { Authorization: `MediaBrowser Token="${api.accessToken()}"` }
+          });
+          const groups = res.ok ? (await res.json()).collections || [] : [];
+          boxSetCache.unshift(...groups
+            .filter(group => !group.boxSetId && group.itemIds.length > 1)
+            .map(group => ({ Ids: group.itemIds.join(','), itemIds: group.itemIds })));
+        } catch {}
       }
-      for (const set of boxSetCache) {
+      for (const { itemIds, ...query } of boxSetCache) {
+        if (itemIds && !itemIds.includes(movie.Id)) continue;
         const children = await api.getItems(userId, {
-          ParentId: set.Id,
+          ...query,
           SortBy: 'PremiereDate,ProductionYear,SortName',
           SortOrder: 'Ascending',
           Fields: 'RunTimeTicks,ProductionYear',

@@ -89,6 +89,25 @@ test('up next: skip button follows the reported episode, not a stale session or 
   assert.equal(player.media.currentTime, 260);
 });
 
+test('up next: a film is followed by the next one of its detected collection, not by a mixed one', async t => {
+  const player = createPlayer(t);
+  const { window } = player;
+  const film = Id => ({ Id, Type: 'Movie', Name: Id });
+  const segmentsFetch = window.fetch;
+  window.fetch = async url => url.endsWith('/Mistral/Collections')
+    ? { ok: true, json: async () => ({ collections: [{ tmdbId: 1, itemIds: ['f1', 'f2'], copyIds: [] }] }) }
+    : segmentsFetch(url);
+  window.ApiClient.getItem = async (_user, id) => film(id);
+  window.ApiClient.getItems = async (_user, query) => {
+    if (query.IncludeItemTypes === 'BoxSet') return { Items: [{ Id: 'mix' }] };
+    return { Items: (query.Ids ? query.Ids.split(',') : ['f1', 'other']).map(film) };
+  };
+  player.start('f1', { NowPlayingQueue: [] });
+  await settle(60);
+  player.at(1390);
+  assert.equal(player.find('title').textContent, 'f2');
+});
+
 test('up next: a failed segment request is retried', async t => {
   const player = createPlayer(t, { failFirst: true, segments: { e1: { list: [segment('Intro', 10, 70)] } } });
   player.start('e1');

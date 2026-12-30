@@ -47,7 +47,13 @@
     inProgress: pct => `${pct} %`,
     completed: 'Komplett',
     partOf: name => `Teil von ${name}`,
-    missingHeading: 'Fehlt in dieser Sammlung',
+    detected: 'Automatisch erkannt',
+    ownedOf: (owned, total) => `${owned} von ${total} Teilen vorhanden`,
+    missingCount: n => n === 1 ? '1 fehlt' : `${n} fehlen`,
+    missing: 'Fehlt',
+    upcoming: 'Angekündigt',
+    upcomingOn: date => `Ab ${date}`,
+    elsewhere: 'In deiner Bibliothek',
     requestMissing: 'Anfragen',
     requestedMissing: 'Angefragt ✓',
     processingMissing: 'In Bearbeitung'
@@ -87,7 +93,13 @@
     inProgress: pct => `${pct}%`,
     completed: 'Completed',
     partOf: name => `Part of ${name}`,
-    missingHeading: 'Missing from this collection',
+    detected: 'Detected automatically',
+    ownedOf: (owned, total) => `${owned} of ${total} parts available`,
+    missingCount: n => `${n} missing`,
+    missing: 'Missing',
+    upcoming: 'Announced',
+    upcomingOn: date => `From ${date}`,
+    elsewhere: 'In your library',
     requestMissing: 'Request',
     requestedMissing: 'Requested ✓',
     processingMissing: 'Processing'
@@ -177,13 +189,41 @@
     return { total, watched, runtimeTicks: 0, pct, status, loaded: false };
   }
 
+  function releaseTime(item) {
+    if (item.PremiereDate) return Date.parse(item.PremiereDate);
+    return item.ProductionYear ? Date.UTC(item.ProductionYear, 0, 1) : Number.MAX_SAFE_INTEGER;
+  }
+
   function sortChronological(items) {
     return [...items].sort((a, b) => {
-      const da = a.PremiereDate ? Date.parse(a.PremiereDate) : (a.ProductionYear ? Date.UTC(a.ProductionYear, 0, 1) : Number.MAX_SAFE_INTEGER);
-      const db = b.PremiereDate ? Date.parse(b.PremiereDate) : (b.ProductionYear ? Date.UTC(b.ProductionYear, 0, 1) : Number.MAX_SAFE_INTEGER);
+      const da = releaseTime(a);
+      const db = releaseTime(b);
       if (da !== db) return da - db;
       return String(a.SortName || a.Name || '').localeCompare(String(b.SortName || b.Name || ''), locale);
     });
+  }
+
+  async function fetchJson(api, path, params) {
+    const res = await fetch(api.getUrl(path, params), {
+      headers: { Authorization: `MediaBrowser Token="${api.accessToken()}"` }
+    });
+    if (!res.ok) throw new Error(`${path} ${res.status}`);
+    return res.json();
+  }
+
+  // Splits the films of a franchise that are not in the collection into missing, upcoming and elsewhere in the library.
+  function compareParts(parts, children) {
+    const itemIds = new Set(children.map(child => child.Id));
+    const tmdbIds = new Set(children.map(child => String(child.ProviderIds?.Tmdb || '')).filter(Boolean));
+    const titles = new Set(children.map(child => (child.Name || '').trim().toLowerCase()).filter(Boolean));
+    const result = { missing: [], upcoming: [], elsewhere: [] };
+    for (const part of parts || []) {
+      if (part.itemId
+        ? itemIds.has(part.itemId) || tmdbIds.has(String(part.id))
+        : tmdbIds.has(String(part.id)) || titles.has((part.title || '').trim().toLowerCase())) continue;
+      (part.itemId ? result.elsewhere : part.released ? result.missing : result.upcoming).push(part);
+    }
+    return result;
   }
 
   function detectQuickRes(item) {
@@ -315,6 +355,12 @@
     document.body.append(dialog);
 
     let collections = [];
+    // Collections that Mistral found itself, by id. Single films are kept here for the detail page only.
+    let detected = new Map();
+    // Detected TMDB collection ids by the Jellyfin collection that already covers them.
+    const boxSetTmdbIds = new Map();
+    // Films of a franchise by TMDB collection id; null when the server could not look them up.
+    const partsCache = new Map();
     const childCache = new Map();
     const cardRefs = new Map();
     let activeCollection = null;
@@ -328,17 +374,130 @@
       return entry ? entry.items : undefined;
     }
 
+    function tmdbIdOf(boxSet) {
+      return boxSet.tmdbId || Number(boxSet.ProviderIds?.Tmdb) || boxSetTmdbIds.get(boxSet.Id) || 0;
+    }
+
+    function childQuery(boxSet) {
+      return boxSet.itemIds ? { Ids: boxSet.itemIds.join(',') } : { ParentId: boxSet.Id };
+    }
+
+    function missingCount(boxSet) {
+      const parts = partsCache.get(tmdbIdOf(boxSet));
+      const children = getCachedChildren(boxSet.Id);
+      return parts && children ? compareParts(parts, children).missing.length : 0;
+    }
+
+    // Detail pages ask again on every page change, so a failed lookup pauses for a minute.
+    let partsRetryAt = 0;
+    async function loadParts(ids, isCurrent, onBatch) {
+      if (Date.now() < partsRetryAt) return;
+      const queue = [...new Set(ids)].filter(id => id > 0 && !partsCache.has(id));
+      for (let i = 0; i < queue.length; i += 20) {
+        if (destroyed || !isCurrent()) return;
+        const batch = queue.slice(i, i + 20);
+        let data;
+        try {
+          data = await fetchJson(api, 'Mistral/Collections/Parts', { ids: batch.join(','), language: locale });
+        } catch {
+          partsRetryAt = Date.now() + 60_000;
+          return;
+        }
+        const found = new Map((data?.collections || []).map(entry => [entry.tmdbId, entry]));
+        for (const id of batch) partsCache.set(id, found.get(id)?.parts || null);
+        if (destroyed || !isCurrent()) return;
+        onBatch?.();
+      }
+    }
+
+    function applyWatched(items, watchedTmdb) {
+      for (const item of items) {
+        if (watchedTmdb?.has(item.ProviderIds?.Tmdb)) item.UserData = { ...item.UserData, Played: true, PlaybackPositionTicks: 0 };
+      }
+    }
+
+    async function fetchDetected() {
+      const groups = (await fetchJson(api, 'Mistral/Collections'))?.collections || [];
+      const own = groups.filter(group => !group.boxSetId);
+      for (const group of groups) {
+        if (group.boxSetId && group.tmdbId) boxSetTmdbIds.set(group.boxSetId, group.tmdbId);
+      }
+      const ids = own.flatMap(group => [...group.itemIds, ...group.copyIds]);
+      const chunks = [];
+      for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
+      const films = new Map();
+      let cursor = 0;
+      async function worker() {
+        while (cursor < chunks.length) {
+          const res = await api.getItems(user, {
+            Ids: chunks[cursor++].join(','),
+            Fields: 'RunTimeTicks,ProductionYear,PremiereDate,DateCreated,ProviderIds',
+            EnableImageTypes: 'Primary,Backdrop,Thumb',
+            ImageTypeLimit: 1,
+            EnableUserData: true
+          });
+          for (const item of res.Items || []) films.set(item.Id, item);
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(3, chunks.length) }, worker));
+
+      const sets = new Map();
+      own.forEach((group, index) => {
+        const items = group.itemIds.map(id => films.get(id)).filter(Boolean);
+        if (!items.length) return;
+        // A film counts as watched when any of its copies was, for example the 4K version.
+        const watchedTmdb = new Set(group.copyIds.map(id => films.get(id))
+          .filter(copy => copy?.UserData?.Played).map(copy => copy.ProviderIds?.Tmdb).filter(Boolean));
+        applyWatched(items, watchedTmdb);
+        const Id = `mistral-${group.tmdbId || `name-${index}`}`;
+        const cached = childCache.get(Id);
+        if (!cached || cached.lite || cached.items.length !== items.length) childCache.set(Id, { lite: true, items });
+        sets.set(Id, {
+          Id,
+          Name: group.name || items[0].Name,
+          tmdbId: group.tmdbId || 0,
+          itemIds: items.map(item => item.Id),
+          copyIds: group.copyIds,
+          watchedTmdb,
+          artItem: items.find(item => item.BackdropImageTags?.length) || items[0],
+          DateCreated: items.map(item => item.DateCreated || '').sort().at(-1)
+        });
+      });
+      return sets;
+    }
+
+    async function fetchCollections() {
+      const [res, own] = await Promise.all([
+        api.getItems(user, {
+          IncludeItemTypes: 'BoxSet',
+          Recursive: true,
+          SortBy: 'SortName',
+          SortOrder: 'Ascending',
+          Fields: 'Overview,ChildCount,RecursiveItemCount,DateCreated,ProductionYear,ProviderIds',
+          EnableImageTypes: 'Primary,Backdrop,Logo,Thumb',
+          ImageTypeLimit: 1,
+          EnableUserData: true
+        }),
+        // Jellyfin's own collections still work when detection does not.
+        fetchDetected().catch(() => detected)
+      ]);
+      detected = own;
+      return [...(res.Items || []), ...[...own.values()].filter(set => set.itemIds.length > 1)];
+    }
+
     function updateCardStats(boxSet) {
       const ref = cardRefs.get(boxSet.Id);
       if (!ref) return;
       const stats = computeStats(boxSet, getCachedChildren(boxSet.Id));
       const parts = [t.items(stats.total)];
+      const missing = missingCount(boxSet);
+      if (missing) parts.push(t.missingCount(missing));
       if (stats.total > 0) parts.push(t.watchedOf(stats.watched, stats.total));
       const dur = formatDuration(stats.runtimeTicks);
-      if (dur) parts.push(dur);
+      if (dur && !missing) parts.push(dur);
       ref.meta.textContent = parts.join(' · ');
       ref.fill.style.width = `${stats.pct}%`;
-      ref.badge.textContent = stats.status === 'done' ? t.completed : `${stats.pct} %`;
+      ref.badge.textContent = stats.status === 'done' && !missing ? t.completed : `${stats.pct} %`;
       ref.badge.hidden = stats.total === 0;
     }
 
@@ -391,9 +550,10 @@
         card.classList.add('show-focus');
 
         const art = el('div', 'card-art');
-        const src = itemImage(api, boxSet, 'Backdrop', 480)
-          || itemImage(api, boxSet, 'Thumb', 480)
-          || itemImage(api, boxSet, 'Primary', 360);
+        const artItem = boxSet.artItem || boxSet;
+        const src = itemImage(api, artItem, 'Backdrop', 480)
+          || itemImage(api, artItem, 'Thumb', 480)
+          || itemImage(api, artItem, 'Primary', 360);
         const img = makeImg(src, 'card-img');
         if (img) art.append(img);
 
@@ -425,8 +585,8 @@
           const item = queue[cursor++];
           try {
             const res = await api.getItems(user, {
-              ParentId: item.Id,
-              Fields: 'RunTimeTicks,ProductionYear,PremiereDate',
+              ...childQuery(item),
+              Fields: 'RunTimeTicks,ProductionYear,PremiereDate,ProviderIds',
               EnableImages: false,
               EnableUserData: true
             });
@@ -442,6 +602,9 @@
       if (!destroyed && token === loadToken && !activeCollection && (activeFilter !== 'all' || sortSelect.value === 'progress')) {
         renderGrid();
       }
+      await loadParts(list.map(tmdbIdOf), () => token === loadToken && dialog.hasAttribute('open'), () => {
+        for (const item of list) updateCardStats(item);
+      });
     }
 
     function renderDetail(boxSet, children) {
@@ -452,7 +615,7 @@
         || ordered.find(item => !item.UserData?.Played);
 
       const hero = el('section', 'hero');
-      const backdropSrc = itemImage(api, boxSet, 'Backdrop', 1280)
+      const backdropSrc = itemImage(api, boxSet.artItem || boxSet, 'Backdrop', 1280)
         || itemImage(api, ordered[0] || boxSet, 'Backdrop', 1280)
         || itemImage(api, boxSet, 'Primary', 640);
       const backdrop = makeImg(backdropSrc, 'hero-backdrop');
@@ -474,12 +637,18 @@
         heroContent.append(el('h3', 'hero-title', boxSet.Name || ''));
       }
 
-      const statParts = [t.items(stats.total)];
-      if (stats.total > 0) statParts.push(t.watchedOf(stats.watched, stats.total));
-      const dur = formatDuration(stats.runtimeTicks);
-      if (dur) statParts.push(dur);
-      if (stats.total > 0) statParts.push(`${stats.pct} %`);
-      heroContent.append(el('p', 'hero-stats', statParts.join(' · ')));
+      const statLine = el('p', 'hero-stats');
+      function updateStatLine(missing) {
+        const statParts = [missing ? t.ownedOf(stats.total, stats.total + missing) : t.items(stats.total)];
+        if (stats.total > 0) statParts.push(t.watchedOf(stats.watched, stats.total));
+        const dur = formatDuration(stats.runtimeTicks);
+        if (dur) statParts.push(dur);
+        if (stats.total > 0) statParts.push(`${stats.pct} %`);
+        if (boxSet.itemIds) statParts.push(t.detected);
+        statLine.textContent = statParts.join(' · ');
+      }
+      updateStatLine(0);
+      heroContent.append(statLine);
 
       if (stats.total > 0) {
         heroContent.append(makeProgress(stats.pct, 'mistral-collections__hero-progress'));
@@ -507,10 +676,12 @@
         actions.append(playBtn);
       }
 
-      const openLink = el('a', 'cta mistral-collections__cta--secondary', t.openInJellyfin);
-      openLink.href = detailHref(api, boxSet.Id);
-      openLink.addEventListener('click', () => dismiss(false));
-      actions.append(openLink);
+      if (!boxSet.itemIds) {
+        const openLink = el('a', 'cta mistral-collections__cta--secondary', t.openInJellyfin);
+        openLink.href = detailHref(api, boxSet.Id);
+        openLink.addEventListener('click', () => dismiss(false));
+        actions.append(openLink);
+      }
 
       heroContent.append(actions);
       hero.append(heroContent);
@@ -538,7 +709,7 @@
 
       const list = el('ol', 'list');
       const ratingFmt = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-      ordered.forEach((item, index) => {
+      const rows = ordered.map(item => {
         const li = document.createElement('li');
         const row = el('a', 'entry');
         const isNext = nextItem && item.Id === nextItem.Id;
@@ -546,7 +717,7 @@
         row.href = detailHref(api, item.Id);
         row.addEventListener('click', () => dismiss(false));
 
-        row.append(el('span', 'index', String(index + 1).padStart(2, '0')));
+        row.append(el('span', 'index'));
 
         const poster = el('span', 'poster');
         const posterSrc = itemImage(api, item, 'Primary', 200) || itemImage(api, item, 'Thumb', 240);
@@ -586,89 +757,124 @@
         }
 
         li.append(row);
-        list.append(li);
+        return { li, time: releaseTime(item) };
       });
+
+      // Missing films are placed where they belong in the order, without rebuilding the rows that may have focus.
+      function placeRows(extra) {
+        const all = [...rows];
+        for (const entry of extra) {
+          const at = detailOrder === 'chronological' ? all.findIndex(other => other.time > entry.time) : -1;
+          all.splice(at < 0 ? all.length : at, 0, entry);
+        }
+        all.forEach((entry, index) => {
+          entry.li.querySelector('.mistral-collections__index').textContent = String(index + 1).padStart(2, '0');
+          if (list.children[index] !== entry.li) list.insertBefore(entry.li, list.children[index] || null);
+        });
+      }
+      placeRows([]);
       detailView.append(list);
-      loadMissingParts(api, boxSet, children, detailView, detailToken);
+
+      const token = detailToken;
+      resolveParts(boxSet, children, () => !destroyed && token === detailToken).then(result => {
+        if (!result || destroyed || token !== detailToken || !list.isConnected) return;
+        updateStatLine(result.missing.length);
+        placeRows([...result.missing, ...result.elsewhere, ...result.upcoming]
+          .map(part => ({
+            li: makePartRow(part),
+            time: part.date ? Date.parse(part.date) : releaseTime({ ProductionYear: Number(part.year) || 0 })
+          }))
+          .sort((x, y) => x.time - y.time));
+      });
     }
 
-    const missingCache = new Map();
-    async function loadMissingParts(api, boxSet, children, container, token) {
-      if (!window.MistralSeerr?.openRequest) return;
-      const colTmdb = Number(boxSet.ProviderIds?.Tmdb) || 0;
-      const firstMovie = children.find(c => c.Type === 'Movie' && Number(c.ProviderIds?.Tmdb) > 0);
-      const movieTmdb = firstMovie ? Number(firstMovie.ProviderIds.Tmdb) : 0;
-      if (!colTmdb && !movieTmdb) return;
-
-      let parts = missingCache.get(boxSet.Id);
-      if (parts === undefined) {
+    const requestCache = new Map();
+    // Request states come from the optional Requests plugin. Its list also stands in when the TMDB lookup failed.
+    async function loadRequestParts(tmdbId, children) {
+      if (!window.MistralSeerr?.openRequest) return null;
+      const movieId = Number(children.find(child => child.Type === 'Movie' && Number(child.ProviderIds?.Tmdb) > 0)?.ProviderIds.Tmdb) || 0;
+      if (!tmdbId && !movieId) return null;
+      const key = tmdbId ? `c${tmdbId}` : `m${movieId}`;
+      if (!requestCache.has(key)) {
         try {
-          const params = { language: locale === 'de' ? 'de' : 'en' };
-          if (colTmdb > 0) params.collectionId = String(colTmdb);
-          else params.movieId = String(movieTmdb);
-          const res = await fetch(api.getUrl('Mistral/Seerr/Collection', params), {
-            headers: { Authorization: `MediaBrowser Token="${api.accessToken()}"` }
+          const data = await fetchJson(api, 'Mistral/Seerr/Collection', {
+            language: locale, ...(tmdbId ? { collectionId: String(tmdbId) } : { movieId: String(movieId) })
           });
-          if (!res.ok) { missingCache.set(boxSet.Id, null); return; }
-          const data = await res.json();
-          parts = Array.isArray(data?.parts) ? data.parts : [];
-          missingCache.set(boxSet.Id, parts);
+          requestCache.set(key, Array.isArray(data?.parts) ? data.parts : []);
         } catch {
-          return;
+          return null;
         }
       }
-      if (!parts || !parts.length || destroyed || token !== detailToken || activeCollection?.Id !== boxSet.Id) return;
+      return requestCache.get(key);
+    }
 
-      const ownedIds = new Set(children.map(c => String(c.ProviderIds?.Tmdb || '')).filter(Boolean));
-      const ownedTitles = new Set(children.map(c => (c.Name || '').trim().toLowerCase()).filter(Boolean));
-      const missing = parts.filter(p =>
-        p.status !== 5
-        && !ownedIds.has(String(p.id))
-        && !ownedTitles.has((p.title || '').trim().toLowerCase())
-      );
-      if (!missing.length) return;
+    async function resolveParts(boxSet, children, isCurrent) {
+      const tmdbId = tmdbIdOf(boxSet);
+      const [requestParts] = await Promise.all([loadRequestParts(tmdbId, children), loadParts([tmdbId], isCurrent)]);
+      const requests = new Map((requestParts || []).map(part => [Number(part.id), part]));
+      const known = partsCache.get(tmdbId);
+      const year = new Date().getFullYear();
+      const parts = known
+        ? known.map(part => ({ ...part, request: requests.get(part.id) }))
+        : [...requests.values()]
+          .filter(part => part.status !== 5)
+          .map(part => ({ ...part, released: Number(part.year) > 0 && Number(part.year) <= year, request: part }));
+      return parts.length ? compareParts(parts, children) : null;
+    }
 
-      const head = el('div', 'list-head mistral-collections__missing-head');
-      head.append(el('h3', 'list-title', t.missingHeading));
-      const mList = el('ol', 'list');
-      for (const part of missing) {
-        const li = document.createElement('li');
-        const row = el('div', 'entry mistral-collections__entry--missing');
-        row.append(el('span', 'index', '·'));
+    function makePartRow(part) {
+      const li = document.createElement('li');
+      const row = el(part.itemId ? 'a' : 'div', `entry${part.itemId ? '' : ' mistral-collections__entry--missing'}`);
+      if (part.itemId) {
+        row.href = detailHref(api, part.itemId);
+        row.addEventListener('click', () => dismiss(false));
+      }
+      row.append(el('span', 'index'));
 
-        const poster = el('span', 'poster');
-        if (part.poster && /^https:\/\/image\.tmdb\.org\//i.test(part.poster)) {
-          const img = makeImg(part.poster);
-          if (img) poster.append(img);
+      const poster = el('span', 'poster');
+      if (part.poster && /^https:\/\/image\.tmdb\.org\//i.test(part.poster)) {
+        const img = makeImg(part.poster);
+        if (img) {
+          img.referrerPolicy = 'no-referrer';
+          poster.append(img);
         }
-        row.append(poster);
+      }
+      row.append(poster);
 
-        const info = el('span', 'entry-info');
-        info.append(el('strong', 'entry-title', part.title || ''));
-        if (part.year) info.append(el('span', 'entry-meta', part.year));
-        row.append(info);
+      const info = el('span', 'entry-info');
+      info.append(el('strong', 'entry-title', part.title || ''));
+      const year = part.year || part.date?.slice(0, 4);
+      if (year) info.append(el('span', 'entry-meta', year));
+      row.append(info);
 
+      const request = part.request;
+      if (part.itemId) {
+        row.append(el('span', 'pill', t.elsewhere));
+      } else if (request && request.status !== 5) {
         const btn = el('button', 'req-btn');
         btn.type = 'button';
-        if (part.status === 2) {
-          btn.textContent = t.requestedMissing;
-          btn.disabled = true;
-        } else if (part.status === 3) {
-          btn.textContent = t.processingMissing;
+        if (request.status === 2 || request.status === 3) {
+          btn.textContent = request.status === 2 ? t.requestedMissing : t.processingMissing;
           btn.disabled = true;
         } else {
           btn.textContent = t.requestMissing;
           btn.addEventListener('click', () => {
-            window.MistralSeerr.openRequest(part, btn, () => {
-              part.status = 2;
+            window.MistralSeerr.openRequest(request, btn, () => {
+              request.status = 2;
             });
           });
         }
         row.append(btn);
-        li.append(row);
-        mList.append(li);
+      } else if (part.released) {
+        row.append(el('span', 'pill', t.missing));
+      } else {
+        const date = part.date && new Date(`${part.date}T00:00:00`);
+        row.append(el('span', 'pill', date
+          ? t.upcomingOn(date.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }))
+          : t.upcoming));
       }
-      container.append(head, mList);
+      li.append(row);
+      return li;
     }
 
     async function openCollection(boxSet) {
@@ -697,7 +903,7 @@
       }
       try {
         const res = await api.getItems(user, {
-          ParentId: boxSet.Id,
+          ...childQuery(boxSet),
           Fields: 'Overview,RunTimeTicks,ProductionYear,PremiereDate,CommunityRating,MediaSources,MediaStreams,ProviderIds',
           EnableImageTypes: 'Primary,Backdrop,Thumb',
           ImageTypeLimit: 1,
@@ -705,6 +911,7 @@
         });
         if (destroyed || token !== detailToken || activeCollection?.Id !== boxSet.Id) return;
         const items = res.Items || [];
+        applyWatched(items, boxSet.watchedTmdb);
         childCache.set(boxSet.Id, { lite: false, items });
         statusBox.textContent = '';
         renderDetail(boxSet, items);
@@ -750,18 +957,10 @@
         gridView.append(sk);
       }
       try {
-        const res = await api.getItems(user, {
-          IncludeItemTypes: 'BoxSet',
-          Recursive: true,
-          SortBy: 'SortName',
-          SortOrder: 'Ascending',
-          Fields: 'Overview,ChildCount,RecursiveItemCount,DateCreated,ProductionYear,ProviderIds',
-          EnableImageTypes: 'Primary,Backdrop,Logo,Thumb',
-          ImageTypeLimit: 1,
-          EnableUserData: true
-        });
+        for (const [id, parts] of partsCache) if (!parts) partsCache.delete(id);
+        const list = await fetchCollections();
         if (destroyed || token !== loadToken) return;
-        collections = res.Items || [];
+        collections = list;
         renderGrid();
         enrichStats(token, collections);
       } catch {
@@ -829,22 +1028,13 @@
       }
       closeBtn.focus();
       dialog.scrollTop = 0;
-      let target = collections.find(c => c.Id === boxSetId);
+      let target = collections.find(c => c.Id === boxSetId) || detected.get(boxSetId);
       if (!target) {
         try {
-          const res = await api.getItems(user, {
-            IncludeItemTypes: 'BoxSet',
-            Recursive: true,
-            SortBy: 'SortName',
-            SortOrder: 'Ascending',
-            Fields: 'Overview,ChildCount,RecursiveItemCount,DateCreated,ProductionYear,ProviderIds',
-            EnableImageTypes: 'Primary,Backdrop,Logo,Thumb',
-            ImageTypeLimit: 1,
-            EnableUserData: true
-          });
+          const list = await fetchCollections();
           if (destroyed) return;
-          collections = res.Items || [];
-          target = collections.find(c => c.Id === boxSetId);
+          collections = list;
+          target = collections.find(c => c.Id === boxSetId) || detected.get(boxSetId);
         } catch {}
       }
       if (!target) {
@@ -861,16 +1051,9 @@
     function loadMembership() {
       if (membershipPromise) return membershipPromise;
       membershipPromise = (async () => {
-        const setsRes = await api.getItems(user, {
-          IncludeItemTypes: 'BoxSet',
-          Recursive: true,
-          Fields: 'Overview,ChildCount,RecursiveItemCount,DateCreated,ProductionYear,ProviderIds',
-          EnableImageTypes: 'Primary,Backdrop,Logo,Thumb',
-          ImageTypeLimit: 1,
-          EnableUserData: true
-        });
-        const sets = setsRes.Items || [];
-        if (!collections.length) collections = sets;
+        const all = await fetchCollections();
+        if (!collections.length) collections = all;
+        const sets = all.filter(set => !set.itemIds);
         let cursor = 0;
         const concurrency = 6;
         async function worker() {
@@ -880,7 +1063,7 @@
             try {
               const res = await api.getItems(user, {
                 ParentId: set.Id,
-                Fields: 'RunTimeTicks,ProductionYear,PremiereDate',
+                Fields: 'RunTimeTicks,ProductionYear,PremiereDate,ProviderIds',
                 EnableImages: false,
                 EnableUserData: true
               });
@@ -896,6 +1079,15 @@
           }
         }
         await Promise.all(Array.from({ length: Math.min(concurrency, sets.length) }, worker));
+        for (const set of detected.values()) {
+          const items = getCachedChildren(set.Id) || [];
+          const watched = items.filter(item => item.UserData?.Played).length;
+          for (const id of [...set.itemIds, ...set.copyIds]) {
+            // The franchise says more about a film than a mixed collection such as "Favourites".
+            const current = membershipMap.get(id);
+            if (!current || (items.length > 1 && !tmdbIdOf(current.boxSet))) membershipMap.set(id, { boxSet: set, total: items.length, watched });
+          }
+        }
         return membershipMap;
       })().catch(() => {
         membershipPromise = null;
@@ -906,6 +1098,7 @@
 
     let chipNode = null;
     let chipKey = '';
+    let chipPending = false;
     function removeChip() {
       chipNode?.remove();
       chipNode = null;
@@ -922,16 +1115,36 @@
       const host = page?.querySelector('.detailPagePrimaryContainer .infoWrapper');
       if (!host) { removeChip(); return; }
       const key = `${id}`;
-      if (chipKey === key && chipNode?.isConnected) return;
+      if (chipKey === key && (chipPending || chipNode?.isConnected)) return;
       removeChip();
       chipKey = key;
+      chipPending = true;
+      try {
+        await addDetailChip(id, key);
+      } finally {
+        if (chipKey === key) chipPending = false;
+      }
+    }
+
+    async function addDetailChip(id, key) {
       const map = await loadMembership();
       if (destroyed || chipKey !== key) return;
       const info = map.get(id);
       if (!info) return;
+      const partsLoaded = loadParts([tmdbIdOf(info.boxSet)], () => chipKey === key);
+      // A lone film only counts as part of a franchise when other parts are known.
+      if (info.total < 2) {
+        await partsLoaded;
+        if (destroyed || chipKey !== key || !missingCount(info.boxSet)) return;
+      }
       const stillHost = document.querySelector('#itemDetailPage:not(.hide) .detailPagePrimaryContainer .infoWrapper');
       if (!stillHost) return;
 
+      const meta = el('span', 'franchise-meta', `${info.watched}/${info.total}`);
+      partsLoaded.then(() => {
+        const missing = missingCount(info.boxSet);
+        if (missing) meta.textContent = `${info.watched}/${info.total} · ${t.missingCount(missing)}`;
+      });
       const chip = el('button', 'franchise-chip');
       chip.type = 'button';
       chip.append(
@@ -941,7 +1154,7 @@
           'm3 16.5 9 4.5 9-4.5'
         ]),
         document.createTextNode(t.partOf(info.boxSet.Name || '')),
-        el('span', 'franchise-meta', `${info.watched}/${info.total}`),
+        meta,
         svg(['m9 18 6-6-6-6'])
       );
       chip.addEventListener('click', () => openById(info.boxSet.Id));

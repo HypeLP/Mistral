@@ -8,6 +8,7 @@ using MediaBrowser.Model.Plugins;
 using MediaBrowser.Model.Serialization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Mistral.Plugin.Collections;
 using Mistral.Plugin.Segments;
 
 namespace Mistral.Plugin;
@@ -47,6 +48,7 @@ public sealed class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddTransient<IStartupFilter, WebModuleStartupFilter>();
         serviceCollection.AddSingleton<SpecsRatingsFeed>();
         serviceCollection.AddSingleton<FillerFeed>();
+        serviceCollection.AddSingleton<CollectionLibrary>();
         serviceCollection.AddSingleton<SegmentStore>();
         serviceCollection.AddSingleton<IMediaSegmentProvider, MistralSegmentProvider>();
     }
