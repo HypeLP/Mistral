@@ -14,6 +14,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Jellyfin.Controller" Version="$(JellyfinVersion)" ExcludeAssets="runtime" />
     <EmbeddedResource Include="../../../dist/modules/mistral-theme.js" LogicalName="Mistral.Modules.mistral-theme.js" />
+    <EmbeddedResource Include="../../../dist/modules/mistral-splash.js" LogicalName="Mistral.Modules.mistral-splash.js" />
     <EmbeddedResource Include="../../../dist/modules/mistral-navigation.js" LogicalName="Mistral.Modules.mistral-navigation.js" />
     <EmbeddedResource Include="../../../dist/modules/mistral-spotlight.js" LogicalName="Mistral.Modules.mistral-spotlight.js" />
     <EmbeddedResource Include="../../../dist/modules/mistral-seasons.js" LogicalName="Mistral.Modules.mistral-seasons.js" />
