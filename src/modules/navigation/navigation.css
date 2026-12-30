@@ -1276,7 +1276,7 @@ body[data-mistral-ambient-active] main {
   color: var(--mistral-text);
 }
 
-body[data-mistral-mobile-nav] .skinBody {
+body[data-mistral-mobile-nav] .skinBody:has(> .page:not(.hide)) {
   padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
 }
 

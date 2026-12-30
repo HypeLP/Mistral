@@ -5,6 +5,8 @@
   --jf-palette-primary-light: var(--mistral-focus) !important;
   --jf-palette-primary-dark: var(--mistral-accent) !important;
   --jf-palette-primary-contrastText: var(--mistral-bg) !important;
+  --jf-palette-secondary-main: var(--mistral-focus) !important;
+  --jf-palette-secondary-contrastText: var(--mistral-bg) !important;
   --jf-palette-background-default: var(--mistral-bg) !important;
   --jf-palette-background-paper: var(--mistral-panel) !important;
 }

@@ -43,7 +43,7 @@
   }
 
   function syncAuthBrand() {
-    const page = document.querySelector(':is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage):not(.hide)');
+    const page = document.querySelector(':is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage, .standalonePage:not(.wizardPage)):not(.hide)');
     if (!page || page.querySelector('.mistral-login-brand')) return;
 
     const brand = document.createElement('div');
@@ -71,6 +71,71 @@
     page.prepend(brand);
   }
 
+  // Tab bar that joins Jellyfin's separate user settings pages into one Mistral settings panel.
+  const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang || navigator.language);
+  const SETTINGS_TABS = [
+    ['mypreferencesmenu', 'Übersicht', 'Overview'],
+    ['userprofile', 'Profil', 'Profile'],
+    ['mypreferencesdisplay', 'Anzeige', 'Display'],
+    ['mypreferenceshome', 'Startseite', 'Home'],
+    ['mypreferencesplayback', 'Wiedergabe', 'Playback'],
+    ['mypreferencessubtitles', 'Untertitel', 'Subtitles'],
+    ['mypreferencescontrols', 'Steuerung', 'Controls'],
+    ['quickconnect', 'Quick Connect', 'Quick Connect']
+  ];
+  let quickConnectEnabled;
+
+  function loadQuickConnectState() {
+    const api = window.ApiClient;
+    if (quickConnectEnabled !== undefined || typeof api?.getJSON !== 'function') return;
+    quickConnectEnabled = false;
+    api.getJSON(api.getUrl('QuickConnect/Enabled')).then(enabled => {
+      quickConnectEnabled = enabled === true;
+      for (const link of document.querySelectorAll('.mistral-user-settings__tab[data-route="quickconnect"]')) {
+        link.hidden = !quickConnectEnabled && !link.hasAttribute('aria-current');
+      }
+    }).catch(() => { quickConnectEnabled = undefined; });
+  }
+
+  function syncUserSettings() {
+    const page = document.querySelector('.userPreferencesPage:not(.hide)');
+    if (!page) return;
+    const [path, query] = location.hash.replace(/^#!?\/?/, '').split('?');
+    const route = path.toLowerCase();
+    if (!SETTINGS_TABS.some(([id]) => id === route)) return;
+    const userId = new URLSearchParams(query).get('userId') || window.ApiClient?.getCurrentUserId?.() || '';
+    const key = `${route}|${userId}`;
+    let header = page.querySelector(':scope > .mistral-user-settings');
+    if (header?.dataset.key === key) return;
+    header?.remove();
+    loadQuickConnectState();
+
+    header = document.createElement('div');
+    header.className = 'mistral-user-settings';
+    header.dataset.key = key;
+    const title = document.createElement('h1');
+    title.className = 'mistral-user-settings__title';
+    title.textContent = german ? 'Einstellungen' : 'Settings';
+    const nav = document.createElement('nav');
+    nav.className = 'mistral-user-settings__tabs';
+    nav.setAttribute('aria-label', title.textContent);
+    for (const [id, de, en] of SETTINGS_TABS) {
+      const link = document.createElement('a');
+      link.className = 'mistral-user-settings__tab';
+      link.dataset.route = id;
+      link.href = `#/${id}${userId ? `?${new URLSearchParams({ userId })}` : ''}`;
+      link.textContent = german ? de : en;
+      if (id === route) link.setAttribute('aria-current', 'page');
+      else if (id === 'quickconnect') link.hidden = !quickConnectEnabled;
+      else if (id === 'mypreferencescontrols') link.hidden = document.documentElement.classList.contains('layout-mobile');
+      nav.append(link);
+    }
+    header.append(title, nav);
+    page.prepend(header);
+    const active = nav.querySelector('[aria-current]');
+    nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+  }
+
   const DASHBOARD_ROUTE = /^\/?(dashboard|configurationpage|addplugin|plugins|users|libraries|scheduledtasks|networking|playback|logs|apikeys|devices|activity|branding|server|metadata|dlna|livetvsetup|encodingsettings|wizard)\b/i;
 
   function isDashboardView() {
@@ -87,7 +152,7 @@
   let busTimer;
   const AUTH_IDS = new Set(['loginPage', 'selectServerPage', 'forgotPasswordPage', 'forgotPasswordPinPage']);
   const NOISE_SELECTOR = '.itemsContainer, .card, .cardBox, .cardScalable, .cardImageContainer, .mistral-ambient, .mistral-spotlight, .mistral-seasons, .mistral-extras, .mistral-specs, .mistral-select';
-  const HIDE_TOPBAR_SELECTOR = ':is(#searchPage, #myPreferencesMenuPage, #userProfilePage, #displayPreferencesPage, #homeScreenPreferencesPage, #playbackPreferencesPage, #subtitlePreferencesPage, #controlsPreferencesPage, #quickConnectPreferencesPage, #userPreferencesPage):not(.hide)';
+  const HIDE_TOPBAR_SELECTOR = ':is(#searchPage, .userPreferencesPage):not(.hide)';
 
   const listeners = { route: new Set(), dom: new Set() };
   function emit(type, detail) {
@@ -139,6 +204,7 @@
     syncDashboardBypass();
     syncViewState();
     syncAuthBrand();
+    syncUserSettings();
   }
   function schedule(immediate = false) {
     if (immediate) {
@@ -154,6 +220,7 @@
     busTimer = setTimeout(() => {
       busTimer = undefined;
       syncViewState();
+      syncUserSettings();
       emit('dom', { hash: location.hash });
     }, 80);
   }
@@ -186,8 +253,8 @@
     for (const record of records) {
       const target = record.target;
       if (record.type === 'attributes') {
-        if (AUTH_IDS.has(target.id)) shouldCheckAuth = true;
-        if (record.attributeName === 'data-mistral-taskbar' || target.id === 'indexPage' || target.id === 'homeTab' || target.id === 'itemDetailPage' || target.id === 'moviesPage' || target.id === 'tvshowsPage' || target.id === 'tvRecommendedPage' || target.id === 'searchPage' || target.id === 'favoritesTab') {
+        if (AUTH_IDS.has(target.id) || target.matches('.standalonePage:not(.wizardPage)')) shouldCheckAuth = true;
+        if (record.attributeName === 'data-mistral-taskbar' || target.id === 'indexPage' || target.id === 'homeTab' || target.id === 'itemDetailPage' || target.id === 'moviesPage' || target.id === 'tvshowsPage' || target.id === 'tvRecommendedPage' || target.id === 'searchPage' || target.id === 'favoritesTab' || target.classList.contains('userPreferencesPage')) {
           shouldNotifyDom = true;
         }
       } else if (record.addedNodes.length || record.removedNodes.length) {
@@ -195,7 +262,7 @@
           shouldNotifyDom = true;
           if (!signedIn && record.addedNodes.length) {
             for (const node of record.addedNodes) {
-              if (node instanceof Element && (AUTH_IDS.has(node.id) || node.querySelector?.('#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage'))) {
+              if (node instanceof Element && (AUTH_IDS.has(node.id) || node.matches('.standalonePage:not(.wizardPage)') || node.querySelector?.('#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage, .standalonePage:not(.wizardPage)'))) {
                 shouldCheckAuth = true;
                 break;
               }

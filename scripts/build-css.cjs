@@ -14,6 +14,8 @@ const sources = [
   'cards.css',
   'library.css',
   'menus.css',
+  'surfaces.css',
+  'settings.css',
   'player.css',
   'details.css',
   'detail-cinema.css',

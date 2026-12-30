@@ -24,6 +24,13 @@ body:not(.dashboardDocument)
   transition: background-color var(--mistral-motion-fast) ease, border-color var(--mistral-motion-fast) ease;
 }
 
+/* Jellyfin 12 nests an h2 with its own font in the view button. */
+body:not(.dashboardDocument)
+  header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) > .MuiButton-root > .MuiTypography-root {
+  font: inherit !important;
+  letter-spacing: inherit;
+}
+
 body:not(.dashboardDocument)
   header.MuiAppBar-root > .MuiToolbar-root:nth-child(2) > .MuiButton-root:is(:hover, :focus-visible, [aria-expanded="true"]) {
   background: var(--mistral-hover) !important;
