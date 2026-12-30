@@ -1,14 +1,22 @@
 /* Jellyfin's user settings, drawn as one panel that matches the Mistral Settings dialog.
    Covers both the legacy forms (.emby-*) and the React/MUI Display page of Jellyfin 12. */
-html body:has(.userPreferencesPage:not(.hide)) .backgroundContainer {
+html body:has(.userPreferencesPage:not(.hide), .mistral-user-settings-shell) .backgroundContainer {
   background:
     radial-gradient(ellipse 78% 52% at 50% 0%, rgba(126, 154, 198, .17), transparent 68%),
     radial-gradient(ellipse 44% 38% at 16% 18%, rgba(186, 152, 126, .09), transparent 70%),
     var(--mistral-bg);
 }
 
+/* Tabs differ in height; a reserved scrollbar keeps the panel from jumping sideways. */
+html:has(.userPreferencesPage:not(.hide), .mistral-user-settings-shell) { scrollbar-gutter: stable; }
+
+html .userPreferencesPage:not(.hide),
+.mistral-user-settings-shell { --settings-pad: clamp(16px, 3vw, 28px); }
+
+/* Stands in for the panel while Jellyfin swaps one settings page for the next. */
+.mistral-user-settings-shell { position: absolute; z-index: 1; }
+
 html .userPreferencesPage:not(.hide) {
-  --settings-pad: clamp(16px, 3vw, 28px);
   box-sizing: border-box;
   min-height: 100vh;
   padding: clamp(16px, 3vh, 32px) 16px 120px !important;
@@ -21,7 +29,7 @@ html .userPreferencesPage:not(.hide) {
 html body:not(:has(header.MuiAppBar-root)) .userPreferencesPage:not(.hide) { padding-top: 88px !important; }
 
 /* Panel: injected header with tabs on top, Jellyfin's own content below. */
-html .userPreferencesPage > :is(.mistral-user-settings, div:not(.mistral-user-settings)) {
+html :is(.userPreferencesPage, .mistral-user-settings-shell) > :is(.mistral-user-settings, div:not(.mistral-user-settings)) {
   box-sizing: border-box;
   width: 100%;
   max-width: 880px;
@@ -30,18 +38,18 @@ html .userPreferencesPage > :is(.mistral-user-settings, div:not(.mistral-user-se
   background: var(--mistral-bg);
 }
 
-html .userPreferencesPage > div:not(.mistral-user-settings) {
+html :is(.userPreferencesPage, .mistral-user-settings-shell) > div:not(.mistral-user-settings) {
   padding: var(--settings-pad) !important;
   border-radius: 20px;
 }
 
-html .userPreferencesPage > div.mistral-user-settings {
+html :is(.userPreferencesPage, .mistral-user-settings-shell) > div.mistral-user-settings {
   padding: var(--settings-pad) var(--settings-pad) 0;
   border-block-end: 0;
   border-radius: 20px 20px 0 0;
 }
 
-html .userPreferencesPage > .mistral-user-settings + div {
+html :is(.userPreferencesPage, .mistral-user-settings-shell) > .mistral-user-settings + div {
   padding-block-start: 20px !important;
   border-block-start: 0;
   border-radius: 0 0 20px 20px;
@@ -55,6 +63,7 @@ html .userPreferencesPage > .mistral-user-settings + div {
 }
 
 .mistral-user-settings__tabs {
+  position: relative;
   display: flex;
   gap: 4px;
   box-sizing: border-box;
@@ -69,6 +78,8 @@ html .userPreferencesPage > .mistral-user-settings + div {
 }
 
 .mistral-user-settings__tab {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   flex: 0 0 auto;
@@ -86,6 +97,26 @@ html .userPreferencesPage > .mistral-user-settings + div {
 .mistral-user-settings__tab:hover { background: var(--mistral-hover); color: var(--mistral-text) !important; }
 .mistral-user-settings__tab[aria-current] { background: var(--mistral-accent); color: var(--mistral-bg) !important; }
 .mistral-user-settings__tab:focus-visible { outline: 2px solid var(--mistral-focus); outline-offset: 2px; }
+
+/* While the pill travels it carries the highlight; at rest the active tab does. */
+.mistral-user-settings__pill {
+  position: absolute;
+  inset-block: 4px;
+  left: 0;
+  border-radius: 999px;
+  background: var(--mistral-accent);
+  pointer-events: none;
+}
+.mistral-user-settings__tab[aria-current] { transition: none; }
+.mistral-user-settings__tabs[data-sliding] .mistral-user-settings__tab[aria-current] { background: none; }
+
+@keyframes mistral-settings-enter {
+  from { opacity: 0; transform: translateX(calc(var(--settings-slide, 0) * 20px)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html .userPreferencesPage > .mistral-user-settings + div > * { animation: mistral-settings-enter 260ms cubic-bezier(.22, 1, .36, 1); }
+  html .userPreferencesPage > .mistral-user-settings + div { overflow-x: clip; }
+}
 
 /* Sections */
 html .userPreferencesPage :is(form, .readOnlyContent) {

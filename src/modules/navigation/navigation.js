@@ -181,7 +181,8 @@
     document.body.prepend(host);
 
     let lastSettingsKey = settingsKey();
-    let mode = loadSettings().libraryBackground;
+    let setting = loadSettings().libraryBackground;
+    let mode = setting;
     host.dataset.mode = mode;
     let ambientActive = false;
     let cachedPage = null;
@@ -208,7 +209,25 @@
       if (route === '/home' && new URLSearchParams(query).get('tab') === '1') {
         return document.querySelector('#favoritesTab.is-active') || document.querySelector('#homePage:not(.hide)');
       }
+      const discover = document.querySelector('#indexPage:not(.hide) #homeTab.is-active');
+      if (discover) return discover;
       return document.querySelector(LIBRARY_SELECTOR);
+    }
+
+    // Discover already has the hero as its picture, so it only gets the soft glow.
+    function applyMode(page) {
+      const isDiscover = page?.id === 'homeTab';
+      const next = isDiscover && setting === 'backdrop' ? 'glow' : setting;
+      if (next !== mode) {
+        mode = next;
+        clearLayers();
+      }
+      if (host.dataset.mode !== mode) host.dataset.mode = mode;
+      host.toggleAttribute('data-discover', isDiscover);
+    }
+
+    function heroItemId(page) {
+      return page.querySelector(':scope > .mistral-spotlight')?.dataset.itemId || '';
     }
 
     function imageUrlFor(itemId, fallbackPrimary) {
@@ -296,8 +315,10 @@
 
     function seedFirstCard(page) {
       if (mode === 'studio' || !page) return;
-      const card = page.querySelector(CARD_SELECTOR);
-      const firstId = card?.dataset.id || '';
+      const card = page.id === 'homeTab'
+        ? page.querySelector('.card[data-id]:not([data-type="CollectionFolder"], [data-type="UserView"])')
+        : page.querySelector(CARD_SELECTOR);
+      const firstId = heroItemId(page) || card?.dataset.id || '';
       if (!firstId) return;
       // When Jellyfin reuses the same page node (e.g. Movies -> Anime Movies),
       // skip the previous library's first card briefly until new items render.
@@ -333,7 +354,7 @@
       if (currentKey !== lastSettingsKey) {
         lastSettingsKey = currentKey;
         const loaded = loadSettings();
-        mode = loaded.libraryBackground;
+        setting = loaded.libraryBackground;
         applyThemeSettings(loaded);
       }
       const page = activeLibraryPage();
@@ -343,10 +364,10 @@
         ambientActive = active;
         document.body.toggleAttribute('data-mistral-ambient-active', active);
       }
-      if (host.dataset.mode !== mode) host.dataset.mode = mode;
+      if (active) applyMode(page);
       if (active && mode !== 'studio') {
         const escaped = currentId ? CSS.escape(currentId) : '';
-        const stillInPage = currentId && Boolean(page.querySelector(`.card[data-id="${escaped}"], .mistral-search__result[data-id="${escaped}"]`));
+        const stillInPage = currentId && Boolean(currentId === heroItemId(page) || page.querySelector(`.card[data-id="${escaped}"], .mistral-search__result[data-id="${escaped}"]`));
         if (!stillInPage) {
           if (currentId) clearLayers();
           seedFirstCard(page);
@@ -401,17 +422,19 @@
 
     const onSettings = event => {
       const nextMode = event.detail?.libraryBackground || loadSettings().libraryBackground;
-      if (nextMode === mode) return;
-      mode = nextMode;
-      host.dataset.mode = mode;
-      if (mode === 'studio') {
-        clearLayers();
-      } else {
-        clearLayers();
-        staleFirstId = '';
-        syncState();
-      }
+      if (nextMode === setting) return;
+      setting = nextMode;
+      clearLayers();
+      staleFirstId = '';
+      syncState();
     };
+    // The glow follows the hero whenever it moves on to another title.
+    window.addEventListener('mistral:spotlight-item', () => {
+      const page = activeLibraryPage();
+      if (!ambientActive || page?.id !== 'homeTab') return;
+      const id = heroItemId(page);
+      if (id) showItem(id);
+    });
     window.addEventListener('mistral:settings-changed', onSettings);
     window.addEventListener('hashchange', onRouteChange);
 
@@ -2510,9 +2533,11 @@
     ambient.sync();
     favoritesEmpty.sync();
     mobileNav.sync();
+    const inPlayer = Boolean(document.querySelector('#videoOsdPage:not(.hide), .videoPlayerContainer'));
+    // Keeps Jellyfin's bare header hidden after the player closes until the taskbar is back.
+    document.body.toggleAttribute('data-mistral-in-player', inPlayer);
     const canUseTaskbar = wideHeader.matches && !document.documentElement.classList.contains('layout-tv') &&
-      !document.body.classList.contains('dashboardDocument') &&
-      !document.querySelector('#videoOsdPage:not(.hide), .videoPlayerContainer');
+      !document.body.classList.contains('dashboardDocument') && !inPlayer;
     const rail = canUseTaskbar ? document.querySelector('header.MuiAppBar-root > .MuiToolbar-root:first-child > .MuiStack-root:has(> a[href="#/"]):has(> a[href^="#/"]:not([href="#/"]))') : null;
     if (attached?.rail === rail) {
       if (attached.hash !== location.hash) {
