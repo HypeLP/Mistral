@@ -65,9 +65,7 @@
   padding: clamp(22px, 3vw, 40px);
   border: 1px solid var(--mistral-line);
   border-radius: 22px;
-  background: var(--mistral-glass);
-  -webkit-backdrop-filter: blur(24px) saturate(1.18);
-  backdrop-filter: blur(24px) saturate(1.18);
+  background: var(--mistral-surface);
   color: var(--mistral-text);
   box-shadow: var(--mistral-shadow);
   font-family: var(--mistral-font);
@@ -79,10 +77,10 @@
   display: none !important;
 }
 
+/* No backdrop-filter here or on the dialog: the spotlight trailer keeps playing
+   behind it, so a blur this large is recomputed for every video frame. */
 .mistral-radar::backdrop {
-  background: rgba(8, 8, 9, .78);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: rgba(8, 8, 9, .86);
 }
 
 .mistral-radar__header,
@@ -358,8 +356,6 @@
   background: var(--mistral-glass-soft);
   color: var(--mistral-text);
   font-weight: 600;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
 }
 
 .mistral-radar .mistral-radar__request:hover:not(:disabled) {
