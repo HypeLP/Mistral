@@ -25,6 +25,7 @@
     <EmbeddedResource Include="../../../dist/modules/mistral-specs.js" LogicalName="Mistral.Modules.mistral-specs.js" />
     <EmbeddedResource Include="../../../dist/modules/mistral-collections.js" LogicalName="Mistral.Modules.mistral-collections.js" />
     <EmbeddedResource Include="../../../dist/modules/mistral-upnext.js" LogicalName="Mistral.Modules.mistral-upnext.js" />
+    <EmbeddedResource Include="../../../dist/modules/mistral-transitions.js" LogicalName="Mistral.Modules.mistral-transitions.js" />
     <EmbeddedResource Include="Settings/configPage.html" LogicalName="Mistral.Settings.configPage.html" />
   </ItemGroup>
 </Project>

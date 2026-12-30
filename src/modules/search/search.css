@@ -206,6 +206,9 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
 }
 
+.mistral-search__skeleton-art { aspect-ratio: var(--mistral-search-ratio); border-radius: var(--mistral-card-radius); }
+.mistral-search__skeleton-line { inline-size: 70%; block-size: 13px; margin-block-start: 11px; }
+
 .mistral-search__art img {
   position: absolute;
   inset: 0;

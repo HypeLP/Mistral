@@ -230,7 +230,9 @@
       link.rel = 'noopener noreferrer';
     }
     credits.append(element('summary', null, t.about), source, statement, attribution, animeSource, tvSource);
-    dialog.append(header, controls, calendar, status, dayPanel, hero, credits);
+    const skeleton = element('div', 'skeletons');
+    skeleton.setAttribute('aria-hidden', 'true');
+    dialog.append(header, controls, calendar, status, skeleton, dayPanel, hero, credits);
     document.body.append(dialog);
 
     function meta(entry) {
@@ -279,6 +281,16 @@
       const focusedIndex = [...days.children].indexOf(document.activeElement);
       days.replaceChildren(...buttons);
       if (focusedIndex >= 0) buttons[focusedIndex]?.focus();
+    }
+
+    function showSkeleton() {
+      const tiles = element('div', 'cards');
+      for (let index = 0; index < 6; index++) {
+        const tile = element('div', 'skeleton');
+        tile.classList.add('mistral-skeleton');
+        tiles.append(tile);
+      }
+      skeleton.replaceChildren(tiles);
     }
 
     function renderDay() {
@@ -397,10 +409,12 @@
       country.label.hidden = anime;
       for (const [key, tab] of Object.entries(tabs)) tab.setAttribute('aria-pressed', String(category === key));
       status.textContent = t.loading;
+      status.setAttribute('data-quiet', '');
       ready = false;
       entries = [];
       renderWeek();
       renderDay();
+      showSkeleton();
       try {
         const response = await fetch(api.getUrl('Mistral/Radar', {
           country: country.input.value, category, language: locale, provider: cinema || anime ? '0' : provider.input.value,
@@ -424,6 +438,11 @@
         const retry = button('tab', t.retry);
         retry.addEventListener('click', load);
         status.replaceChildren(element('p', null, t.failure), retry);
+      } finally {
+        if (request === current) {
+          skeleton.replaceChildren();
+          status.removeAttribute('data-quiet');
+        }
       }
     }
 

@@ -316,6 +316,22 @@
   background: var(--mistral-card-surface);
 }
 
+.mistral-radar__status[data-quiet] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.mistral-radar__skeletons .mistral-radar__cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 14px;
+}
+.mistral-radar__skeleton { block-size: 116px; border-radius: var(--mistral-card-radius); }
+
 .mistral-radar__meta {
   margin: 0 0 10px;
 }

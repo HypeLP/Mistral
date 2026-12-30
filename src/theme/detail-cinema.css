@@ -39,16 +39,17 @@ body[data-mistral-detail-active] {
 body[data-mistral-detail-active] .backgroundContainer {
   background: var(--mistral-bg) !important;
 }
-body[data-mistral-detail-active] .backgroundContainer.withBackdrop {
+html[data-mistral-detail-pending][data-mistral-backdrops] .backgroundContainer,
+:is(body[data-mistral-detail-active], html[data-mistral-detail-pending] body) .backgroundContainer.withBackdrop {
   background: transparent !important;
 }
-body[data-mistral-detail-active] .backdropContainer {
+:is(body[data-mistral-detail-active], html[data-mistral-detail-pending] body) .backdropContainer {
   width: 100vw;
   height: clamp(600px, 80vh, 1500px) !important;
   overflow: hidden !important;
   background: var(--mistral-bg);
 }
-body[data-mistral-detail-active] .backdropContainer::after {
+:is(body[data-mistral-detail-active], html[data-mistral-detail-pending] body) .backdropContainer::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -58,7 +59,7 @@ body[data-mistral-detail-active] .backdropContainer::after {
     linear-gradient(180deg, rgba(0, 0, 0, .28) 0%, rgba(0, 0, 0, .1) 20%, rgba(0, 0, 0, .22) 38%, rgba(0, 0, 0, .66) 66%, var(--mistral-bg) 94%),
     linear-gradient(90deg, var(--mistral-bg) 0%, rgba(0, 0, 0, .76) 34%, rgba(0, 0, 0, .46) 60%, rgba(0, 0, 0, .16) 100%);
 }
-body[data-mistral-detail-active] .backdropImage {
+:is(body[data-mistral-detail-active], html[data-mistral-detail-pending] body) .backdropImage {
   filter: none !important;
   -webkit-filter: none !important;
 }
@@ -72,7 +73,7 @@ body[data-mistral-detail-active] .backdropImage {
   z-index: 0;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 160ms ease;
+  transition: opacity 320ms ease;
 }
 .backdropContainer > .mistral-detail__fast-backdrop--ready {
   opacity: 1;
@@ -81,7 +82,8 @@ body[data-mistral-detail-active] .backdropImage {
   html:not(.layout-tv) body[data-mistral-detail-active] .backdropContainer {
     contain: layout paint style;
   }
-  html:not(.layout-tv) body[data-mistral-detail-active] .backdropImage {
+  html:not(.layout-tv) body[data-mistral-detail-active] .backdropImage,
+  html[data-mistral-detail-pending]:not(.layout-tv) .backdropImage {
     transform: translate3d(0, 0, 0) scale(1.16);
     transform-origin: center top;
     will-change: transform;
@@ -724,10 +726,10 @@ body[data-mistral-detail-active="person"] .backgroundContainer {
   }
   #itemDetailPage[data-mistral-detail-type] .itemBackdrop { height: clamp(130px, 24vh, 230px) !important; }
   #itemDetailPage[data-mistral-detail-type="episode"] .itemBackdrop { height: clamp(70px, 12vh, 110px) !important; }
-  body[data-mistral-detail-active] .backdropContainer {
+  :is(body[data-mistral-detail-active], html[data-mistral-detail-pending] body) .backdropContainer {
     height: clamp(420px, 66vh, 700px) !important;
   }
-  body[data-mistral-detail-active] .backdropContainer::after {
+  :is(body[data-mistral-detail-active], html[data-mistral-detail-pending] body) .backdropContainer::after {
     background: linear-gradient(180deg, #0003, #0003 25%, #0009 48%, #000 92%);
   }
   @supports (display: contents) and (display: grid) {
