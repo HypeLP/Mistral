@@ -1,8 +1,10 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Net;
 using MediaBrowser.Controller.Configuration;
+using MediaBrowser.Model.Branding;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -23,11 +25,11 @@ internal sealed class WebModuleStartupFilter(IServerConfigurationManager configu
     public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
     {
         var baseUrl = new PathString(configuration.GetNetworkConfiguration().BaseUrl?.TrimEnd('/'));
-        app.Use((context, downstream) => ServeAsync(context, downstream, baseUrl));
+        app.Use((context, downstream) => ServeAsync(context, downstream, baseUrl, configuration));
         next(app);
     };
 
-    private static async Task ServeAsync(HttpContext context, RequestDelegate next, PathString baseUrl)
+    private static async Task ServeAsync(HttpContext context, RequestDelegate next, PathString baseUrl, IServerConfigurationManager configuration)
     {
         var request = context.Request;
         var path = request.Path;
@@ -72,7 +74,8 @@ internal sealed class WebModuleStartupFilter(IServerConfigurationManager configu
             if (!Module.IsEnabled(key)) continue;
             var assetPath = new PathString($"/web/mistral/{key}.js");
             var hash = ScriptHashes.TryGetValue(key, out var h) ? $"-{h}" : "";
-            ownUrls.Add(request.PathBase.Add(baseUrl).Add(assetPath).ToUriComponent() + "?v=" + Module.Version + hash);
+            ownUrls.Add(request.PathBase.Add(baseUrl).Add(assetPath).ToUriComponent() + "?v=" + Module.Version + hash
+                + (key == "splash" && HasOwnSplash(configuration) ? "&own=1" : ""));
         }
 
         if (context.Items.TryGetValue(RequestKey, out var value) && value is List<string> shared)
@@ -130,7 +133,9 @@ internal sealed class WebModuleStartupFilter(IServerConfigurationManager configu
                 var ordered = urls
                     .Distinct(StringComparer.Ordinal)
                     .OrderBy(u => u.Contains("/web/mistral/theme.js", StringComparison.Ordinal) ? 0 : 1);
-                var tags = string.Concat(ordered.Select(url => $"<script defer src=\"{WebUtility.HtmlEncode(url)}\"></script>"));
+                // The splash module must run before Jellyfin's banner is painted, so it is not deferred.
+                var tags = string.Concat(ordered.Select(url =>
+                    $"<script{(url.Contains("/web/mistral/splash.js", StringComparison.Ordinal) ? "" : " defer")} src=\"{WebUtility.HtmlEncode(url)}\"></script>"));
                 await response.WriteAsync(html.Insert(head, tags), context.RequestAborted);
                 return;
             }
@@ -138,6 +143,13 @@ internal sealed class WebModuleStartupFilter(IServerConfigurationManager configu
 
         capture.Position = 0;
         await capture.CopyToAsync(originalBody, context.RequestAborted);
+    }
+
+    private static bool HasOwnSplash(IServerConfigurationManager configuration)
+    {
+        var branding = configuration.GetConfiguration<BrandingOptions>("branding");
+        return (branding.SplashscreenEnabled && !string.IsNullOrEmpty(branding.SplashscreenLocation))
+            || branding.CustomCss?.Contains("splashLogo", StringComparison.OrdinalIgnoreCase) == true;
     }
 
     private static bool IsHtml(HttpResponse response) =>

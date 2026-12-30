@@ -23,6 +23,7 @@
     showFillerBadges: true,
     brandLogo: 'mistral',
     customLogoUrl: '',
+    ...window.MistralSplash?.defaults,
     libraryIcons: {}
   };
   const LIBRARY_ICONS = [
@@ -131,6 +132,7 @@
           showFillerBadges: typeof raw.showFillerBadges === 'boolean' ? raw.showFillerBadges : SETTINGS_DEFAULTS.showFillerBadges,
           brandLogo,
           customLogoUrl,
+          ...window.MistralSplash?.normalize(raw),
           libraryIcons
         };
       }
@@ -139,6 +141,7 @@
   }
 
   function applyThemeSettings(settings) {
+    if (window.ApiClient?.getCurrentUserId?.()) window.MistralSplash?.remember(settings);
     delete document.documentElement.dataset.mistralSurface;
     delete document.documentElement.dataset.mistralAccent;
     if (document.body?.classList.contains('dashboardDocument')) {
@@ -670,7 +673,94 @@
         german ? 'Deaktiviert Glas-Weichzeichner für flüssigere Darstellung auf schwächeren Geräten.' : 'Disables glass backdrop blur for smoother rendering on lower-power devices.'
       )
     );
-    tabPanels.get('appearance').append(bgSection, logoSection, layoutSection);
+
+    // Loading screen. Only offered when the splash module is active on this server.
+    const splash = window.MistralSplash;
+    let splashPreviewKey = '';
+    const splashSection = el('section', 'section');
+    const splashPreview = el('div', 'splash-preview');
+    const splashOptions = el('div', 'splash-options');
+    const splashLogoInput = document.createElement('input');
+    const splashTextInput = document.createElement('input');
+    splashSection.hidden = !splash;
+    if (splash) {
+      splashSection.append(
+        el('h3', 'heading', german ? 'Ladebildschirm' : 'Loading screen'),
+        el('p', 'sub', splash.own
+          ? (german
+            ? 'Auf diesem Server ist ein eigener Splashscreen gesetzt. Mistral lässt ihn unverändert.'
+            : 'This server has its own splash screen. Mistral leaves it unchanged.')
+          : (german ? 'Erscheint, während Jellyfin lädt. Gilt für diesen Browser.' : 'Shown while Jellyfin loads. Applies to this browser.'))
+      );
+      splashLogoInput.type = 'url';
+      splashLogoInput.className = 'mistral-settings__url-input';
+      splashLogoInput.placeholder = customLogoInput.placeholder;
+      splashLogoInput.setAttribute('aria-label', german ? 'Eigene Logo-URL für den Ladebildschirm' : 'Custom loading screen logo URL');
+      splashLogoInput.addEventListener('change', () => {
+        const next = { ...loadSettings(), splashLogoUrl: safeLogoUrl(splashLogoInput.value) };
+        splashLogoInput.value = next.splashLogoUrl;
+        saveSettings(next);
+        syncControls(next);
+      });
+      splashTextInput.type = 'text';
+      splashTextInput.id = 'mistral-splash-text';
+      splashTextInput.maxLength = 40;
+      splashTextInput.className = 'mistral-settings__url-input mistral-settings__splash-text';
+      splashTextInput.placeholder = german ? 'Leer = nur Logo' : 'Empty = logo only';
+      splashTextInput.addEventListener('input', () => {
+        const next = { ...loadSettings(), splashText: splashTextInput.value };
+        saveSettings(next);
+        syncControls(next);
+      });
+      const textRow = el('div', 'preset-row');
+      const textLabel = document.createElement('label');
+      textLabel.className = 'mistral-settings__preset-label';
+      textLabel.htmlFor = splashTextInput.id;
+      textLabel.textContent = 'Text';
+      textRow.append(textLabel, splashTextInput);
+      splashOptions.append(
+        makePillRow('Glow', 'splashGlow', [
+          ['mistral', 'Mistral'],
+          ['white', german ? 'Weiß' : 'White'],
+          ['gold', 'Gold'],
+          ['blue', german ? 'Blau' : 'Blue'],
+          ['violet', german ? 'Violett' : 'Violet'],
+          ['off', german ? 'Aus' : 'Off']
+        ]),
+        makePillRow('Logo', 'splashLogo', [
+          ['mistral', 'Mistral'],
+          ['custom', german ? 'Eigenes Logo' : 'Custom logo']
+        ]),
+        splashLogoInput,
+        textRow
+      );
+      if (!splash.own) {
+        splashSection.append(
+          makePillRow(german ? 'Stil' : 'Style', 'splashStyle', [
+            ['mistral', german ? 'Mistral (Standard)' : 'Mistral (Default)'],
+            ['jellyfin', 'Jellyfin']
+          ]),
+          splashPreview,
+          splashOptions
+        );
+      }
+    }
+
+    function syncSplash(settings) {
+      if (!splash || splash.own) return;
+      const active = settings.splashStyle !== 'jellyfin';
+      splashPreview.hidden = !active;
+      splashOptions.hidden = !active;
+      splashLogoInput.hidden = settings.splashLogo !== 'custom';
+      if (document.activeElement !== splashLogoInput) splashLogoInput.value = settings.splashLogoUrl;
+      if (document.activeElement !== splashTextInput) splashTextInput.value = settings.splashText;
+      const key = JSON.stringify(splash.normalize(settings));
+      if (key === splashPreviewKey) return;
+      splashPreviewKey = key;
+      splashPreview.replaceChildren(splash.render(settings));
+    }
+
+    tabPanels.get('appearance').append(bgSection, logoSection, splashSection, layoutSection);
 
     // --- Tab 2: Home & Spotlight ---
     const spotlightSection = el('section', 'section');
@@ -780,6 +870,7 @@
       if (document.activeElement !== customLogoInput) {
         customLogoInput.value = settings.customLogoUrl || '';
       }
+      syncSplash(settings);
       for (const [key, row] of toggles) {
         row.setAttribute('aria-checked', String(Boolean(settings[key])));
       }

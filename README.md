@@ -30,7 +30,7 @@ Mistral transforms Jellyfin Web into a calm, distraction-free streaming experien
 
 Everything ships as a clean **3-plugin catalog** from a single repository:
 
-1. **Mistral** — The complete dark cinema theme and UI feature suite (all 11 core modules toggleable from one settings page).
+1. **Mistral** — The complete dark cinema theme and UI feature suite (all 12 core modules toggleable from one settings page).
 2. **Mistral Release Radar** *(optional)* — Discover upcoming cinema, streaming, and anime releases by country.
 3. **Mistral Requests** *(optional)* — Search and request missing movies & shows directly via Jellyseerr / Seerr.
 
@@ -126,6 +126,7 @@ Install **one** plugin and toggle any module on or off in **Dashboard → Plugin
 | Module | What it does |
 | --- | --- |
 | **Theme** | Deep dark cinema design system, frosted-glass menus & toolbars, refined cards, typography, login screen, and a tabbed panel for Jellyfin's user settings. Automatically bypasses the Jellyfin Admin Dashboard. |
+| **Loading Screen** | Replaces Jellyfin's banner while the web app loads with a soft glow, the Mistral icon and wordmark. Glow color, logo and text can be changed in Mistral Settings. Steps aside when you enable your own uploaded splash screen in Jellyfin's Branding settings or style `.splashLogo` in Custom CSS. |
 | **Navigation** | Floating segmented top bar (`Discover`, libraries with custom icons), sleek left-hand taskbar with customizable sidebar logo, personal **Cinema Profile** stats dialog, and ambient library backgrounds. |
 | **Spotlight** | Full-bleed home hero highlighting unwatched movies & shows with optional muted local trailer playback. |
 | **Seasons** | Cinematic movie & series detail pages with structured episode browsing, optional spoiler protection, and anime filler/recap badges (via AniList / Jikan). |
@@ -233,7 +234,7 @@ src/
 ├── modules/     # 13 self-contained web modules (JS + CSS)
 └── plugins/
     ├── Shared/           # Shared ASP.NET Core web module injector
-    ├── Mistral/          # Core plugin (11 modules, Specs & Filler APIs, unified settings)
+    ├── Mistral/          # Core plugin (12 modules, Specs & Filler APIs, unified settings)
     ├── Mistral.Radar/    # Release Radar plugin (TMDB & schedules)
     └── Mistral.Requests/ # Requests plugin (Jellyseerr / Seerr bridge)
 scripts/         # CSS, module, and .NET plugin packaging scripts

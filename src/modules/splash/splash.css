@@ -1,0 +1,105 @@
+html[data-mistral-splash] {
+  background-color: var(--mistral-bg);
+}
+
+html[data-mistral-splash] .splashLogo {
+  background-image: none !important;
+}
+
+/* Jellyfin's spinner sits above everything and would cover the logo. */
+html[data-mistral-splash] .docspinner {
+  visibility: hidden;
+}
+
+.mistral-splash {
+  --mistral-splash-main: rgba(108, 142, 214, .34);
+  --mistral-splash-side: rgba(214, 160, 116, .2);
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  container-type: size;
+  background: var(--mistral-bg);
+  color: var(--mistral-text);
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 420ms ease;
+}
+
+.mistral-splash[data-glow="white"] {
+  --mistral-splash-main: rgba(255, 255, 255, .17);
+  --mistral-splash-side: rgba(255, 255, 255, .08);
+}
+
+.mistral-splash[data-glow="gold"] {
+  --mistral-splash-main: rgba(224, 164, 72, .32);
+  --mistral-splash-side: rgba(196, 98, 48, .2);
+}
+
+.mistral-splash[data-glow="blue"] {
+  --mistral-splash-main: rgba(64, 156, 232, .34);
+  --mistral-splash-side: rgba(56, 206, 214, .18);
+}
+
+.mistral-splash[data-glow="violet"] {
+  --mistral-splash-main: rgba(140, 98, 232, .34);
+  --mistral-splash-side: rgba(220, 92, 168, .18);
+}
+
+.mistral-splash--leaving {
+  opacity: 0;
+}
+
+/* Plain gradients instead of a blur filter, so the glow stays cheap while Jellyfin loads. */
+.mistral-splash__glow {
+  position: absolute;
+  inset: -12%;
+  background:
+    radial-gradient(ellipse 38% 44% at 45% 47%, var(--mistral-splash-main), transparent 100%),
+    radial-gradient(ellipse 34% 38% at 61% 57%, var(--mistral-splash-side), transparent 100%);
+  animation: mistral-splash-breathe 5s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.mistral-splash[data-glow="off"] .mistral-splash__glow {
+  display: none;
+}
+
+.mistral-splash__brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 2.6cqmin, 22px);
+  max-width: 86%;
+}
+
+.mistral-splash__logo {
+  display: block;
+  width: auto;
+  height: clamp(44px, 15cqmin, 128px);
+  max-width: min(70cqw, 420px);
+  object-fit: contain;
+}
+
+.mistral-splash__text {
+  max-width: 100%;
+  overflow: hidden;
+  font: 650 clamp(1.125rem, 5.4cqmin, 2.75rem)/1.2 var(--mistral-font);
+  letter-spacing: var(--mistral-title-tracking);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes mistral-splash-breathe {
+  from { opacity: .78; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.07); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mistral-splash { transition: none; }
+  .mistral-splash__glow { animation: none; }
+}

@@ -623,6 +623,34 @@ body[data-mistral-ambient-active] main {
   outline-offset: -1px;
 }
 
+.mistral-settings__splash-preview {
+  position: relative;
+  aspect-ratio: 16 / 7;
+  overflow: hidden;
+  border: 1px solid var(--mistral-line);
+  border-radius: var(--mistral-card-radius);
+}
+
+.mistral-settings__splash-preview .mistral-splash {
+  position: absolute;
+  z-index: 0;
+}
+
+.mistral-settings__splash-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+:is(.mistral-settings__splash-preview, .mistral-settings__splash-options)[hidden] {
+  display: none;
+}
+
+.mistral-settings__splash-text {
+  width: min(260px, 100%);
+  margin-top: 0;
+}
+
 .mistral-settings__lib-icons {
   display: flex;
   flex-direction: column;

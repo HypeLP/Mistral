@@ -5,7 +5,7 @@ const { Script } = require('node:vm');
 const postcss = require('postcss');
 
 const MODULES = [
-  'theme', 'navigation', 'spotlight', 'seasons', 'extras', 'search',
+  'theme', 'splash', 'navigation', 'spotlight', 'seasons', 'extras', 'search',
   'intermission', 'radar', 'preview', 'specs', 'collections', 'upnext', 'requests',
 ];
 
@@ -13,17 +13,17 @@ const tokensCss = readFileSync('src/theme/tokens.css', 'utf8');
 const definedTokens = new Set();
 postcss.parse(tokensCss).walkDecls(/^--mistral-/, decl => definedTokens.add(decl.prop));
 
-test('all 13 web modules build into valid JS bundles without unreplaced markers', () => {
+test('all 14 web modules build into valid JS bundles without unreplaced markers', () => {
   for (const mod of MODULES) {
     const bundlePath = `dist/modules/mistral-${mod}.js`;
     assert.ok(existsSync(bundlePath), `missing ${bundlePath}`);
     const bundle = readFileSync(bundlePath, 'utf8');
-    assert.doesNotMatch(bundle, /__MISTRAL_[A-Z_]+_STYLES__/, `unreplaced style marker in ${bundlePath}`);
+    assert.doesNotMatch(bundle, /'__MISTRAL_[A-Z_]+__'/, `unreplaced marker in ${bundlePath}`);
     assert.doesNotThrow(() => new Script(bundle, { filename: bundlePath }));
   }
 });
 
-for (const mod of ['specs', 'collections', 'navigation', 'upnext', 'search']) {
+for (const mod of ['splash', 'specs', 'collections', 'navigation', 'upnext', 'search']) {
   test(`src/modules/${mod}/${mod}.css parses and uses only defined theme tokens`, () => {
     const css = readFileSync(`src/modules/${mod}/${mod}.css`, 'utf8');
     const localTokens = new Set(definedTokens);

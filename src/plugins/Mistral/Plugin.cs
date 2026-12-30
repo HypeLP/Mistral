@@ -59,6 +59,7 @@ internal static class Module
     public static readonly string[] OrderedKeys =
     [
         "theme",
+        "splash",
         "navigation",
         "spotlight",
         "seasons",
