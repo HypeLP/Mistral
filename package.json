@@ -12,6 +12,7 @@
     "check": "npm run build && npm test"
   },
   "devDependencies": {
+    "jsdom": "^26.1.0",
     "postcss": "^8.5.6"
   }
 }

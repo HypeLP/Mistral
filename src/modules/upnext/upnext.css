@@ -8,7 +8,7 @@
 .mistral-upnext {
   position: fixed;
   right: clamp(18px, 3vw, 44px);
-  bottom: clamp(86px, 11vh, 132px);
+  bottom: clamp(112px, 15vh, 144px);
   z-index: 1050;
   display: grid;
   grid-template-columns: 124px minmax(0, 1fr);
@@ -153,7 +153,7 @@
     right: 12px;
     left: 12px;
     width: auto;
-    bottom: 84px;
+    bottom: 112px;
   }
 }
 
@@ -168,15 +168,22 @@
   }
 }
 
-.mistral-skip-active .skip-button {
+.mistral-skip-active .skip-button,
+.mistral-upnext-active .skip-button {
   display: none !important;
+}
+
+/* The card closes Jellyfin's dialog; keep it from flashing. It must stay rendered, because
+   Jellyfin waits for the end of its transition. */
+.mistral-upnext-active .upNextContainer {
+  visibility: hidden;
 }
 
 .mistral-upnext__skip,
 .mistral-upnext__undo {
   position: fixed;
   right: clamp(20px, 3.2vw, 48px);
-  bottom: clamp(92px, 12vh, 138px);
+  bottom: clamp(112px, 15vh, 144px);
   z-index: 1055;
   display: inline-flex;
   align-items: center;
