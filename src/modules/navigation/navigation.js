@@ -17,12 +17,14 @@
     hideMyMedia: true,
     spotlightInterval: 10500,
     spotlightTrailers: true,
-    autoSkipIntro: false,
-    upNextEnabled: true,
+    skipIntro: 'button',
+    skipRecap: 'button',
+    nextMode: 'card',
     intermissionEnabled: true,
     showFillerBadges: true,
     brandLogo: 'mistral',
     customLogoUrl: '',
+    ...window.MistralSplash?.defaults,
     libraryIcons: {}
   };
   const LIBRARY_ICONS = [
@@ -116,6 +118,9 @@
         const brandLogo = ['mistral', 'jellyfin', 'custom'].includes(raw.brandLogo)
           ? raw.brandLogo : SETTINGS_DEFAULTS.brandLogo;
         const customLogoUrl = safeLogoUrl(raw.customLogoUrl);
+        // Up to 2.2 one switch covered intros and recaps, and another the credits card.
+        const skipMode = value => ['button', 'auto', 'off'].includes(value)
+          ? value : raw.autoSkipIntro === true ? 'auto' : 'button';
         const libraryIcons = raw.libraryIcons && typeof raw.libraryIcons === 'object' ? { ...raw.libraryIcons } : {};
         return {
           libraryBackground: bg,
@@ -125,12 +130,15 @@
           hideMyMedia: typeof raw.hideMyMedia === 'boolean' ? raw.hideMyMedia : SETTINGS_DEFAULTS.hideMyMedia,
           spotlightInterval,
           spotlightTrailers: typeof raw.spotlightTrailers === 'boolean' ? raw.spotlightTrailers : SETTINGS_DEFAULTS.spotlightTrailers,
-          autoSkipIntro: typeof raw.autoSkipIntro === 'boolean' ? raw.autoSkipIntro : SETTINGS_DEFAULTS.autoSkipIntro,
-          upNextEnabled: typeof raw.upNextEnabled === 'boolean' ? raw.upNextEnabled : SETTINGS_DEFAULTS.upNextEnabled,
+          skipIntro: skipMode(raw.skipIntro),
+          skipRecap: skipMode(raw.skipRecap),
+          nextMode: ['card', 'auto', 'off'].includes(raw.nextMode)
+            ? raw.nextMode : raw.upNextEnabled === false ? 'off' : SETTINGS_DEFAULTS.nextMode,
           intermissionEnabled: typeof raw.intermissionEnabled === 'boolean' ? raw.intermissionEnabled : SETTINGS_DEFAULTS.intermissionEnabled,
           showFillerBadges: typeof raw.showFillerBadges === 'boolean' ? raw.showFillerBadges : SETTINGS_DEFAULTS.showFillerBadges,
           brandLogo,
           customLogoUrl,
+          ...window.MistralSplash?.normalize(raw),
           libraryIcons
         };
       }
@@ -139,6 +147,7 @@
   }
 
   function applyThemeSettings(settings) {
+    if (window.ApiClient?.getCurrentUserId?.()) window.MistralSplash?.remember(settings);
     delete document.documentElement.dataset.mistralSurface;
     delete document.documentElement.dataset.mistralAccent;
     if (document.body?.classList.contains('dashboardDocument')) {
@@ -181,7 +190,8 @@
     document.body.prepend(host);
 
     let lastSettingsKey = settingsKey();
-    let mode = loadSettings().libraryBackground;
+    let setting = loadSettings().libraryBackground;
+    let mode = setting;
     host.dataset.mode = mode;
     let ambientActive = false;
     let cachedPage = null;
@@ -208,7 +218,25 @@
       if (route === '/home' && new URLSearchParams(query).get('tab') === '1') {
         return document.querySelector('#favoritesTab.is-active') || document.querySelector('#homePage:not(.hide)');
       }
+      const discover = document.querySelector('#indexPage:not(.hide) #homeTab.is-active');
+      if (discover) return discover;
       return document.querySelector(LIBRARY_SELECTOR);
+    }
+
+    // Discover already has the hero as its picture, so it only gets the soft glow.
+    function applyMode(page) {
+      const isDiscover = page?.id === 'homeTab';
+      const next = isDiscover && setting === 'backdrop' ? 'glow' : setting;
+      if (next !== mode) {
+        mode = next;
+        clearLayers();
+      }
+      if (host.dataset.mode !== mode) host.dataset.mode = mode;
+      host.toggleAttribute('data-discover', isDiscover);
+    }
+
+    function heroItemId(page) {
+      return page.querySelector(':scope > .mistral-spotlight')?.dataset.itemId || '';
     }
 
     function imageUrlFor(itemId, fallbackPrimary) {
@@ -296,8 +324,10 @@
 
     function seedFirstCard(page) {
       if (mode === 'studio' || !page) return;
-      const card = page.querySelector(CARD_SELECTOR);
-      const firstId = card?.dataset.id || '';
+      const card = page.id === 'homeTab'
+        ? page.querySelector('.card[data-id]:not([data-type="CollectionFolder"], [data-type="UserView"])')
+        : page.querySelector(CARD_SELECTOR);
+      const firstId = heroItemId(page) || card?.dataset.id || '';
       if (!firstId) return;
       // When Jellyfin reuses the same page node (e.g. Movies -> Anime Movies),
       // skip the previous library's first card briefly until new items render.
@@ -333,7 +363,7 @@
       if (currentKey !== lastSettingsKey) {
         lastSettingsKey = currentKey;
         const loaded = loadSettings();
-        mode = loaded.libraryBackground;
+        setting = loaded.libraryBackground;
         applyThemeSettings(loaded);
       }
       const page = activeLibraryPage();
@@ -343,10 +373,10 @@
         ambientActive = active;
         document.body.toggleAttribute('data-mistral-ambient-active', active);
       }
-      if (host.dataset.mode !== mode) host.dataset.mode = mode;
+      if (active) applyMode(page);
       if (active && mode !== 'studio') {
         const escaped = currentId ? CSS.escape(currentId) : '';
-        const stillInPage = currentId && Boolean(page.querySelector(`.card[data-id="${escaped}"], .mistral-search__result[data-id="${escaped}"]`));
+        const stillInPage = currentId && Boolean(currentId === heroItemId(page) || page.querySelector(`.card[data-id="${escaped}"], .mistral-search__result[data-id="${escaped}"]`));
         if (!stillInPage) {
           if (currentId) clearLayers();
           seedFirstCard(page);
@@ -401,17 +431,19 @@
 
     const onSettings = event => {
       const nextMode = event.detail?.libraryBackground || loadSettings().libraryBackground;
-      if (nextMode === mode) return;
-      mode = nextMode;
-      host.dataset.mode = mode;
-      if (mode === 'studio') {
-        clearLayers();
-      } else {
-        clearLayers();
-        staleFirstId = '';
-        syncState();
-      }
+      if (nextMode === setting) return;
+      setting = nextMode;
+      clearLayers();
+      staleFirstId = '';
+      syncState();
     };
+    // The glow follows the hero whenever it moves on to another title.
+    window.addEventListener('mistral:spotlight-item', () => {
+      const page = activeLibraryPage();
+      if (!ambientActive || page?.id !== 'homeTab') return;
+      const id = heroItemId(page);
+      if (id) showItem(id);
+    });
     window.addEventListener('mistral:settings-changed', onSettings);
     window.addEventListener('hashchange', onRouteChange);
 
@@ -670,7 +702,94 @@
         german ? 'Deaktiviert Glas-Weichzeichner für flüssigere Darstellung auf schwächeren Geräten.' : 'Disables glass backdrop blur for smoother rendering on lower-power devices.'
       )
     );
-    tabPanels.get('appearance').append(bgSection, logoSection, layoutSection);
+
+    // Loading screen. Only offered when the splash module is active on this server.
+    const splash = window.MistralSplash;
+    let splashPreviewKey = '';
+    const splashSection = el('section', 'section');
+    const splashPreview = el('div', 'splash-preview');
+    const splashOptions = el('div', 'splash-options');
+    const splashLogoInput = document.createElement('input');
+    const splashTextInput = document.createElement('input');
+    splashSection.hidden = !splash;
+    if (splash) {
+      splashSection.append(
+        el('h3', 'heading', german ? 'Ladebildschirm' : 'Loading screen'),
+        el('p', 'sub', splash.own
+          ? (german
+            ? 'Auf diesem Server ist ein eigener Splashscreen gesetzt. Mistral lässt ihn unverändert.'
+            : 'This server has its own splash screen. Mistral leaves it unchanged.')
+          : (german ? 'Erscheint, während Jellyfin lädt. Gilt für diesen Browser.' : 'Shown while Jellyfin loads. Applies to this browser.'))
+      );
+      splashLogoInput.type = 'url';
+      splashLogoInput.className = 'mistral-settings__url-input';
+      splashLogoInput.placeholder = customLogoInput.placeholder;
+      splashLogoInput.setAttribute('aria-label', german ? 'Eigene Logo-URL für den Ladebildschirm' : 'Custom loading screen logo URL');
+      splashLogoInput.addEventListener('change', () => {
+        const next = { ...loadSettings(), splashLogoUrl: safeLogoUrl(splashLogoInput.value) };
+        splashLogoInput.value = next.splashLogoUrl;
+        saveSettings(next);
+        syncControls(next);
+      });
+      splashTextInput.type = 'text';
+      splashTextInput.id = 'mistral-splash-text';
+      splashTextInput.maxLength = 40;
+      splashTextInput.className = 'mistral-settings__url-input mistral-settings__splash-text';
+      splashTextInput.placeholder = german ? 'Leer = nur Logo' : 'Empty = logo only';
+      splashTextInput.addEventListener('input', () => {
+        const next = { ...loadSettings(), splashText: splashTextInput.value };
+        saveSettings(next);
+        syncControls(next);
+      });
+      const textRow = el('div', 'preset-row');
+      const textLabel = document.createElement('label');
+      textLabel.className = 'mistral-settings__preset-label';
+      textLabel.htmlFor = splashTextInput.id;
+      textLabel.textContent = 'Text';
+      textRow.append(textLabel, splashTextInput);
+      splashOptions.append(
+        makePillRow('Glow', 'splashGlow', [
+          ['mistral', 'Mistral'],
+          ['white', german ? 'Weiß' : 'White'],
+          ['gold', 'Gold'],
+          ['blue', german ? 'Blau' : 'Blue'],
+          ['violet', german ? 'Violett' : 'Violet'],
+          ['off', german ? 'Aus' : 'Off']
+        ]),
+        makePillRow('Logo', 'splashLogo', [
+          ['mistral', 'Mistral'],
+          ['custom', german ? 'Eigenes Logo' : 'Custom logo']
+        ]),
+        splashLogoInput,
+        textRow
+      );
+      if (!splash.own) {
+        splashSection.append(
+          makePillRow(german ? 'Stil' : 'Style', 'splashStyle', [
+            ['mistral', german ? 'Mistral (Standard)' : 'Mistral (Default)'],
+            ['jellyfin', 'Jellyfin']
+          ]),
+          splashPreview,
+          splashOptions
+        );
+      }
+    }
+
+    function syncSplash(settings) {
+      if (!splash || splash.own) return;
+      const active = settings.splashStyle !== 'jellyfin';
+      splashPreview.hidden = !active;
+      splashOptions.hidden = !active;
+      splashLogoInput.hidden = settings.splashLogo !== 'custom';
+      if (document.activeElement !== splashLogoInput) splashLogoInput.value = settings.splashLogoUrl;
+      if (document.activeElement !== splashTextInput) splashTextInput.value = settings.splashText;
+      const key = JSON.stringify(splash.normalize(settings));
+      if (key === splashPreviewKey) return;
+      splashPreviewKey = key;
+      splashPreview.replaceChildren(splash.render(settings));
+    }
+
+    tabPanels.get('appearance').append(bgSection, logoSection, splashSection, layoutSection);
 
     // --- Tab 2: Home & Spotlight ---
     const spotlightSection = el('section', 'section');
@@ -699,18 +818,37 @@
 
     // --- Tab 3: Playback & Series ---
     const playbackSection = el('section', 'section');
+    const skipSection = el('section', 'section');
+    const skipModes = [
+      ['button', german ? 'Button zeigen' : 'Show button'],
+      ['auto', german ? 'Automatisch' : 'Automatic'],
+      ['off', german ? 'Aus' : 'Off']
+    ];
+    skipSection.append(
+      el('h3', 'heading', german ? 'Überspringen' : 'Skipping'),
+      el('p', 'sub', german
+        ? 'Automatisch springt direkt weiter, mit kurzer Rückgängig-Option.'
+        : 'Automatic jumps ahead right away, with a brief undo option.'),
+      makePillRow('Intro', 'skipIntro', skipModes),
+      makePillRow('Recap', 'skipRecap', skipModes)
+    );
+
+    const nextSection = el('section', 'section');
+    nextSection.append(
+      el('h3', 'heading', german ? 'Abspann & nächste Folge' : 'Credits & next episode'),
+      el('p', 'sub', german
+        ? 'Automatisch startet die nächste Folge 5 Sekunden nach Beginn eines erkannten Abspanns. Bei „Aus“ gilt Jellyfins eigener Hinweis.'
+        : 'Automatic starts the next episode 5 seconds into detected credits. With “Off”, Jellyfin shows its own prompt.'),
+      makePillRow('', 'nextMode', [
+        ['card', german ? 'Karte zeigen' : 'Show card'],
+        ['auto', german ? 'Automatisch' : 'Automatic'],
+        ['off', german ? 'Aus' : 'Off']
+      ])
+    );
+    nextSection.querySelector('[role="radiogroup"]').setAttribute('aria-label', german ? 'Abspann & nächste Folge' : 'Credits & next episode');
+
     playbackSection.append(
       el('h3', 'heading', german ? 'Player & Wiedergabe' : 'Player & playback'),
-      makeToggle(
-        'autoSkipIntro',
-        german ? 'Intro & Recap automatisch überspringen' : 'Auto-skip intro & recap',
-        german ? 'Überspringt erkannte Intros und Recaps direkt mit kurzer Rückgängig-Option.' : 'Automatically skips detected intros and recaps with a brief undo option.'
-      ),
-      makeToggle(
-        'upNextEnabled',
-        german ? 'Up-Next-Karte im Abspann' : 'Up Next credits card',
-        german ? 'Zeigt am Ende einer Folge oder eines Films eine Karte für den nächsten Titel.' : 'Shows a compact card near the end to jump to the next episode or sequel.'
-      ),
       makeToggle(
         'intermissionEnabled',
         german ? 'Pausenbildschirm (Intermission)' : 'Pause overlay (Intermission)',
@@ -727,7 +865,7 @@
         german ? 'Markiert Filler- und Recap-Episoden auf Serienseiten (via AniList / Jikan).' : 'Labels filler and recap episodes on anime series pages (via AniList / Jikan).'
       )
     );
-    tabPanels.get('playback').append(playbackSection, seriesSection);
+    tabPanels.get('playback').append(skipSection, nextSection, playbackSection, seriesSection);
 
     // --- Tab 4: Libraries ---
     const iconsSection = el('section', 'section');
@@ -780,13 +918,13 @@
       if (document.activeElement !== customLogoInput) {
         customLogoInput.value = settings.customLogoUrl || '';
       }
+      syncSplash(settings);
       for (const [key, row] of toggles) {
         row.setAttribute('aria-checked', String(Boolean(settings[key])));
       }
       toggles.get('detailParallax').hidden = !document.getElementById('mistral-seasons-styles') && !document.getElementById('mistral-spotlight-styles');
-      toggles.get('autoSkipIntro').hidden = !document.getElementById('mistral-upnext-styles');
-      toggles.get('upNextEnabled').hidden = !document.getElementById('mistral-upnext-styles');
-      toggles.get('intermissionEnabled').hidden = !document.getElementById('mistral-intermission-styles');
+      skipSection.hidden = nextSection.hidden = !document.getElementById('mistral-upnext-styles');
+      playbackSection.hidden = !document.getElementById('mistral-intermission-styles');
       toggles.get('showFillerBadges').hidden = !document.getElementById('mistral-seasons-styles');
       spotlightSection.hidden = !document.getElementById('mistral-spotlight-styles');
     }
@@ -2510,9 +2648,11 @@
     ambient.sync();
     favoritesEmpty.sync();
     mobileNav.sync();
+    const inPlayer = Boolean(document.querySelector('#videoOsdPage:not(.hide), .videoPlayerContainer'));
+    // Keeps Jellyfin's bare header hidden after the player closes until the taskbar is back.
+    document.body.toggleAttribute('data-mistral-in-player', inPlayer);
     const canUseTaskbar = wideHeader.matches && !document.documentElement.classList.contains('layout-tv') &&
-      !document.body.classList.contains('dashboardDocument') &&
-      !document.querySelector('#videoOsdPage:not(.hide), .videoPlayerContainer');
+      !document.body.classList.contains('dashboardDocument') && !inPlayer;
     const rail = canUseTaskbar ? document.querySelector('header.MuiAppBar-root > .MuiToolbar-root:first-child > .MuiStack-root:has(> a[href="#/"]):has(> a[href^="#/"]:not([href="#/"]))') : null;
     if (attached?.rail === rail) {
       if (attached.hash !== location.hash) {

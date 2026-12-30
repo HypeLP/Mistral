@@ -585,6 +585,8 @@
         else marker.removeAttribute('aria-current');
       });
       hero.removeAttribute('aria-busy');
+      hero.dataset.itemId = item.Id;
+      window.dispatchEvent(new CustomEvent('mistral:spotlight-item'));
     }
 
     async function show() {

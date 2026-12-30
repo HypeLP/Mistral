@@ -256,3 +256,9 @@ html body header.MuiAppBar-root > .MuiToolbar-root[data-mistral-navigation]:firs
 .layout-tv .skinHeader { background: var(--mistral-panel); backdrop-filter: none; }
 .layout-tv .emby-tab-button { border-radius: 10px; }
 .layout-tv .emby-tab-button-active { background: var(--mistral-hover); color: var(--mistral-text); }
+
+/* Around the player, Jellyfin shows the library links in the header for a moment. Without the
+   taskbar they would flash as one wide bar; the player's own header has no such links. */
+body:is([data-mistral-in-player], :has(.videoPlayerContainer, #videoOsdPage:not(.hide))) header.MuiAppBar-root > .MuiToolbar-root:first-child:has(> .MuiStack-root > a[href="#/"]) {
+  visibility: hidden;
+}

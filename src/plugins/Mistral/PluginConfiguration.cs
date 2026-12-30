@@ -5,6 +5,7 @@ namespace Mistral.Plugin;
 public sealed class PluginConfiguration : BasePluginConfiguration
 {
     public bool EnableTheme { get; set; } = true;
+    public bool EnableSplash { get; set; } = true;
     public bool EnableNavigation { get; set; } = true;
     public bool EnableSpotlight { get; set; } = true;
     public bool EnableSeasons { get; set; } = true;
@@ -22,6 +23,7 @@ public sealed class PluginConfiguration : BasePluginConfiguration
     public bool IsModuleEnabled(string key) => key switch
     {
         "theme" => EnableTheme,
+        "splash" => EnableSplash,
         "navigation" => EnableNavigation,
         "spotlight" => EnableSpotlight,
         "seasons" => EnableSeasons,
@@ -38,6 +40,7 @@ public sealed class PluginConfiguration : BasePluginConfiguration
     public PluginConfiguration Clone() => new()
     {
         EnableTheme = EnableTheme,
+        EnableSplash = EnableSplash,
         EnableNavigation = EnableNavigation,
         EnableSpotlight = EnableSpotlight,
         EnableSeasons = EnableSeasons,

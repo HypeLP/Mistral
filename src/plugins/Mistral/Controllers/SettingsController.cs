@@ -20,6 +20,7 @@ public sealed class SettingsController : ControllerBase
             modules = new
             {
                 theme = config.EnableTheme,
+                splash = config.EnableSplash,
                 navigation = config.EnableNavigation,
                 spotlight = config.EnableSpotlight,
                 seasons = config.EnableSeasons,
@@ -51,6 +52,7 @@ public sealed class SettingsController : ControllerBase
         if (body.Modules is { } m)
         {
             if (m.Theme.HasValue) next.EnableTheme = m.Theme.Value;
+            if (m.Splash.HasValue) next.EnableSplash = m.Splash.Value;
             if (m.Navigation.HasValue) next.EnableNavigation = m.Navigation.Value;
             if (m.Spotlight.HasValue) next.EnableSpotlight = m.Spotlight.Value;
             if (m.Seasons.HasValue) next.EnableSeasons = m.Seasons.Value;
@@ -86,6 +88,7 @@ public sealed class SettingsController : ControllerBase
 
     public sealed record ModuleToggles(
         [property: JsonPropertyName("theme")] bool? Theme,
+        [property: JsonPropertyName("splash")] bool? Splash,
         [property: JsonPropertyName("navigation")] bool? Navigation,
         [property: JsonPropertyName("spotlight")] bool? Spotlight,
         [property: JsonPropertyName("seasons")] bool? Seasons,

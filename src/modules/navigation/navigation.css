@@ -100,7 +100,7 @@ body[data-mistral-ambient-active] .mistral-ambient {
 }
 
 body[data-mistral-ambient-active] .backgroundContainer,
-body[data-mistral-ambient-active] :is(#moviesPage, #tvshowsPage, #tvRecommendedPage, #musicPage, #listPage, #livetvPage, #homePage, #searchPage):not(.hide) {
+body[data-mistral-ambient-active] :is(#moviesPage, #tvshowsPage, #tvRecommendedPage, #musicPage, #listPage, #livetvPage, #homePage, #indexPage, #searchPage):not(.hide) {
   background-color: transparent !important;
   background-image: none !important;
 }
@@ -164,6 +164,12 @@ body[data-mistral-ambient-active] main {
 
 .mistral-ambient[data-mode="studio"] .mistral-ambient__vignette {
   background: linear-gradient(180deg, transparent 0%, transparent 55%, var(--mistral-bg) 100%);
+}
+
+/* On Discover the hero covers the top of the screen, so the glow reaches further down. */
+.mistral-ambient[data-mode="glow"][data-discover] .mistral-ambient__layer { object-position: center; }
+.mistral-ambient[data-mode="glow"][data-discover] .mistral-ambient__vignette {
+  background: linear-gradient(180deg, #0808094d 0%, #0808091f 45%, #08080959 100%);
 }
 
 /* Mistral Settings dialog */
@@ -621,6 +627,34 @@ body[data-mistral-ambient-active] main {
 .mistral-settings__url-input:focus {
   outline: 2px solid var(--mistral-focus);
   outline-offset: -1px;
+}
+
+.mistral-settings__splash-preview {
+  position: relative;
+  aspect-ratio: 16 / 7;
+  overflow: hidden;
+  border: 1px solid var(--mistral-line);
+  border-radius: var(--mistral-card-radius);
+}
+
+.mistral-settings__splash-preview .mistral-splash {
+  position: absolute;
+  z-index: 0;
+}
+
+.mistral-settings__splash-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+:is(.mistral-settings__splash-preview, .mistral-settings__splash-options)[hidden] {
+  display: none;
+}
+
+.mistral-settings__splash-text {
+  width: min(260px, 100%);
+  margin-top: 0;
 }
 
 .mistral-settings__lib-icons {

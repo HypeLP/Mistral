@@ -10,6 +10,7 @@ const outDir = join(root, 'dist', 'modules');
 
 const modules = [
   { id: 'theme', name: 'Theme' },
+  { id: 'splash', name: 'Loading Screen' },
   { id: 'navigation', name: 'Navigation' },
   { id: 'spotlight', name: 'Spotlight' },
   { id: 'seasons', name: 'Seasons' },
@@ -28,7 +29,6 @@ const tokens = readFileSync(join(themeDir, 'tokens.css'), 'utf8');
 const fullTheme = readFileSync(join(root, 'dist', 'mistral.css'), 'utf8');
 const taskbarStyles = readFileSync(join(themeDir, 'navigation-taskbar.css'), 'utf8');
 const detailStyles = readFileSync(join(themeDir, 'detail-cinema.css'), 'utf8');
-const logoWhiteUri = `data:image/png;base64,${readFileSync(join(modulesDir, 'navigation', 'logo-white.png')).toString('base64')}`;
 
 mkdirSync(outDir, { recursive: true });
 
@@ -53,8 +53,9 @@ for (const mod of modules) {
 
   const filename = `mistral-${mod.id}.js`;
   const withStyles = source.replace(marker, () => JSON.stringify(stylesheet));
-  const withAssets = mod.id === 'navigation'
-    ? withStyles.replace("'__MISTRAL_LOGO_URI__'", () => JSON.stringify(logoWhiteUri))
+  const logoPath = join(dir, 'logo-white.png');
+  const withAssets = existsSync(logoPath)
+    ? withStyles.replace("'__MISTRAL_LOGO_URI__'", () => JSON.stringify(`data:image/png;base64,${readFileSync(logoPath).toString('base64')}`))
     : withStyles;
   const bundle = `/* Mistral ${mod.name} ${version} */\n${withAssets}`;
   new Script(bundle, { filename });
