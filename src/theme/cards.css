@@ -46,7 +46,7 @@ html .homeSectionsContainer .card:hover :is(.cardText-first, .cardText-first a, 
   display: none;
 }
 
-:where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+:where(.libraryPage, #homeTab, #favoritesTab, #itemDetailPage)
   .itemsContainer > .card > .cardBox > .cardText {
   color: var(--mistral-muted);
   text-align: start !important;
@@ -55,7 +55,7 @@ html .homeSectionsContainer .card:hover :is(.cardText-first, .cardText-first a, 
   font: var(--mistral-meta-font);
 }
 
-:where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+:where(.libraryPage, #homeTab, #favoritesTab, #itemDetailPage)
   .itemsContainer > .card > .cardBox > .cardText-first {
   color: var(--mistral-text);
   font: var(--mistral-card-font);
@@ -89,7 +89,7 @@ html .homeSectionsContainer .card:hover :is(.cardText-first, .cardText-first a, 
 
 @media (hover: hover) and (pointer: fine) {
 
-  :where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+  :where(.libraryPage, #homeTab, #favoritesTab, #itemDetailPage)
     .cardOverlayContainer > .cardOverlayFab-primary {
     inset: 50% auto auto 50% !important;
     transform: translate(-50%, -50%) !important;
@@ -106,7 +106,7 @@ html .homeSectionsContainer .card:hover :is(.cardText-first, .cardText-first a, 
     transition: transform var(--mistral-motion-fast) var(--mistral-motion-ease), background-color var(--mistral-motion-fast) ease;
   }
 
-  :where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+  :where(.libraryPage, #homeTab, #favoritesTab, #itemDetailPage)
     .cardOverlayContainer > .cardOverlayFab-primary :is(.material-icons, .cardOverlayButtonIcon) {
     position: static !important;
     display: flex !important;
@@ -121,7 +121,7 @@ html .homeSectionsContainer .card:hover :is(.cardText-first, .cardText-first a, 
     transform: none !important;
   }
 
-  :where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+  :where(.libraryPage, #homeTab, #favoritesTab, #itemDetailPage)
     .cardOverlayButton-br:has(> .cardOverlayButton) {
     inset-inline-end: 5px;
     inset-inline-start: auto;
@@ -138,7 +138,7 @@ html .homeSectionsContainer .card:hover :is(.cardText-first, .cardText-first a, 
     overflow: hidden;
   }
 
-  :where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+  :where(.libraryPage, #homeTab, #favoritesTab, #itemDetailPage)
     .cardOverlayButton-br > .cardOverlayButton {
     flex: 0 1 28px;
     min-width: 22px;
@@ -154,28 +154,28 @@ html .homeSectionsContainer .card:hover :is(.cardText-first, .cardText-first a, 
     justify-content: center;
   }
 
-  :where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+  :where(.libraryPage, #homeTab, #favoritesTab, #itemDetailPage)
     .cardOverlayButton-br > .cardOverlayButton :is(.material-icons, svg) {
     font-size: 1rem;
     width: 1rem;
     height: 1rem;
   }
 
-  :where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+  :where(.libraryPage, #homeTab, #favoritesTab, #itemDetailPage)
     .cardOverlayButton-br > .cardOverlayButton:is(:hover, :focus-visible),
-  :where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+  :where(.libraryPage, #homeTab, #favoritesTab, #itemDetailPage)
     .cardOverlayContainer > .cardOverlayFab-primary:is(:hover, :focus-visible) {
     background-color: var(--mistral-card-active);
     color: var(--mistral-text);
   }
 
-  :where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage)
+  :where(.libraryPage, #homeTab, #favoritesTab, #itemDetailPage)
     .cardOverlayContainer > .cardOverlayFab-primary:is(:hover, :focus-visible) {
     transform: translate(-50%, -50%) scale(1.12) !important;
   }
 }
 
-:where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage) .card .itemLinearProgress {
+:where(.libraryPage, #homeTab, #favoritesTab, #itemDetailPage) .card .itemLinearProgress {
   background-color: var(--mistral-panel);
 }
 
@@ -191,11 +191,11 @@ html .homeSectionsContainer .card:hover :is(.cardText-first, .cardText-first a, 
   font-size: clamp(1.5rem, 2.4vw, 2.1rem) !important;
 }
 
-:where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage) .card .itemLinearProgress > .MuiLinearProgress-bar {
+:where(.libraryPage, #homeTab, #favoritesTab, #itemDetailPage) .card .itemLinearProgress > .MuiLinearProgress-bar {
   background-color: var(--mistral-accent);
 }
 
-:where(#moviesPage, #tvshowsPage, #tvRecommendedPage, #homeTab, #itemDetailPage) .card .unplayedItemCount {
+:where(.libraryPage, #homeTab, #favoritesTab, #itemDetailPage) .card .unplayedItemCount {
   background-color: var(--mistral-panel);
   color: var(--mistral-text);
 }

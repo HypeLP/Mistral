@@ -1,0 +1,258 @@
+/* Jellyfin surfaces outside the home, library, detail and player pages: 10.11's native header and
+   tabs, music bar, queue, lyrics, Live TV, track lists, filters, toasts and photo viewer.
+   Jellyfin's theme.css loads later than Mistral, so `html` lifts these rules above it. */
+
+/* Base palette. Jellyfin 10.11 hardcodes its blue instead of reading --jf-palette. */
+html:root, html .backgroundContainer { background-color: var(--mistral-bg); }
+html body:not(:has(header.MuiAppBar-root)) .backgroundContainer.withBackdrop { background-color: rgba(8, 8, 9, .86); }
+
+html :is(.button-link, .button-flat:hover, .upNextDialog-countdownText, .guide-date-tab-button.emby-tab-button-active) { color: var(--mistral-text); }
+html .buttonActive { color: var(--mistral-accent) !important; }
+html :is(.inputLabelFocused, .selectLabelFocused, .textareaLabelFocused) { color: var(--mistral-text); }
+html .raised { border-radius: var(--mistral-control-radius); background: var(--mistral-card-active); color: var(--mistral-text); }
+html .raised:is(:hover, :focus) { background: #323138; color: var(--mistral-text); }
+html .raised.button-submit { background: var(--mistral-accent); color: var(--mistral-bg); }
+html .raised.button-submit:is(:hover, :focus) { background: var(--mistral-focus); color: var(--mistral-bg); }
+html .emby-button.show-focus:focus { background: var(--mistral-hover); color: var(--mistral-text); outline: 2px solid var(--mistral-focus); outline-offset: 2px; }
+html .raised.button-submit.show-focus:focus { background: var(--mistral-accent); color: var(--mistral-bg); }
+html :is(.emby-input, .emby-textarea, .emby-select-withcolor) { border-color: var(--mistral-line); background: var(--mistral-panel); color: var(--mistral-text); }
+html :is(.emby-input, .emby-textarea, .emby-select-withcolor):focus { border-color: var(--mistral-focus) !important; }
+html .emby-checkbox:checked + span + .checkboxOutline { border-color: var(--mistral-accent); background-color: var(--mistral-accent); color: var(--mistral-bg); }
+html .emby-checkbox:checked + span + .checkboxOutline > .checkboxIcon-checked { color: var(--mistral-bg); }
+html .emby-checkbox:focus:not(:checked) + span + .checkboxOutline { border-color: var(--mistral-focus); }
+html .progressring-spiner { border-color: var(--mistral-accent); }
+html .itemProgressBarForeground { background-color: var(--mistral-accent); }
+html :is(.countIndicator, .playedIndicator, .mediaSourceIndicator, .fullSyncIndicator) { background: var(--mistral-accent); color: var(--mistral-bg); }
+html :is(.defaultCardBackground1, .defaultCardBackground2, .defaultCardBackground3, .defaultCardBackground4, .defaultCardBackground5) { background-color: var(--mistral-panel); color: var(--mistral-muted); }
+html .card:focus .cardBox:not(.visualCardBox) .cardScalable,
+html .card:focus .cardBox.visualCardBox { border-color: var(--mistral-focus) !important; }
+
+html .paper-icon-button-light:is(:active, .show-focus:focus):not(:disabled) { background-color: var(--mistral-hover); color: var(--mistral-text); }
+@media (hover: hover) and (pointer: fine) {
+  html .paper-icon-button-light:hover:not(:disabled) { background-color: var(--mistral-hover); color: var(--mistral-text); }
+}
+
+/* Sliders: music bar and queue. The video player has its own rules in player.css. */
+html :is(.appfooter, .nowPlayingPage, .userPreferencesPage) .mdl-slider-background-lower { background-color: var(--mistral-accent); }
+html :is(.appfooter, .nowPlayingPage, .userPreferencesPage) .mdl-slider { color: var(--mistral-accent); }
+html :is(.appfooter, .nowPlayingPage, .userPreferencesPage) .mdl-slider::-webkit-slider-thumb { background: var(--mistral-accent); }
+html :is(.appfooter, .nowPlayingPage, .userPreferencesPage) .mdl-slider::-moz-range-thumb { background: var(--mistral-accent); }
+html .sliderBubble { border: 1px solid var(--mistral-line); border-radius: var(--mistral-control-radius); background: var(--mistral-panel); color: var(--mistral-text); }
+
+/* 10.11 header and section tabs */
+html .skinHeader-withBackground:not(.osdHeader) { background-color: rgba(8, 8, 9, .9); }
+html .skinHeader .pageTitle:not(.pageTitleWithLogo) { font: 600 1.05rem/1.7 var(--mistral-font); letter-spacing: var(--mistral-title-tracking); }
+html:not(.layout-tv) .skinHeader .emby-tabs-slider {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--mistral-line);
+  border-radius: 999px;
+  background: var(--mistral-card-surface);
+}
+html:not(.layout-tv) .skinHeader .emby-tab-button {
+  min-height: 32px;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--mistral-muted);
+  font: 550 .84rem/1 var(--mistral-font);
+}
+html:not(.layout-tv) .skinHeader .emby-tab-button.emby-tab-button-active,
+html:not(.layout-tv) .skinHeader .emby-tab-button.emby-tab-button-active:hover { background: var(--mistral-accent) !important; color: var(--mistral-bg) !important; }
+
+/* A-Z picker, paging row, empty state */
+html .alphaPickerButton { border-radius: 6px; color: var(--mistral-muted); }
+html .alphaPickerButton:hover { background: var(--mistral-hover); color: var(--mistral-text); }
+html .alphaPickerButton-selected,
+html .alphaPickerButton-tv:focus { background: var(--mistral-accent); color: var(--mistral-bg) !important; }
+html .listPaging { color: var(--mistral-muted); font: var(--mistral-meta-font); }
+html .noItemsMessage { color: var(--mistral-muted); font: var(--mistral-body-font); }
+html .noItemsMessage h1 { color: var(--mistral-text); font: var(--mistral-section-font); }
+
+/* Track and item lists outside dialogs, settings and detail pages */
+html :is(#musicPage, #musicRecommendedPage, #listPage, #moviesPage, #tvshowsPage, #homeVideosPage, #playlistsPage, #liveTvPage, #liveTvSuggestedPage, .nowPlayingPage) .listItem {
+  margin-block-end: 4px;
+  padding-inline: 10px;
+  border: 1px solid transparent;
+  border-radius: var(--mistral-card-radius);
+}
+html :is(#musicPage, #musicRecommendedPage, #listPage, #moviesPage, #tvshowsPage, #homeVideosPage, #playlistsPage, #liveTvPage, #liveTvSuggestedPage, .nowPlayingPage) .listItem:is(:hover, :focus-within) {
+  border-color: var(--mistral-line);
+  background: var(--mistral-card-surface) !important;
+}
+html .listItemImage { border-radius: var(--mistral-control-radius); }
+html .listItemBodyText { font: 550 .95rem/1.35 var(--mistral-font); }
+html .listItemBodyText.secondary { color: var(--mistral-muted); font: 450 .84rem/1.35 var(--mistral-font); }
+html .listItemIcon:not(.listItemIcon-transparent) { background-color: var(--mistral-card-active); color: var(--mistral-text); }
+html .listItemImageButton:hover { background: var(--mistral-accent); color: var(--mistral-bg); }
+html .playlistIndexIndicatorImage + .listItemBody .listItemBodyText { color: var(--mistral-accent); }
+
+/* Music bar */
+html .nowPlayingBar {
+  border-block-start: 1px solid var(--mistral-line);
+  background: rgba(18, 18, 20, .97);
+  color: var(--mistral-text);
+}
+html .appfooter:has(.nowPlayingBar) { background: transparent; }
+html .nowPlayingBarText { color: var(--mistral-text); font: 600 .88rem/1.4 var(--mistral-font); }
+html .nowPlayingBarSecondaryText { color: var(--mistral-muted); font-weight: 450; }
+html .nowPlayingBar .nowPlayingImage { margin-inline-start: 6px; border-radius: 6px; background-size: cover; aspect-ratio: 1; width: auto; }
+html .nowPlayingBarCurrentTime { color: var(--mistral-muted); font: var(--mistral-meta-font); font-variant-numeric: tabular-nums; }
+html .nowPlayingBarCenter .playPauseButton { background: var(--mistral-accent); color: var(--mistral-bg); }
+html .nowPlayingBarCenter .playPauseButton:hover:not(:disabled) { background: var(--mistral-focus); color: var(--mistral-bg); }
+
+/* Next to Mistral's sidebar the bar floats, so it never covers the account button. */
+@media (min-width: 701px) {
+  html:not(.layout-tv) body[data-mistral-taskbar-active]:not(.dashboardDocument) .appfooter:has(.nowPlayingBar) {
+    left: var(--mistral-taskbar-space);
+    right: 16px;
+    bottom: 12px;
+    padding-top: 10px;
+  }
+  html:not(.layout-tv) body[data-mistral-taskbar-active]:not(.dashboardDocument) .nowPlayingBar {
+    border: 1px solid var(--mistral-line);
+    border-radius: var(--mistral-panel-radius);
+    box-shadow: var(--mistral-shadow);
+  }
+  html:not(.layout-tv) body[data-mistral-taskbar-active]:not(.dashboardDocument) .nowPlayingBarPositionContainer { inset-inline: 14px; }
+}
+
+/* Queue and remote control */
+html .nowPlayingPage .nowPlayingInfoContainer {
+  gap: 24px;
+  padding: 24px;
+  box-sizing: border-box;
+  border: 1px solid var(--mistral-line);
+  border-radius: 20px;
+  background: var(--mistral-surface);
+}
+html .nowPlayingPage .nowPlayingPageImage { border-radius: var(--mistral-card-radius); box-shadow: var(--mistral-shadow); }
+html .nowPlayingPage .nowPlayingSongName { color: var(--mistral-text); font: var(--mistral-section-font); }
+html .nowPlayingPage :is(.nowPlayingAlbum, .nowPlayingArtist, .positionTime, .runtime) { color: var(--mistral-muted); font: var(--mistral-meta-font); }
+html .nowPlayingPage .btnPlayPause { background: var(--mistral-accent); color: var(--mistral-bg); }
+html .nowPlayingPage .btnPlayPause:hover:not(:disabled) { background: var(--mistral-focus); color: var(--mistral-bg); }
+html .nowPlayingPage .btnPlayPause .material-icons.pause_circle_filled::before { content: "\e034"; }
+html .nowPlayingPage .btnPlayPause .material-icons.play_circle_filled::before { content: "\e037"; }
+html .playlistSectionButton { color: var(--mistral-text); }
+html.layout-mobile :is(.playlistSectionButton, .nowPlayingPlaylist, .nowPlayingContextMenu) { background: var(--mistral-surface); }
+html .emby-collapsible-button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 14px !important;
+  border: 1px solid var(--mistral-line) !important;
+  border-radius: var(--mistral-card-radius);
+  background: var(--mistral-card-surface);
+  color: var(--mistral-text);
+}
+html .emby-collapsible-button:hover { border-color: var(--mistral-focus); background: var(--mistral-panel); }
+html .emby-collapsible-title { font: 600 .95rem/1.3 var(--mistral-font); }
+html .emby-collapse-expandIcon { inset-inline-end: 14px; }
+html .collapseContent { background: transparent; }
+
+/* Lyrics */
+html .lyricsLine { font: 650 clamp(1.4rem, 2.4vw, 2rem)/1.35 var(--mistral-font); letter-spacing: var(--mistral-title-tracking); }
+html .lyricsFeaturePillow { background: var(--mistral-accent); color: var(--mistral-bg); }
+
+/* Live TV guide */
+html .guide-date-tab-button { border-radius: 10px !important; color: var(--mistral-muted); font: 550 .84rem/1.25 var(--mistral-font); }
+html .guide-date-tab-button.emby-tab-button-active,
+html .guide-date-tab-button.emby-tab-button-active:hover { background: var(--mistral-accent) !important; color: var(--mistral-bg) !important; }
+html .liveTvPage .sectionTitle { font: var(--mistral-section-font); letter-spacing: var(--mistral-title-tracking); }
+html .timeslotHeaders { color: var(--mistral-muted); font: 550 .9rem/1 var(--mistral-font); }
+html :is(.channelPrograms, .guide-channelHeaderCell, .programCell) { border-color: var(--mistral-line); }
+html .guide-channelHeaderCell { background: var(--mistral-card-surface); font-family: var(--mistral-font); }
+html .programCell { font-family: var(--mistral-font); }
+html .programCell:hover { background: var(--mistral-hover); }
+html .programCell-active { background: var(--mistral-panel) !important; }
+/* Categories keep their hue, muted to the dark palette. */
+html .programCell-sports { background: #1d2440 !important; }
+html .programCell-movie { background: #2b2044 !important; }
+html .programCell-kids { background: #12303f !important; }
+html .programCell-news { background: #18331d !important; }
+html :is(.programCell, .guide-channelHeaderCell):focus { background-color: var(--mistral-card-active) !important; color: var(--mistral-text) !important; box-shadow: inset 0 0 0 2px var(--mistral-focus); }
+html .guide-programTextIcon { background: var(--mistral-accent-surface); color: var(--mistral-text); }
+
+/* Page not found */
+html #fallbackPage > div {
+  box-sizing: border-box;
+  max-width: 460px;
+  margin: 18vh auto 0;
+  padding: 36px 32px;
+  border: 1px solid var(--mistral-line);
+  border-radius: 20px;
+  background: var(--mistral-surface);
+  text-align: center;
+}
+html #fallbackPage h1 { margin: 0 0 8px; font: var(--mistral-section-font); letter-spacing: var(--mistral-title-tracking); }
+html #fallbackPage p { margin: 0 0 20px; color: var(--mistral-muted); }
+html #fallbackPage .button-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--mistral-accent);
+  color: var(--mistral-bg);
+  font: 600 .9rem/1 var(--mistral-font);
+  text-decoration: none;
+}
+
+/* Toasts, banners, multi-select */
+html .toast,
+html .MuiSnackbarContent-root {
+  border: 1px solid var(--mistral-line);
+  border-radius: var(--mistral-card-radius);
+  background: var(--mistral-panel);
+  color: var(--mistral-text);
+  box-shadow: var(--mistral-shadow);
+  font: 500 .92rem/1.4 var(--mistral-font);
+}
+html .infoBanner { border: 1px solid var(--mistral-line); border-radius: var(--mistral-card-radius); background: var(--mistral-panel); color: var(--mistral-text); }
+html .selectionCommandsPanel { border-block-end: 1px solid var(--mistral-line); background: var(--mistral-panel); color: var(--mistral-text) !important; }
+html .selectionCommandsPanel .paper-icon-button-light:not(:disabled) { color: var(--mistral-text); }
+html .selectionCommandsPanel .paper-icon-button-light:not(:disabled):is(:hover, :focus) { background-color: var(--mistral-hover); }
+html .itemSelectionPanel { border-color: var(--mistral-accent); border-radius: var(--mistral-card-radius); }
+
+/* Filter drawer of the Jellyfin 12 libraries */
+html .MuiAccordion-root { background: transparent !important; color: var(--mistral-text); box-shadow: none; }
+html .MuiAccordion-root::before { background-color: var(--mistral-line); }
+html .MuiAccordionSummary-root { border-radius: var(--mistral-control-radius); font: 600 .9rem/1.3 var(--mistral-font); }
+html .MuiAccordionSummary-root:hover { background: var(--mistral-hover) !important; }
+
+/* Photo viewer and book table of contents */
+html :is(.slideshowTopBar, .slideshowBottomBar) { background-color: rgba(8, 8, 9, .72); }
+html .dialog.slideshowDialog { border: 0 !important; border-radius: 0 !important; background: #000 !important; }
+html #dialogToc .toc li a:link,
+html #dialogToc .bookplayerButtonIcon { color: var(--mistral-text); }
+html #dialogToc .toc li a:is(:hover, :active) { color: var(--mistral-accent); text-decoration: underline; }
+
+/* Dialog details: clear headers of confirmations, nested headers, artwork cards, radios */
+html .dialog:not(.actionSheet) .formDialogHeader-clear { min-height: 0; padding: 20px 24px 0 !important; border: 0 !important; background: transparent !important; }
+html .dialog:not(.actionSheet) .formDialogHeader-clear .formDialogHeaderTitle { margin: 0 !important; padding: 0 !important; }
+html .dialog:not(.actionSheet) .formDialogFooter-clear { margin: 0 !important; padding: 8px 24px 22px !important; border: 0 !important; background: transparent !important; }
+html .dialog:not(.actionSheet) .formDialogHeader .dialogHeader { min-height: 0; margin-inline-start: auto; padding: 0 !important; border: 0 !important; background: transparent !important; }
+html .dialog:not(.actionSheet) .raised.button-delete:not(.button-submit):not(.btnSubmit) { border-color: transparent !important; background: #c93a3d !important; color: #fff !important; }
+html .dialog:not(.actionSheet) .raised.button-delete:not(.button-submit):not(.btnSubmit):hover { background: #d9484b !important; }
+html .dialog:not(.actionSheet) :is(h2, h3) { font: 600 1.05rem/1.3 var(--mistral-font); }
+html .dialog:not(.actionSheet) .visualCardBox { overflow: hidden; border: 1px solid var(--mistral-line); border-radius: var(--mistral-card-radius); background: var(--mistral-card-surface); }
+html .dialog:not(.actionSheet) .visualCardBox .cardScalable { border: 0 !important; border-radius: 0 !important; }
+html .fab { background: var(--mistral-card-active); color: var(--mistral-text); }
+html .fab:is(:hover, :focus) { background: var(--mistral-accent); color: var(--mistral-bg); }
+html .mdl-radio.show-focus .mdl-radio__button:focus + .mdl-radio__circles svg :is(.mdl-radio__inner-circle, .mdl-radio__outer-circle),
+html .mdl-radio .mdl-radio__button:checked + .mdl-radio__circles { color: var(--mistral-accent); }
+html .mdl-radio__focus-circle { background: var(--mistral-accent); }
+html .mdl-radio__label { font: 450 .92rem/1.4 var(--mistral-font); }
+
+/* The generic account icon is white on a white disc once the accent turns white. */
+html header.MuiAppBar-root .MuiAvatar-root.MuiAvatar-colorDefault { background-color: var(--mistral-card-active); color: var(--mistral-text); }
+
+/* On phones the music bar sits above Mistral's bottom navigation instead of covering it. */
+html body[data-mistral-mobile-nav]:not(.dashboardDocument) .appfooter:has(.nowPlayingBar) {
+  left: 8px;
+  right: 8px;
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  padding-top: 10px;
+}
+html body[data-mistral-mobile-nav] .nowPlayingBar { border: 1px solid var(--mistral-line); border-radius: var(--mistral-panel-radius); }
+html body[data-mistral-mobile-nav] .nowPlayingBarPositionContainer { inset-inline: 14px; }

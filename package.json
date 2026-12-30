@@ -1,6 +1,6 @@
 {
   "name": "mistral",
-  "version": "2.1.6",
+  "version": "2.2.0",
   "private": true,
   "description": "All-in-one dark cinema experience and feature suite plugin for Jellyfin Web",
   "scripts": {
@@ -12,6 +12,7 @@
     "check": "npm run build && npm test"
   },
   "devDependencies": {
+    "jsdom": "^26.1.0",
     "postcss": "^8.5.6"
   }
 }

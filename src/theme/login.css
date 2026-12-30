@@ -1,11 +1,11 @@
 /* Cinematic OLED login, server selection and password recovery pages. */
-body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage):not(.hide)) {
+body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage, .standalonePage:not(.wizardPage)):not(.hide)) {
   background: var(--mistral-bg) !important;
 }
 
 /* Hide top & side navigation bars on standalone auth and unauthenticated boot screens,
    never on the video player where Jellyfin renders the back button, title and episode name in the AppBar/skinHeader. */
-body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage):not(.hide)) :is(header.MuiAppBar-root, .skinHeader),
+body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage, .standalonePage:not(.wizardPage)):not(.hide)) :is(header.MuiAppBar-root, .skinHeader),
 body:not(.dashboardDocument):not(:has(#videoOsdPage:not(.hide), .videoPlayerContainer)):has(header.MuiAppBar-root):not(:has(header.MuiAppBar-root [aria-controls="app-user-menu"])):not(:has(header.MuiAppBar-root a[href="#/"] ~ a[href^="#/"])) :is(header.MuiAppBar-root, .skinHeader) {
   display: none !important;
 }
@@ -15,18 +15,18 @@ body:not(.dashboardDocument):not(:has(#videoOsdPage:not(.hide), .videoPlayerCont
   to { transform: rotate(360deg); }
 }
 
-.docspinner.mdl-spinner.is-active:not(.hide) {
+.docspinner.mdl-spinner:is(.is-active, .mdlSpinnerActive):not(.hide) {
   display: flex !important;
   align-items: center;
   justify-content: center;
   background: transparent;
 }
 
-.docspinner.mdl-spinner.is-active:not(.hide) .mdl-spinner__layer {
+.docspinner.mdl-spinner:is(.is-active, .mdlSpinnerActive):not(.hide) .mdl-spinner__layer {
   display: none !important;
 }
 
-.docspinner.mdl-spinner.is-active:not(.hide)::after {
+.docspinner.mdl-spinner:is(.is-active, .mdlSpinnerActive):not(.hide)::after {
   content: "";
   width: 38px;
   height: 38px;
@@ -52,12 +52,12 @@ body:has(#videoOsdPage:not(.hide), .videoPlayerContainer) .docspinner.mdl-spinne
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .docspinner.mdl-spinner.is-active:not(.hide)::after {
+  .docspinner.mdl-spinner:is(.is-active, .mdlSpinnerActive):not(.hide)::after {
     animation-duration: 1.8s;
   }
 }
 
-body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage):not(.hide)) main:has(> .skinBody) {
+body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage, .standalonePage:not(.wizardPage)):not(.hide)) main:has(> .skinBody) {
   width: 100% !important;
   margin-left: 0 !important;
   padding-top: 0 !important;
@@ -75,7 +75,7 @@ body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPassword
   }
 }
 
-:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage):not(.hide) {
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage, .standalonePage:not(.wizardPage)):not(.hide) {
   position: relative;
   display: flex !important;
   flex-direction: column;
@@ -90,7 +90,7 @@ body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPassword
 }
 
 /* Slowly drifting pure ambient color glow behind the auth card. */
-:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage):not(.hide)::after {
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage, .standalonePage:not(.wizardPage)):not(.hide)::after {
   content: "";
   position: fixed;
   inset: -28%;
@@ -107,12 +107,12 @@ body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPassword
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage):not(.hide)::after {
+  :is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage, .standalonePage:not(.wizardPage)):not(.hide)::after {
     animation: none;
   }
 }
 
-:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage):not(.hide)::before {
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage, .standalonePage:not(.wizardPage)):not(.hide)::before {
   content: "";
   position: fixed;
   inset: 0;
@@ -125,8 +125,8 @@ body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPassword
 }
 
 /* Single frosted-glass card (avoid double-boxing nested .readOnlyContent). */
-:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage) > .padded-left.padded-right.padded-bottom-page,
-:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage) > .readOnlyContent {
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage, .standalonePage:not(.wizardPage)) > .padded-left.padded-right.padded-bottom-page,
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage, .standalonePage:not(.wizardPage)) > .readOnlyContent {
   width: min(100%, 420px) !important;
   max-width: 420px !important;
   margin: auto !important;
@@ -140,8 +140,8 @@ body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPassword
   box-shadow: 0 28px 72px #000c, inset 0 1px #ffffff12;
 }
 
-:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage) .padded-left .readOnlyContent,
-:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage) .readOnlyContent .readOnlyContent {
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage, .standalonePage:not(.wizardPage)) .padded-left .readOnlyContent,
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPasswordPinPage, .standalonePage:not(.wizardPage)) .readOnlyContent .readOnlyContent {
   width: 100% !important;
   max-width: none !important;
   margin: 0 !important;
@@ -160,8 +160,8 @@ body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPassword
   max-width: 600px !important;
 }
 
-:is(#loginPage, #selectServerPage, #forgotPasswordPage) h1,
-:is(#loginPage, #selectServerPage, #forgotPasswordPage) .sectionTitle {
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, .standalonePage:not(.wizardPage)) h1,
+:is(#loginPage, #selectServerPage, #forgotPasswordPage, .standalonePage:not(.wizardPage)) .sectionTitle {
   text-align: center;
   color: var(--mistral-text);
   font: 650 1.55rem/1.15 var(--mistral-font);
@@ -370,3 +370,26 @@ body:has(:is(#loginPage, #selectServerPage, #forgotPasswordPage, #forgotPassword
   border-color: var(--mistral-accent) !important;
   transform: scale(1.04);
 }
+
+/* Password PIN and Add Server pages have no id; "Submit" there is a plain .submit button. */
+.standalonePage:not(.wizardPage) h2 {
+  margin: 0 0 22px;
+  color: var(--mistral-text);
+  font: 650 1.55rem/1.15 var(--mistral-font);
+  letter-spacing: var(--mistral-title-tracking);
+  text-align: center;
+}
+.standalonePage:not(.wizardPage) .emby-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px !important;
+  border: 1px solid #ffffff1a !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, .04) !important;
+  color: var(--mistral-text);
+  font: var(--mistral-body-font);
+}
+.standalonePage:not(.wizardPage) .emby-input:focus { border-color: var(--mistral-focus) !important; background: rgba(255, 255, 255, .07) !important; }
+html .standalonePage:not(.wizardPage) .raised.submit { background: var(--mistral-accent); color: var(--mistral-bg); }
+html .standalonePage:not(.wizardPage) .raised.submit:is(:hover, :focus) { background: var(--mistral-focus); }

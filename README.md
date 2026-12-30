@@ -125,7 +125,7 @@ Install **one** plugin and toggle any module on or off in **Dashboard → Plugin
 
 | Module | What it does |
 | --- | --- |
-| **Theme** | Deep dark cinema design system, frosted-glass menus & toolbars, refined cards, typography, and login screen. Automatically bypasses the Jellyfin Admin Dashboard. |
+| **Theme** | Deep dark cinema design system, frosted-glass menus & toolbars, refined cards, typography, login screen, and a tabbed panel for Jellyfin's user settings. Automatically bypasses the Jellyfin Admin Dashboard. |
 | **Navigation** | Floating segmented top bar (`Discover`, libraries with custom icons), sleek left-hand taskbar with customizable sidebar logo, personal **Cinema Profile** stats dialog, and ambient library backgrounds. |
 | **Spotlight** | Full-bleed home hero highlighting unwatched movies & shows with optional muted local trailer playback. |
 | **Seasons** | Cinematic movie & series detail pages with structured episode browsing, optional spoiler protection, and anime filler/recap badges (via AniList / Jikan). |
@@ -135,7 +135,16 @@ Install **one** plugin and toggle any module on or off in **Dashboard → Plugin
 | **Preview** | Compact hover preview card with synopsis and muted local trailer preview. |
 | **Collections** | Dedicated franchise & collection browser with chronological order and watch progress. |
 | **Intermission** | Calm pause overlay showing remaining runtime and estimated finish time. |
-| **Up Next** | Compact credits card for jumping straight to the next episode or next film in a collection. |
+| **Up Next** | Skip button (or auto-skip) for intros and recaps, and a compact credits card for jumping straight to the next episode or next film in a collection. Includes its own intro & credits detection. |
+
+#### Intro & credits detection
+
+Mistral adds itself as a provider to Jellyfin's **Media Segment Scan** task, which runs every 12 hours. To start it right after installing, use **Dashboard → Scheduled Tasks → Media Segment Scan**.
+
+- Chapters named like an intro, recap or credits are used first.
+- Otherwise Mistral compares the audio of neighbouring episodes in a season to find the intro and credits they share. This needs at least two episodes, and the first scan of a large library takes a while.
+- Types that another provider, such as Intro Skipper, already found for a title are left to that provider.
+- To turn detection off for a library, disable **Mistral** under its media segment providers.
 
 ### 2. Mistral Release Radar *(Optional Plugin)*
 
