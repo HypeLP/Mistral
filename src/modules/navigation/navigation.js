@@ -20,6 +20,7 @@
     skipIntro: 'button',
     skipRecap: 'button',
     nextMode: 'card',
+    playerBar: 'default',
     intermissionEnabled: true,
     showFillerBadges: true,
     brandLogo: 'mistral',
@@ -134,6 +135,8 @@
           skipRecap: skipMode(raw.skipRecap),
           nextMode: ['card', 'auto', 'off'].includes(raw.nextMode)
             ? raw.nextMode : raw.upNextEnabled === false ? 'off' : SETTINGS_DEFAULTS.nextMode,
+          playerBar: ['default', 'modern', 'slim'].includes(raw.playerBar)
+            ? raw.playerBar : SETTINGS_DEFAULTS.playerBar,
           intermissionEnabled: typeof raw.intermissionEnabled === 'boolean' ? raw.intermissionEnabled : SETTINGS_DEFAULTS.intermissionEnabled,
           showFillerBadges: typeof raw.showFillerBadges === 'boolean' ? raw.showFillerBadges : SETTINGS_DEFAULTS.showFillerBadges,
           brandLogo,
@@ -160,6 +163,11 @@
       document.documentElement.dataset.mistralDensity = settings.posterDensity;
     } else {
       delete document.documentElement.dataset.mistralDensity;
+    }
+    if (settings.playerBar && settings.playerBar !== 'default') {
+      document.documentElement.dataset.mistralPlayer = settings.playerBar;
+    } else {
+      delete document.documentElement.dataset.mistralPlayer;
     }
     document.documentElement.toggleAttribute('data-mistral-reduced-blur', Boolean(settings.reducedBlur));
   }
@@ -630,39 +638,43 @@
       return row;
     }
 
+    const choiceGroups = new Map();
+    function makeChoices(label, key, options, swatchPrefix = '') {
+      const wrap = el('div', 'choices');
+      wrap.setAttribute('role', 'radiogroup');
+      wrap.setAttribute('aria-label', label);
+      const map = new Map();
+      for (const [value, name, desc, isDefault] of options) {
+        const btn = el('button', 'choice');
+        btn.type = 'button';
+        btn.setAttribute('role', 'radio');
+        btn.setAttribute('aria-checked', 'false');
+        const swatch = el('span', `swatch mistral-settings__swatch--${swatchPrefix}${value}`);
+        swatch.setAttribute('aria-hidden', 'true');
+        const cTitle = el('span', 'choice-title');
+        cTitle.append(document.createTextNode(name));
+        if (isDefault) cTitle.append(el('span', 'badge', t.defaultBadge));
+        btn.append(swatch, cTitle, el('span', 'choice-desc', desc));
+        btn.addEventListener('click', () => {
+          const next = { ...loadSettings(), [key]: value };
+          saveSettings(next);
+          syncControls(next);
+        });
+        map.set(value, btn);
+        wrap.append(btn);
+      }
+      choiceGroups.set(key, map);
+      return wrap;
+    }
+
     // --- Tab 1: Appearance ---
     const bgSection = el('section', 'section');
     bgSection.append(el('h3', 'heading', t.bgHeading), el('p', 'sub', t.bgSub));
-    const choicesWrap = el('div', 'choices');
-    choicesWrap.setAttribute('role', 'radiogroup');
-    choicesWrap.setAttribute('aria-label', t.bgHeading);
-
-    const choiceButtons = new Map();
-    const options = [
+    bgSection.append(makeChoices(t.bgHeading, 'libraryBackground', [
       ['backdrop', t.bgBackdrop, t.bgBackdropDesc, true],
-      ['glow', t.bgGlow, t.bgGlowDesc, false],
-      ['studio', t.bgStudio, t.bgStudioDesc, false]
-    ];
-    for (const [value, label, desc, isDefault] of options) {
-      const btn = el('button', 'choice');
-      btn.type = 'button';
-      btn.setAttribute('role', 'radio');
-      btn.setAttribute('aria-checked', 'false');
-      const swatch = el('span', `swatch mistral-settings__swatch--${value}`);
-      swatch.setAttribute('aria-hidden', 'true');
-      const cTitle = el('span', 'choice-title');
-      cTitle.append(document.createTextNode(label));
-      if (isDefault) cTitle.append(el('span', 'badge', t.defaultBadge));
-      btn.append(swatch, cTitle, el('span', 'choice-desc', desc));
-      btn.addEventListener('click', () => {
-        const next = { ...loadSettings(), libraryBackground: value };
-        saveSettings(next);
-        syncControls(next);
-      });
-      choiceButtons.set(value, btn);
-      choicesWrap.append(btn);
-    }
-    bgSection.append(choicesWrap);
+      ['glow', t.bgGlow, t.bgGlowDesc],
+      ['studio', t.bgStudio, t.bgStudioDesc]
+    ]));
 
     const logoSection = el('section', 'section');
     logoSection.append(
@@ -818,6 +830,16 @@
 
     // --- Tab 3: Playback & Series ---
     const playbackSection = el('section', 'section');
+    const playerBarSection = el('section', 'section');
+    const playerBarHeading = german ? 'Player-Leiste' : 'Player bar';
+    playerBarSection.append(
+      el('h3', 'heading', playerBarHeading),
+      makeChoices(playerBarHeading, 'playerBar', [
+        ['default', german ? 'Klassisch' : 'Classic', german ? 'Die bisherige Leiste mit Tasten links.' : 'The familiar bar with controls on the left.', true],
+        ['modern', 'Modern', german ? 'Tasten in der Mitte, große Pause-Taste.' : 'Centered controls with a large pause button.'],
+        ['slim', german ? 'Schlank' : 'Slim', german ? 'Alles in einer schmalen Zeile.' : 'Everything in one thin row.']
+      ], 'player-')
+    );
     const skipSection = el('section', 'section');
     const skipModes = [
       ['button', german ? 'Button zeigen' : 'Show button'],
@@ -865,7 +887,7 @@
         german ? 'Markiert Filler- und Recap-Episoden auf Serienseiten (via AniList / Jikan).' : 'Labels filler and recap episodes on anime series pages (via AniList / Jikan).'
       )
     );
-    tabPanels.get('playback').append(skipSection, nextSection, playbackSection, seriesSection);
+    tabPanels.get('playback').append(playerBarSection, skipSection, nextSection, playbackSection, seriesSection);
 
     // --- Tab 4: Libraries ---
     const iconsSection = el('section', 'section');
@@ -906,10 +928,7 @@
     let activeTrigger = null;
 
     function syncControls(settings = loadSettings()) {
-      for (const [val, btn] of choiceButtons) {
-        btn.setAttribute('aria-checked', String(settings.libraryBackground === val));
-      }
-      for (const [key, map] of pillGroups) {
+      for (const [key, map] of [...choiceGroups, ...pillGroups]) {
         for (const [val, btn] of map) {
           btn.setAttribute('aria-checked', String(settings[key] === val));
         }
@@ -924,6 +943,7 @@
       }
       toggles.get('detailParallax').hidden = !document.getElementById('mistral-seasons-styles') && !document.getElementById('mistral-spotlight-styles');
       skipSection.hidden = nextSection.hidden = !document.getElementById('mistral-upnext-styles');
+      playerBarSection.hidden = !document.getElementById('mistral-theme-styles');
       playbackSection.hidden = !document.getElementById('mistral-intermission-styles');
       toggles.get('showFillerBadges').hidden = !document.getElementById('mistral-seasons-styles');
       spotlightSection.hidden = !document.getElementById('mistral-spotlight-styles');
