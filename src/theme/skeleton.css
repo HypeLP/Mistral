@@ -1,0 +1,15 @@
+/* Shared placeholder block. Only opacity is animated, so waiting costs no repaints. */
+@keyframes mistral-skeleton-pulse {
+  0%, 100% { opacity: .5; }
+  50% { opacity: 1; }
+}
+.mistral-skeleton {
+  display: block;
+  box-sizing: border-box;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .085);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mistral-skeleton { animation: mistral-skeleton-pulse 1.6s ease-in-out infinite; }
+}

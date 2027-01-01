@@ -46,6 +46,25 @@
   let fastBackdrop;
   let fastBackdropId = '';
 
+  // Whether Jellyfin shows backdrops depends on the device and the user's display settings.
+  // The last detail page tells if one may already be visible while the next page loads.
+  const backdropKey = 'mistral-seasons:backdrops';
+  let backdropCheck;
+  function setBackdrops(on) {
+    document.documentElement.toggleAttribute('data-mistral-backdrops', on);
+  }
+  try { setBackdrops(localStorage.getItem(backdropKey) === '1'); } catch { /* Storage is optional. */ }
+
+  function learnBackdrops(active) {
+    clearTimeout(backdropCheck);
+    backdropCheck = setTimeout(() => {
+      if (!matches(active) || !document.querySelector('.backdropContainer .mistral-detail__fast-backdrop--ready')) return;
+      const on = Boolean(document.querySelector('.backgroundContainer.withBackdrop'));
+      setBackdrops(on);
+      try { localStorage.setItem(backdropKey, on ? '1' : '0'); } catch { /* Storage is optional. */ }
+    }, 1200);
+  }
+
   function removeFastBackdrop() {
     fastBackdrop?.remove();
     fastBackdrop = undefined;
@@ -661,6 +680,42 @@
     return row;
   }
 
+  function skeletonRows(count) {
+    return Array.from({ length: count }, () => {
+      const row = el('li');
+      row.setAttribute('aria-hidden', 'true');
+      const line = el('div', 'skeleton-line');
+      const short = el('div', 'skeleton-line');
+      short.classList.add('mistral-seasons__skeleton-line--short');
+      row.append(el('div', 'skeleton-art'), line, short);
+      for (const block of row.children) block.classList.add('mistral-skeleton');
+      return row;
+    });
+  }
+
+  // Keeps the room for the episode browser while its data is on the way.
+  function showPlaceholder(active) {
+    const panel = el('section');
+    panel.setAttribute('aria-hidden', 'true');
+    const toolbar = el('div', 'toolbar');
+    const heading = el('div', 'skeleton-heading');
+    heading.classList.add('mistral-skeleton');
+    toolbar.append(heading);
+    const list = el('ol', 'list');
+    list.append(...skeletonRows(active.itemType === 'Episode' ? 4 : 8));
+    panel.append(toolbar, list);
+    active.host.prepend(panel);
+    active.page.dataset.mistralSeasons = 'visible';
+    active.placeholder = panel;
+  }
+
+  function removePlaceholder(active) {
+    if (!active?.placeholder) return;
+    active.placeholder.remove();
+    active.placeholder = undefined;
+    if (!active.dispose) delete active.page.dataset.mistralSeasons;
+  }
+
   function render(active, seasons, initialSeason, initialEpisodes) {
     const panel = el('section');
     panel.id = 'mistral-seasons-panel';
@@ -769,6 +824,8 @@
           : labels.remaining(remainingCount, formatRemainingTime(remainingTicks));
       count.textContent = extraCount ? `${baseCount} · ${extraCount}` : baseCount;
       list.replaceChildren(...rows);
+      list.removeAttribute('aria-busy');
+      status.classList.remove('mistral-seasons__status--quiet');
       list.hidden = visibleCount === 0;
       status.textContent = episodes.length === 0 ? labels.empty : (visibleCount === 0 ? labels.allFiller : '');
       status.hidden = visibleCount > 0;
@@ -776,6 +833,7 @@
 
     async function selectSeason() {
       const current = ++request;
+      const shown = list.children.length;
       const season = seasons.find(item => item.Id === select.value);
       if (!season) return;
       if (active.itemType === 'Season' && season.Id !== active.id) {
@@ -784,11 +842,13 @@
       }
       episodes = undefined;
       retry.hidden = true;
-      list.hidden = true;
-      list.replaceChildren();
+      list.replaceChildren(...(cache.has(season.Id) ? [] : skeletonRows(Math.min(Math.max(shown, 4), 12))));
+      list.hidden = false;
+      list.setAttribute('aria-busy', 'true');
       count.textContent = '';
       status.textContent = labels.loading;
       status.hidden = false;
+      status.classList.add('mistral-seasons__status--quiet');
       try {
         const selected = cache.get(season.Id) ?? await readEpisodes(active, season);
         if (disposed || current !== request || !matches(active)) return;
@@ -797,6 +857,10 @@
         showEpisodes();
       } catch {
         if (disposed || current !== request || !matches(active)) return;
+        list.hidden = true;
+        list.replaceChildren();
+        list.removeAttribute('aria-busy');
+        status.classList.remove('mistral-seasons__status--quiet');
         status.textContent = labels.error;
         retry.hidden = false;
       }
@@ -862,6 +926,7 @@
   function clear() {
     session?.page?.removeAttribute('data-mistral-detail-pending');
     document.documentElement.removeAttribute('data-mistral-detail-pending');
+    removePlaceholder(session);
     session?.dispose?.();
     session?.hero?.dispose();
     session = undefined;
@@ -890,13 +955,17 @@
       } else if (!backdropTarget) {
         removeFastBackdrop();
       }
-      if (['Movie', 'Series', 'Season', 'Episode', 'Person'].includes(item.Type)) active.hero = mountDetailHero(active, item);
+      if (['Movie', 'Series', 'Season', 'Episode', 'Person'].includes(item.Type)) {
+        active.hero = mountDetailHero(active, item);
+        learnBackdrops(active);
+      }
       active.page.removeAttribute('data-mistral-detail-pending');
       document.documentElement.removeAttribute('data-mistral-detail-pending');
       if (!['Series', 'Season', 'Episode'].includes(item.Type)) return;
       active.itemType = item.Type;
       active.seriesId = item.Type === 'Series' ? item.Id : item.SeriesId;
       if (!active.seriesId) return;
+      showPlaceholder(active);
       active.seriesItem = item.Type === 'Series'
         ? item
         : await active.api.getItem(active.user, active.seriesId).catch(() => null);
@@ -906,10 +975,14 @@
       const currentSeason = item.Type === 'Season' ? item.Id : item.SeasonId;
       const first = seasons.find(season => season.Id === currentSeason) ??
         seasons.find(season => season.IndexNumber > 0) ?? seasons[0];
+      if (!first) removePlaceholder(active);
       if (!first || !matches(active)) return;
       const episodes = await readEpisodes(active, first);
-      if (matches(active)) active.dispose = render(active, seasons, first, episodes);
+      if (!matches(active)) return;
+      removePlaceholder(active);
+      active.dispose = render(active, seasons, first, episodes);
     } catch {
+      removePlaceholder(active);
       active.page.removeAttribute('data-mistral-detail-pending');
       document.documentElement.removeAttribute('data-mistral-detail-pending');
       // The native series page stays available when the API or module cannot load.
@@ -977,6 +1050,8 @@
       window.removeEventListener('hashchange', onRouteChange);
       window.removeEventListener('popstate', onRouteChange);
       clearTimeout(queuedUpdate);
+      clearTimeout(backdropCheck);
+      document.documentElement.removeAttribute('data-mistral-backdrops');
       clear();
       removeFastBackdrop();
       style.remove();

@@ -113,6 +113,22 @@ body[data-mistral-ambient-active] .mistral-spotlight__media {
   text-shadow: 0 2px 12px #0008;
 }
 
+/* Until the first title is known. */
+.mistral-spotlight__title:empty::before,
+.mistral-spotlight__title:empty ~ .mistral-spotlight__meta::before {
+  content: '';
+  display: block;
+  inline-size: min(82%, 440px);
+  block-size: 1.05em;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .085);
+}
+.mistral-spotlight__title:empty ~ .mistral-spotlight__meta::before { inline-size: 220px; block-size: 18px; border-radius: 7px; }
+@media (prefers-reduced-motion: no-preference) {
+  .mistral-spotlight__title:empty::before,
+  .mistral-spotlight__title:empty ~ .mistral-spotlight__meta::before { animation: mistral-skeleton-pulse 1.6s ease-in-out infinite; }
+}
+
 .mistral-spotlight__logo {
   display: block;
   inline-size: min(100%, clamp(240px, 34vw, 520px));

@@ -17,6 +17,7 @@ const sources = [
   'surfaces.css',
   'settings.css',
   'player.css',
+  'player-bars.css',
   'details.css',
   'detail-cinema.css',
   'home.css',

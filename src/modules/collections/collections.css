@@ -726,10 +726,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mistral-collections__missing-head {
-  margin-top: 24px;
-}
-
 .mistral-collections__entry--missing {
   opacity: .76;
   border-style: dashed;

@@ -14,6 +14,9 @@ body:not(.dashboardDocument):not(:has(#videoOsdPage:not(.hide), .videoPlayerCont
 @keyframes mistral-spin {
   to { transform: rotate(360deg); }
 }
+@keyframes mistral-spinner-in {
+  from { opacity: 0; }
+}
 
 .docspinner.mdl-spinner:is(.is-active, .mdlSpinnerActive):not(.hide) {
   display: flex !important;
@@ -34,7 +37,8 @@ body:not(.dashboardDocument):not(:has(#videoOsdPage:not(.hide), .videoPlayerCont
   border-radius: 50%;
   border: 2.5px solid rgba(255, 255, 255, .14);
   border-top-color: var(--mistral-accent);
-  animation: mistral-spin 720ms cubic-bezier(.45, .15, .55, .85) infinite;
+  /* Short waits end before the ring appears. */
+  animation: mistral-spin 720ms cubic-bezier(.45, .15, .55, .85) infinite, mistral-spinner-in 200ms ease 250ms both;
 }
 
 /* Fullscreen OLED backdrop while booting before login or while starting/buffering video playback. */
@@ -53,7 +57,7 @@ body:has(#videoOsdPage:not(.hide), .videoPlayerContainer) .docspinner.mdl-spinne
 
 @media (prefers-reduced-motion: reduce) {
   .docspinner.mdl-spinner:is(.is-active, .mdlSpinnerActive):not(.hide)::after {
-    animation-duration: 1.8s;
+    animation-duration: 1.8s, 1ms;
   }
 }
 

@@ -282,3 +282,16 @@
 @media (prefers-reduced-motion: reduce) {
   .mistral-seasons__episode, .mistral-seasons__art img { transition: none; }
 }
+
+.mistral-seasons__skeleton-heading { inline-size: min(60%, 220px); block-size: var(--mistral-control-height); }
+.mistral-seasons__skeleton-art { aspect-ratio: 16 / 9; border-radius: 8px; }
+.mistral-seasons__skeleton-line { inline-size: 74%; block-size: 14px; margin-block-start: 14px; }
+.mistral-seasons__skeleton-line--short { inline-size: 46%; margin-block-start: 9px; }
+.mistral-seasons__status--quiet {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

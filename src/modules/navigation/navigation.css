@@ -471,6 +471,53 @@ body[data-mistral-ambient-active] main {
     #080809;
 }
 
+/* Miniature player bars: the track, then the play button. */
+:is(.mistral-settings__swatch--player-default, .mistral-settings__swatch--player-modern, .mistral-settings__swatch--player-slim) {
+  background: linear-gradient(120deg, #20343c, #17191d 52%, #4a3020);
+}
+:is(.mistral-settings__swatch--player-default, .mistral-settings__swatch--player-modern, .mistral-settings__swatch--player-slim)::before {
+  content: "";
+  position: absolute;
+  inset: auto 6% 8%;
+  height: 27%;
+  border-radius: 6px;
+  background:
+    linear-gradient(#fff, #fff) 8% 28% / 26% 2px no-repeat,
+    linear-gradient(#ffffff55, #ffffff55) 50% 28% / 90% 2px no-repeat,
+    radial-gradient(circle closest-side, #fff 92%, transparent) 6% 82% / 5px 5px no-repeat,
+    radial-gradient(circle closest-side, #fff 92%, transparent) 13% 82% / 5px 5px no-repeat,
+    radial-gradient(circle closest-side, #fff 92%, transparent) 20% 82% / 5px 5px no-repeat,
+    radial-gradient(circle closest-side, #fff 92%, transparent) 87% 82% / 5px 5px no-repeat,
+    radial-gradient(circle closest-side, #fff 92%, transparent) 94% 82% / 5px 5px no-repeat,
+    #0c0d10e6;
+}
+.mistral-settings__swatch--player-modern::before {
+  height: 36%;
+  border-radius: 10px;
+  background:
+    linear-gradient(#fff, #fff) 8% 22% / 26% 2px no-repeat,
+    linear-gradient(#ffffff55, #ffffff55) 50% 22% / 90% 2px no-repeat,
+    radial-gradient(circle closest-side, #fff 94%, transparent) 50% 82% / 13px 13px no-repeat,
+    radial-gradient(circle closest-side, #fff 92%, transparent) 40% 74% / 5px 5px no-repeat,
+    radial-gradient(circle closest-side, #fff 92%, transparent) 60% 74% / 5px 5px no-repeat,
+    radial-gradient(circle closest-side, #fff 92%, transparent) 87% 74% / 5px 5px no-repeat,
+    radial-gradient(circle closest-side, #fff 92%, transparent) 94% 74% / 5px 5px no-repeat,
+    #0c0d10e6;
+}
+.mistral-settings__swatch--player-slim::before {
+  height: 13%;
+  border-radius: 4px;
+  background:
+    linear-gradient(#fff, #fff) 31% 50% / 16% 2px no-repeat,
+    linear-gradient(#ffffff55, #ffffff55) 56% 50% / 52% 2px no-repeat,
+    radial-gradient(circle closest-side, #fff 92%, transparent) 4% 50% / 4px 4px no-repeat,
+    radial-gradient(circle closest-side, #fff 92%, transparent) 11% 50% / 4px 4px no-repeat,
+    radial-gradient(circle closest-side, #fff 92%, transparent) 18% 50% / 4px 4px no-repeat,
+    radial-gradient(circle closest-side, #fff 92%, transparent) 88% 50% / 4px 4px no-repeat,
+    radial-gradient(circle closest-side, #fff 92%, transparent) 95% 50% / 4px 4px no-repeat,
+    #0c0d10e6;
+}
+
 .mistral-settings__choice-title {
   display: flex;
   flex-wrap: wrap;

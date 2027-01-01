@@ -30,7 +30,7 @@ Mistral transforms Jellyfin Web into a calm, distraction-free streaming experien
 
 Everything ships as a clean **3-plugin catalog** from a single repository:
 
-1. **Mistral** — The complete dark cinema theme and UI feature suite (all 12 core modules toggleable from one settings page).
+1. **Mistral** — The complete dark cinema theme and UI feature suite (all 13 core modules toggleable from one settings page).
 2. **Mistral Release Radar** *(optional)* — Discover upcoming cinema, streaming, and anime releases by country.
 3. **Mistral Requests** *(optional)* — Search and request missing movies & shows directly via Jellyseerr / Seerr.
 
@@ -126,7 +126,7 @@ Install **one** plugin and toggle any module on or off in **Dashboard → Plugin
 | Module | What it does |
 | --- | --- |
 | **Theme** | Deep dark cinema design system, frosted-glass menus & toolbars, refined cards, typography, login screen, and a tabbed panel for Jellyfin's user settings. Automatically bypasses the Jellyfin Admin Dashboard. |
-| **Loading Screen** | Replaces Jellyfin's banner while the web app loads with a soft glow, the Mistral icon and wordmark. Glow color, logo and text can be changed in Mistral Settings. Steps aside when you enable your own uploaded splash screen in Jellyfin's Branding settings or style `.splashLogo` in Custom CSS. |
+| **Loading Screen** | Replaces Jellyfin's banner while the web app loads with a soft glow, the Mistral icon and wordmark. Stays until the first page, its data and its visible artwork are ready. Glow color, logo, text and spinner can be changed in Mistral Settings. Steps aside when you enable your own uploaded splash screen in Jellyfin's Branding settings or style `.splashLogo` in Custom CSS. |
 | **Navigation** | Floating segmented top bar (`Discover`, libraries with custom icons), sleek left-hand taskbar with customizable sidebar logo, personal **Cinema Profile** stats dialog, and ambient library backgrounds. |
 | **Spotlight** | Full-bleed home hero highlighting unwatched movies & shows with optional muted local trailer playback. |
 | **Seasons** | Cinematic movie & series detail pages with structured episode browsing, optional spoiler protection, and anime filler/recap badges (via AniList / Jikan). |
@@ -134,9 +134,19 @@ Install **one** plugin and toggle any module on or off in **Dashboard → Plugin
 | **Search** | Fast live search split into Movies, Series, and Episodes with instant filtering. |
 | **Specs & Ratings** | Crisp media info badges (4K, HDR, Dolby Vision, Atmos, audio/subtitle tracks), quick version switcher, and external ratings (IMDb, Rotten Tomatoes, Metacritic, Letterboxd, AniList, MAL). |
 | **Preview** | Compact hover preview card with synopsis and muted local trailer preview. |
-| **Collections** | Dedicated franchise & collection browser with chronological order and watch progress. |
+| **Collections** | Dedicated franchise & collection browser with chronological order and watch progress. Finds film franchises by itself and shows which parts are missing. |
 | **Intermission** | Calm pause overlay showing remaining runtime and estimated finish time. |
 | **Up Next** | Skip button or auto-skip for intros and recaps, set separately, and a compact credits card for jumping straight to the next episode or next film in a collection. Includes its own intro & credits detection. |
+| **Transitions** | The poster glides from its card onto the detail page and back again, and placeholders in the shape of the coming content replace spinners and empty areas on detail pages, libraries, lists and home shelves. Follows the system's reduced-motion setting and can be turned off per user in Mistral Settings. |
+
+#### Detected film collections
+
+Mistral groups films by the TMDB collection that Jellyfin stores with their metadata, so franchises appear without creating a collection in Jellyfin. Nothing is written to your library.
+
+- A franchise gets its own card once you have two of its films. A single film shows its franchise and the missing parts on its detail page.
+- A Jellyfin collection for the same franchise takes the place of the detected one.
+- Missing and announced parts come from TMDB through Jellyfin's own TMDB provider, so no extra key is needed. Posters of missing parts are loaded from `image.tmdb.org` by the browser.
+- Films without TMDB metadata, or without a `<set>` entry in their NFO file, can't be assigned.
 
 #### Intro & credits detection
 

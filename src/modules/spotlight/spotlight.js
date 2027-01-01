@@ -155,6 +155,8 @@
     hero.setAttribute('aria-label', labels.spotlight);
     hero.setAttribute('aria-busy', 'true');
     hero.setAttribute('data-mistral-spotlight-pending', '');
+    // The loading screen waits for the first artwork and logo.
+    hero.setAttribute('data-mistral-spotlight-loading', '');
     if (tv) hero.setAttribute('data-scroll-mode-y', 'custom');
     const media = el('div', 'media');
     media.setAttribute('aria-hidden', 'true');
@@ -585,8 +587,6 @@
         else marker.removeAttribute('aria-current');
       });
       hero.removeAttribute('aria-busy');
-      hero.dataset.itemId = item.Id;
-      window.dispatchEvent(new CustomEvent('mistral:spotlight-item'));
     }
 
     async function show() {
@@ -624,6 +624,9 @@
         if (index === 0 && nextImage) firstArtwork = { key: artworkKey, image: nextImage };
         displayArtwork(nextImage);
         renderItem(item, cachedLogo);
+        // Announced together with the picture, because the page glow is painted from it.
+        hero.dataset.itemId = item.Id;
+        window.dispatchEvent(new CustomEvent('mistral:spotlight-item'));
 
         if (logoPromise) {
           const logo = await logoPromise;
@@ -642,6 +645,7 @@
         clearTimeout(timeout);
         if (artworkRequest === request) {
           artworkRequest = undefined;
+          hero.removeAttribute('data-mistral-spotlight-loading');
           refresh();
         }
       }

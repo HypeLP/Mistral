@@ -969,7 +969,20 @@
         if (!term.length) showRecent(ticket);
         return;
       }
-      showStatus(t.loading);
+      showStatus(t.loading, false);
+      const waiting = element('ul', 'list');
+      waiting.setAttribute('aria-hidden', 'true');
+      if (activeType === 'Episode') waiting.style.setProperty('--mistral-search-ratio', '16 / 9');
+      for (let index = 0; index < 12; index++) {
+        const tile = element('li');
+        const art = element('div', 'skeleton-art');
+        const line = element('div', 'skeleton-line');
+        art.classList.add('mistral-skeleton');
+        line.classList.add('mistral-skeleton');
+        tile.append(art, line);
+        waiting.append(tile);
+      }
+      results.append(waiting);
       timer = setTimeout(async () => {
         const selected = activeType ? groups.filter(group => group.type === activeType) : groups;
         const [sections, seerrItems] = await Promise.all([
@@ -993,6 +1006,7 @@
         ]);
 
         if (ticket !== generation || !panel.isConnected) return;
+        waiting.remove();
         let count = 0;
         for (const { group, items } of sections) {
           if (!items.length) continue;
