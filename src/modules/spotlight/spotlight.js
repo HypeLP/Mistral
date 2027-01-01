@@ -587,8 +587,6 @@
         else marker.removeAttribute('aria-current');
       });
       hero.removeAttribute('aria-busy');
-      hero.dataset.itemId = item.Id;
-      window.dispatchEvent(new CustomEvent('mistral:spotlight-item'));
     }
 
     async function show() {
@@ -626,6 +624,9 @@
         if (index === 0 && nextImage) firstArtwork = { key: artworkKey, image: nextImage };
         displayArtwork(nextImage);
         renderItem(item, cachedLogo);
+        // Announced together with the picture, because the page glow is painted from it.
+        hero.dataset.itemId = item.Id;
+        window.dispatchEvent(new CustomEvent('mistral:spotlight-item'));
 
         if (logoPromise) {
           const logo = await logoPromise;

@@ -237,8 +237,27 @@
       host.toggleAttribute('data-discover', isDiscover);
     }
 
+    function hasHero(page) {
+      return Boolean(page.querySelector(':scope > .mistral-spotlight'));
+    }
+
     function heroItemId(page) {
       return page.querySelector(':scope > .mistral-spotlight')?.dataset.itemId || '';
+    }
+
+    // On Discover the glow is the blurred hero picture itself and only changes with the hero.
+    function showHero(page) {
+      const id = heroItemId(page);
+      if (!id || id === currentId || mode === 'studio') return;
+      const image = [...page.querySelectorAll(':scope > .mistral-spotlight .mistral-spotlight__image')].at(-1);
+      if (!image?.naturalWidth) {
+        showItem(id);
+        return;
+      }
+      loadSeq++;
+      currentId = id;
+      currentUrl = image.src;
+      reveal(image);
     }
 
     function imageUrlFor(itemId, fallbackPrimary) {
@@ -294,6 +313,15 @@
       layerB.classList.remove('mistral-ambient__layer--visible');
     }
 
+    function reveal(image) {
+      const next = activeLayer === 0 ? layerB : layerA;
+      const prev = activeLayer === 0 ? layerA : layerB;
+      paintAmbientCanvas(next, image, mode === 'glow');
+      next.classList.add('mistral-ambient__layer--visible');
+      prev.classList.remove('mistral-ambient__layer--visible');
+      activeLayer = activeLayer === 0 ? 1 : 0;
+    }
+
     function showItem(itemId, fallbackPrimary = false) {
       if (!itemId || mode === 'studio') return;
       if (itemId === currentId && !fallbackPrimary) return;
@@ -301,18 +329,16 @@
       if (!url || url === currentUrl) return;
       currentId = itemId;
       const seq = ++loadSeq;
-      const next = activeLayer === 0 ? layerB : layerA;
-      const prev = activeLayer === 0 ? layerA : layerB;
       const probe = new Image();
       probe.decoding = 'async';
       try { probe.fetchPriority = 'low'; } catch {}
       probe.onload = () => {
-        if (seq !== loadSeq || mode === 'studio' || !activeLibraryPage()) return;
+        const page = activeLibraryPage();
+        if (seq !== loadSeq || mode === 'studio' || !page) return;
+        // The hero may have appeared while a card's picture was still loading.
+        if (page.id === 'homeTab' && hasHero(page) && itemId !== heroItemId(page)) return;
         currentUrl = url;
-        paintAmbientCanvas(next, probe, mode === 'glow');
-        next.classList.add('mistral-ambient__layer--visible');
-        prev.classList.remove('mistral-ambient__layer--visible');
-        activeLayer = activeLayer === 0 ? 1 : 0;
+        reveal(probe);
       };
       probe.onerror = () => {
         if (seq !== loadSeq) return;
@@ -329,7 +355,7 @@
       const card = page.id === 'homeTab'
         ? page.querySelector('.card[data-id]:not([data-type="CollectionFolder"], [data-type="UserView"])')
         : page.querySelector(CARD_SELECTOR);
-      const firstId = heroItemId(page) || card?.dataset.id || '';
+      const firstId = card?.dataset.id || '';
       if (!firstId) return;
       // When Jellyfin reuses the same page node (e.g. Movies -> Anime Movies),
       // skip the previous library's first card briefly until new items render.
@@ -376,9 +402,11 @@
         document.body.toggleAttribute('data-mistral-ambient-active', active);
       }
       if (active) applyMode(page);
-      if (active && mode !== 'studio') {
+      if (active && page.id === 'homeTab' && hasHero(page)) {
+        showHero(page);
+      } else if (active && mode !== 'studio') {
         const escaped = currentId ? CSS.escape(currentId) : '';
-        const stillInPage = currentId && Boolean(currentId === heroItemId(page) || page.querySelector(`.card[data-id="${escaped}"], .mistral-search__result[data-id="${escaped}"]`));
+        const stillInPage = currentId && Boolean(page.querySelector(`.card[data-id="${escaped}"], .mistral-search__result[data-id="${escaped}"]`));
         if (!stillInPage) {
           if (currentId) clearLayers();
           seedFirstCard(page);
@@ -402,7 +430,7 @@
       const card = event.target?.closest?.(CARD_SELECTOR);
       if (!card || !card.dataset.id) return;
       const page = cachedPage && cachedPage.isConnected ? cachedPage : activeLibraryPage();
-      if (!page || !page.contains(card)) return;
+      if (!page || page.id === 'homeTab' || !page.contains(card)) return;
       const id = card.dataset.id;
       if (id === currentId) return;
       staleFirstId = '';
@@ -443,8 +471,7 @@
     window.addEventListener('mistral:spotlight-item', () => {
       const page = activeLibraryPage();
       if (!ambientActive || page?.id !== 'homeTab') return;
-      const id = heroItemId(page);
-      if (id) showItem(id);
+      showHero(page);
     });
     window.addEventListener('mistral:settings-changed', onSettings);
     window.addEventListener('hashchange', onRouteChange);
