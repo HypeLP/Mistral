@@ -155,6 +155,8 @@
     hero.setAttribute('aria-label', labels.spotlight);
     hero.setAttribute('aria-busy', 'true');
     hero.setAttribute('data-mistral-spotlight-pending', '');
+    // The loading screen waits for the first artwork and logo.
+    hero.setAttribute('data-mistral-spotlight-loading', '');
     if (tv) hero.setAttribute('data-scroll-mode-y', 'custom');
     const media = el('div', 'media');
     media.setAttribute('aria-hidden', 'true');
@@ -642,6 +644,7 @@
         clearTimeout(timeout);
         if (artworkRequest === request) {
           artworkRequest = undefined;
+          hero.removeAttribute('data-mistral-spotlight-loading');
           refresh();
         }
       }

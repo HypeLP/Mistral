@@ -767,7 +767,12 @@
           ['custom', german ? 'Eigenes Logo' : 'Custom logo']
         ]),
         splashLogoInput,
-        textRow
+        textRow,
+        makePillRow(german ? 'Ladeanzeige' : 'Spinner', 'splashSpinner', [
+          ['ring', 'Ring'],
+          ['line', german ? 'Linie' : 'Line'],
+          ['off', german ? 'Aus' : 'Off']
+        ])
       );
       if (!splash.own) {
         splashSection.append(

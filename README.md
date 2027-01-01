@@ -126,7 +126,7 @@ Install **one** plugin and toggle any module on or off in **Dashboard → Plugin
 | Module | What it does |
 | --- | --- |
 | **Theme** | Deep dark cinema design system, frosted-glass menus & toolbars, refined cards, typography, login screen, and a tabbed panel for Jellyfin's user settings. Automatically bypasses the Jellyfin Admin Dashboard. |
-| **Loading Screen** | Replaces Jellyfin's banner while the web app loads with a soft glow, the Mistral icon and wordmark. Glow color, logo and text can be changed in Mistral Settings. Steps aside when you enable your own uploaded splash screen in Jellyfin's Branding settings or style `.splashLogo` in Custom CSS. |
+| **Loading Screen** | Replaces Jellyfin's banner while the web app loads with a soft glow, the Mistral icon and wordmark. Stays until the first page, its data and its visible artwork are ready. Glow color, logo, text and spinner can be changed in Mistral Settings. Steps aside when you enable your own uploaded splash screen in Jellyfin's Branding settings or style `.splashLogo` in Custom CSS. |
 | **Navigation** | Floating segmented top bar (`Discover`, libraries with custom icons), sleek left-hand taskbar with customizable sidebar logo, personal **Cinema Profile** stats dialog, and ambient library backgrounds. |
 | **Spotlight** | Full-bleed home hero highlighting unwatched movies & shows with optional muted local trailer playback. |
 | **Seasons** | Cinematic movie & series detail pages with structured episode browsing, optional spoiler protection, and anime filler/recap badges (via AniList / Jikan). |
