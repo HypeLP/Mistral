@@ -71,7 +71,8 @@ internal static class Module
         "preview",
         "specs",
         "collections",
-        "upnext"
+        "upnext",
+        "transitions"
     ];
 
     public static string Version { get; } = Assembly.GetName().Version?.ToString() ?? "2.0.0.0";

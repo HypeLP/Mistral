@@ -30,7 +30,7 @@ Mistral transforms Jellyfin Web into a calm, distraction-free streaming experien
 
 Everything ships as a clean **3-plugin catalog** from a single repository:
 
-1. **Mistral** — The complete dark cinema theme and UI feature suite (all 12 core modules toggleable from one settings page).
+1. **Mistral** — The complete dark cinema theme and UI feature suite (all 13 core modules toggleable from one settings page).
 2. **Mistral Release Radar** *(optional)* — Discover upcoming cinema, streaming, and anime releases by country.
 3. **Mistral Requests** *(optional)* — Search and request missing movies & shows directly via Jellyseerr / Seerr.
 
@@ -137,6 +137,7 @@ Install **one** plugin and toggle any module on or off in **Dashboard → Plugin
 | **Collections** | Dedicated franchise & collection browser with chronological order and watch progress. Finds film franchises by itself and shows which parts are missing. |
 | **Intermission** | Calm pause overlay showing remaining runtime and estimated finish time. |
 | **Up Next** | Skip button or auto-skip for intros and recaps, set separately, and a compact credits card for jumping straight to the next episode or next film in a collection. Includes its own intro & credits detection. |
+| **Transitions** | The poster glides from its card onto the detail page and back again, and placeholders in the shape of the coming content replace spinners and empty areas on detail pages, libraries, lists and home shelves. Follows the system's reduced-motion setting and can be turned off per user in Mistral Settings. |
 
 #### Detected film collections
 

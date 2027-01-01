@@ -14,6 +14,7 @@
     posterDensity: 'default',
     reducedBlur: false,
     detailParallax: true,
+    pageTransitions: true,
     hideMyMedia: true,
     spotlightInterval: 10500,
     spotlightTrailers: true,
@@ -127,6 +128,7 @@
           posterDensity,
           reducedBlur: typeof raw.reducedBlur === 'boolean' ? raw.reducedBlur : SETTINGS_DEFAULTS.reducedBlur,
           detailParallax: typeof raw.detailParallax === 'boolean' ? raw.detailParallax : SETTINGS_DEFAULTS.detailParallax,
+          pageTransitions: typeof raw.pageTransitions === 'boolean' ? raw.pageTransitions : SETTINGS_DEFAULTS.pageTransitions,
           hideMyMedia: typeof raw.hideMyMedia === 'boolean' ? raw.hideMyMedia : SETTINGS_DEFAULTS.hideMyMedia,
           spotlightInterval,
           spotlightTrailers: typeof raw.spotlightTrailers === 'boolean' ? raw.spotlightTrailers : SETTINGS_DEFAULTS.spotlightTrailers,
@@ -465,6 +467,8 @@
       bgStudio: 'Subtiler Studio-Glow + Film-Grain',
       bgStudioDesc: 'Ruhiger radialer Lichtschein mit feiner Filmkorn-Textur, ohne Bilder.',
       motionHeading: 'Darstellung & Bewegung',
+      transitionsTitle: 'Weiche Übergänge',
+      transitionsDesc: 'Das Poster gleitet beim Öffnen auf die Detailseite und beim Zurückgehen wieder an seinen Platz.',
       parallaxTitle: 'Detailseiten-Parallax',
       parallaxDesc: 'Bewegt das Hintergrundbild auf Detailseiten und im Spotlight beim Scrollen sanft mit.',
       hideMyMediaTitle: '„Meine Medien“ auf Discover ausblenden',
@@ -487,6 +491,8 @@
       bgStudio: 'Subtle Studio Glow + Film Grain',
       bgStudioDesc: 'Calm radial lighting with fine film-grain texture, no images.',
       motionHeading: 'Appearance & motion',
+      transitionsTitle: 'Smooth transitions',
+      transitionsDesc: 'The poster glides onto the detail page when you open it and back into place when you return.',
       parallaxTitle: 'Backdrop parallax',
       parallaxDesc: 'Gently shifts the backdrop while scrolling detail pages and Spotlight.',
       hideMyMediaTitle: 'Hide “My Media” on Discover',
@@ -811,6 +817,7 @@
     const homeSection = el('section', 'section');
     homeSection.append(
       el('h3', 'heading', t.motionHeading),
+      makeToggle('pageTransitions', t.transitionsTitle, t.transitionsDesc),
       makeToggle('detailParallax', t.parallaxTitle, t.parallaxDesc),
       makeToggle('hideMyMedia', t.hideMyMediaTitle, t.hideMyMediaDesc)
     );
@@ -922,6 +929,7 @@
       for (const [key, row] of toggles) {
         row.setAttribute('aria-checked', String(Boolean(settings[key])));
       }
+      toggles.get('pageTransitions').hidden = !document.getElementById('mistral-transitions-styles');
       toggles.get('detailParallax').hidden = !document.getElementById('mistral-seasons-styles') && !document.getElementById('mistral-spotlight-styles');
       skipSection.hidden = nextSection.hidden = !document.getElementById('mistral-upnext-styles');
       playbackSection.hidden = !document.getElementById('mistral-intermission-styles');

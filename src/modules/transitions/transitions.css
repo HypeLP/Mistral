@@ -1,0 +1,149 @@
+/* Placeholders lie above the page and below Jellyfin's header and Mistral's navigation. */
+.mistral-placeholder {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  animation: mistral-placeholder-in 180ms ease 90ms forwards;
+}
+.mistral-placeholder[data-leaving] {
+  opacity: 0;
+  animation: mistral-placeholder-out 180ms ease both;
+}
+@keyframes mistral-placeholder-in { to { opacity: 1; } }
+@keyframes mistral-placeholder-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* A visible placeholder replaces the spinner. */
+html[data-mistral-placeholder] .docspinner { visibility: hidden !important; }
+
+/* Detail page. The measures follow detail-cinema.css, --classic follows details.css. */
+.mistral-placeholder--detail {
+  --placeholder-gutter: clamp(24px, 3.2vw, 80px);
+  height: 100vh;
+  padding-left: var(--mistral-taskbar-space, 0px);
+  box-sizing: border-box;
+}
+.mistral-placeholder__detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  column-gap: clamp(30px, 5vw, 88px);
+  width: 100%;
+  max-width: clamp(1440px, 82vw, 2200px);
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: calc(clamp(94px, 11vh, 160px) - 8px) var(--placeholder-gutter) 0;
+}
+.mistral-placeholder__detail[data-shape="landscape"] {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+}
+.mistral-placeholder__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+.mistral-placeholder__title { width: min(78%, 480px); height: clamp(2.4rem, 3.8vw, 5.25rem); border-radius: 12px; }
+.mistral-placeholder__meta { width: min(46%, 260px); height: 16px; margin-bottom: 12px; }
+.mistral-placeholder__line { width: min(100%, 68ch); height: 13px; }
+.mistral-placeholder__line--short { width: min(62%, 42ch); }
+.mistral-placeholder__actions { display: flex; gap: 10px; margin-top: 14px; }
+.mistral-placeholder__button { width: 46px; height: 46px; border-radius: 999px; }
+.mistral-placeholder__button:first-child { width: 146px; }
+.mistral-placeholder__art {
+  justify-self: end;
+  width: 100%;
+  max-width: clamp(200px, 20vw, 340px);
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+}
+[data-shape="landscape"] > .mistral-placeholder__art { max-width: 100%; aspect-ratio: 16 / 9; }
+/* The flying poster already fills the slot. */
+.mistral-placeholder[data-flight] .mistral-placeholder__art { visibility: hidden; }
+
+.mistral-placeholder--classic .mistral-placeholder__detail {
+  grid-template-columns: clamp(190px, 18vw, 286px) minmax(0, 1fr);
+  column-gap: clamp(24px, 3vw, 46px);
+  max-width: 1540px;
+  padding: calc(clamp(170px, 20vh, 270px) - 76px) clamp(20px, 3vw, 64px) 0;
+}
+.mistral-placeholder--classic .mistral-placeholder__art {
+  order: -1;
+  max-width: none;
+  border-radius: 20px;
+}
+@media (max-width: 1050px) {
+  .mistral-placeholder--detail { --placeholder-gutter: clamp(20px, 3vw, 32px); }
+}
+@media (max-width: 799px) {
+  .mistral-placeholder--detail .mistral-placeholder__detail {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: calc(clamp(130px, 24vh, 230px) - 8px);
+  }
+  .mistral-placeholder__detail[data-shape="landscape"] { row-gap: 18px; padding-top: calc(clamp(70px, 12vh, 110px) - 8px); }
+  .mistral-placeholder__detail > .mistral-placeholder__art { display: none; }
+  .mistral-placeholder__detail[data-shape="landscape"] > .mistral-placeholder__art { display: block; order: -1; }
+}
+
+/* Card grids and shelves. JS supplies the card size last seen on the same page. */
+.mistral-placeholder__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--placeholder-card, var(--mistral-poster-width)));
+  gap: var(--placeholder-row-gap, 26px) var(--placeholder-gap, 16px);
+}
+.mistral-placeholder__shelf { margin-bottom: var(--mistral-space-8); }
+.mistral-placeholder__shelf .mistral-placeholder__grid { display: flex; }
+.mistral-placeholder__shelf .mistral-placeholder__card { flex: 0 0 var(--placeholder-card, var(--mistral-poster-width)); }
+.mistral-placeholder__heading { width: min(46%, 280px); height: 24px; margin: 10px 0; }
+.mistral-placeholder__poster { width: 100%; aspect-ratio: var(--placeholder-ratio, 2 / 3); border-radius: var(--mistral-card-radius); }
+.mistral-placeholder__caption { width: 72%; height: 13px; margin-top: 12px; }
+
+/* Rows on detail pages that Jellyfin fills after the page itself. */
+#itemDetailPage .verticalSection:not(.hide) .itemsContainer:empty {
+  --placeholder-width: var(--mistral-poster-width);
+  width: 100%;
+  min-height: calc(var(--placeholder-width) * 1.5);
+  background: rgba(255, 255, 255, .085);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300'%3E%3Crect width='186' height='300' rx='9'/%3E%3C/svg%3E") 0 0 / var(--placeholder-width) auto repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300'%3E%3Crect width='186' height='300' rx='9'/%3E%3C/svg%3E") 0 0 / var(--placeholder-width) auto repeat-x;
+  pointer-events: none;
+}
+
+/* Content that takes the place of a placeholder. */
+@keyframes mistral-arrive {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #itemDetailPage .verticalSection:not(.hide) .itemsContainer:empty { animation: mistral-skeleton-pulse 1.6s ease-in-out infinite; }
+
+  html[data-mistral-arrive="detail"] #itemDetailPage:not(.hide) :is(.infoWrapper, .detailSectionContent, .mainDetailButtons, .trackSelections, .itemDetailsGroup) {
+    animation: mistral-arrive 360ms var(--mistral-motion-ease) both;
+  }
+  html[data-mistral-arrive="detail"] #itemDetailPage:not(.hide) .detailSectionContent { animation-delay: 45ms; }
+  html[data-mistral-arrive="detail"] #itemDetailPage:not(.hide) .mainDetailButtons { animation-delay: 90ms; }
+  html[data-mistral-arrive="detail"] #itemDetailPage:not(.hide) :is(.trackSelections, .itemDetailsGroup) { animation-delay: 135ms; }
+
+  html[data-mistral-arrive="cards"] .page:not(.hide) .itemsContainer > .card {
+    animation: mistral-arrive 320ms var(--mistral-motion-ease) both;
+  }
+  html[data-mistral-arrive="cards"] .page:not(.hide) .itemsContainer > .card:nth-child(4n + 2) { animation-delay: 30ms; }
+  html[data-mistral-arrive="cards"] .page:not(.hide) .itemsContainer > .card:nth-child(4n + 3) { animation-delay: 60ms; }
+  html[data-mistral-arrive="cards"] .page:not(.hide) .itemsContainer > .card:nth-child(4n) { animation-delay: 90ms; }
+}
+
+/* The poster on its way between a card and the detail page. */
+.mistral-flight {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 6;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--mistral-card-surface) center / cover no-repeat;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .45);
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+html[data-mistral-landing] #itemDetailPage:not(.hide) .detailPagePrimaryContainer > .detailImageContainer { opacity: 0 !important; }

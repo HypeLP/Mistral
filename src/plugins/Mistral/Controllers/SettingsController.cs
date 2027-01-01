@@ -30,7 +30,8 @@ public sealed class SettingsController : ControllerBase
                 preview = config.EnablePreview,
                 specs = config.EnableSpecs,
                 collections = config.EnableCollections,
-                upnext = config.EnableUpNext
+                upnext = config.EnableUpNext,
+                transitions = config.EnableTransitions
             },
             integrations = new
             {
@@ -63,6 +64,7 @@ public sealed class SettingsController : ControllerBase
             if (m.Specs.HasValue) next.EnableSpecs = m.Specs.Value;
             if (m.Collections.HasValue) next.EnableCollections = m.Collections.Value;
             if (m.UpNext.HasValue) next.EnableUpNext = m.UpNext.Value;
+            if (m.Transitions.HasValue) next.EnableTransitions = m.Transitions.Value;
         }
 
         static bool IsValidToken(string value, int maxLen) =>
@@ -98,7 +100,8 @@ public sealed class SettingsController : ControllerBase
         [property: JsonPropertyName("preview")] bool? Preview,
         [property: JsonPropertyName("specs")] bool? Specs,
         [property: JsonPropertyName("collections")] bool? Collections,
-        [property: JsonPropertyName("upnext")] bool? UpNext);
+        [property: JsonPropertyName("upnext")] bool? UpNext,
+        [property: JsonPropertyName("transitions")] bool? Transitions);
 
     public sealed record SaveMistralSettings(
         [property: JsonPropertyName("modules")] ModuleToggles? Modules,

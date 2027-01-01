@@ -22,12 +22,15 @@ const modules = [
   { id: 'specs', name: 'Specs & Ratings' },
   { id: 'collections', name: 'Collections' },
   { id: 'upnext', name: 'Up Next' },
+  { id: 'transitions', name: 'Transitions' },
   { id: 'requests', name: 'Requests' },
 ];
 
 const tokens = readFileSync(join(themeDir, 'tokens.css'), 'utf8');
 const fullTheme = readFileSync(join(root, 'dist', 'mistral.css'), 'utf8');
 const taskbarStyles = readFileSync(join(themeDir, 'navigation-taskbar.css'), 'utf8');
+const skeletonStyles = readFileSync(join(themeDir, 'skeleton.css'), 'utf8');
+const withSkeleton = new Set(['transitions', 'seasons', 'search', 'spotlight', 'radar']);
 const detailStyles = readFileSync(join(themeDir, 'detail-cinema.css'), 'utf8');
 
 mkdirSync(outDir, { recursive: true });
@@ -48,7 +51,8 @@ for (const mod of modules) {
     const modCss = existsSync(cssPath) ? readFileSync(cssPath, 'utf8') : '';
     const extraTaskbar = mod.id === 'navigation' ? taskbarStyles : '';
     const extraDetail = mod.id === 'seasons' ? detailStyles : '';
-    stylesheet = [tokens, extraDetail, modCss, extraTaskbar].filter(Boolean).join('\n');
+    const extraSkeleton = withSkeleton.has(mod.id) ? skeletonStyles : '';
+    stylesheet = [tokens, extraSkeleton, extraDetail, modCss, extraTaskbar].filter(Boolean).join('\n');
   }
 
   const filename = `mistral-${mod.id}.js`;

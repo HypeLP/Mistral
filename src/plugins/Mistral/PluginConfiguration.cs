@@ -16,6 +16,7 @@ public sealed class PluginConfiguration : BasePluginConfiguration
     public bool EnableSpecs { get; set; } = true;
     public bool EnableCollections { get; set; } = true;
     public bool EnableUpNext { get; set; } = true;
+    public bool EnableTransitions { get; set; } = true;
 
     public string MdblistKey { get; set; } = "";
     public string OmdbKey { get; set; } = "";
@@ -34,6 +35,7 @@ public sealed class PluginConfiguration : BasePluginConfiguration
         "specs" => EnableSpecs,
         "collections" => EnableCollections,
         "upnext" => EnableUpNext,
+        "transitions" => EnableTransitions,
         _ => false
     };
 
@@ -51,6 +53,7 @@ public sealed class PluginConfiguration : BasePluginConfiguration
         EnableSpecs = EnableSpecs,
         EnableCollections = EnableCollections,
         EnableUpNext = EnableUpNext,
+        EnableTransitions = EnableTransitions,
         MdblistKey = MdblistKey,
         OmdbKey = OmdbKey
     };
